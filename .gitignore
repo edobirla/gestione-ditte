@@ -1,0 +1,5 @@
+# Nel repository sta solo index.html: l'applicazione pronta, senza i dati di nessuna ditta.
+# Tutto il resto (sorgenti, dati aziendali, archivio documentale) resta sul computer.
+*
+!index.html
+!.gitignore
