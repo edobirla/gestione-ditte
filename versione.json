@@ -1,8 +1,15 @@
 {
- "versione": "1.27",
- "impronta": "3b79db02e6",
- "data": "2026-12-09T11:04:47+01:00",
+ "versione": "1.28",
+ "impronta": "193e191855",
+ "data": "2026-12-09T18:09:55+01:00",
  "storico": [
+  {
+   "versione": "1.28",
+   "data": "2026-12-09T18:09:55+01:00",
+   "novita": [
+    "Nuova icona dell'app: una gru a torre"
+   ]
+  },
   {
    "versione": "1.27",
    "data": "2026-12-09T11:04:47+01:00",
@@ -102,13 +109,6 @@
    "novita": [
     "Checklist: corso preposto solo per il preposto del cantiere",
     "Dichiarazioni: i campi da compilare dicono dove si compilano"
-   ]
-  },
-  {
-   "versione": "1.13",
-   "data": "2026-10-23T15:36:16+02:00",
-   "novita": [
-    "Organico medio: conteggio corretto di operai e impiegati"
    ]
   }
  ]
