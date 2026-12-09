@@ -1,5 +1,13 @@
 [
  {
+  "versione": "1.29",
+  "data": "2026-12-09T18:19:38+01:00",
+  "commit": "0c27c18",
+  "novita": [
+   "L'icona si aggiorna anche nel Dock del Mac e sulla Home di iPhone"
+  ]
+ },
+ {
   "versione": "1.28",
   "data": "2026-12-09T18:09:55+01:00",
   "commit": "322266b",
