@@ -62,7 +62,35 @@ try:
     r = git('worktree', 'add', '--quiet', tmp, 'main')
     if r.returncode:
         sys.exit('non riesco ad aprire il ramo main: ' + r.stderr.strip())
-    shutil.copyfile(sorgente_html, os.path.join(tmp, 'index.html'))
+    # icone come file veri, con un nome nuovo ogni volta che cambiano: Safari (Dock del Mac, Home di
+    # iPhone) tiene da parte l'icona già vista e, finché è dentro la pagina, continua a mostrare la vecchia
+    sys.path.insert(0, os.path.join(base, 'strumenti'))
+    import hashlib, glob
+    from urllib.parse import quote, unquote
+    from icona import png, disegna
+    for vecchia in glob.glob(os.path.join(tmp, 'icona-*.png')):
+        os.remove(vecchia)
+    icone = {}
+    for lato in (180, 192, 512):
+        dati = png(disegna(lato))
+        icone[lato] = f'icona-{lato}-' + hashlib.sha1(dati).hexdigest()[:8] + '.png'
+        open(os.path.join(tmp, icone[lato]), 'wb').write(dati)
+    # il manifesto è un data URL: lì dentro gli indirizzi relativi non funzionano, servono completi
+    remoto = git('remote', 'get-url', 'origin').stdout.strip()
+    utente, repo = re.search(r'github\.com[:/]([^/]+)/([^/.]+)', remoto).groups()
+    sito = f'https://{utente.lower()}.github.io/{repo}/'
+    def manifesto(m):
+        dati = json.loads(unquote(m.group(2)))
+        dati['start_url'], dati['scope'] = sito, sito
+        for i in dati['icons']:
+            i['src'] = sito + icone[int(i['sizes'].split('x')[0])]
+        return m.group(1) + quote(json.dumps(dati, ensure_ascii=False), safe='')
+    pagina, n1 = re.subn(r'(<link rel="manifest" href="data:application/manifest\+json,)([^"]+)', manifesto, testo, count=1)
+    pagina, n2 = re.subn(r'(<link rel="apple-touch-icon" href=")[^"]+', r'\g<1>' + icone[180], pagina, count=1)
+    pagina, n3 = re.subn(r'(<link rel="icon" type="image/png" href=")[^"]+', r'\g<1>' + icone[192], pagina, count=1)
+    if not (n1 and n2 and n3):
+        sys.exit('non trovo le icone in index.html')
+    open(os.path.join(tmp, 'index.html'), 'w', encoding='utf8').write(pagina)
     # versione.json: numero, impronta e novità delle ultime versioni, che l'app controlla per avvisare
     impronta = re.search(r"const VERSIONE_APP='([0-9a-f]+)'", testo).group(1)
     json.dump({'versione': versioni[0]['versione'], 'impronta': impronta, 'data': versioni[0]['data'],
@@ -73,11 +101,11 @@ try:
     # il .gitignore di main lascia passare solo i file elencati: sw.js va ammesso
     gi = os.path.join(tmp, '.gitignore')
     testo_gi = open(gi, encoding='utf8').read()
-    for f in ('!sw.js', '!versione.json'):
+    for f in ('!sw.js', '!versione.json', '!icona-*.png'):
         if f not in testo_gi:
             testo_gi = testo_gi.rstrip('\n') + '\n' + f + '\n'
     open(gi, 'w', encoding='utf8').write(testo_gi)
-    git('add', 'index.html', 'sw.js', 'versione.json', '.gitignore', cwd=tmp)
+    git('add', '-A', cwd=tmp)
     if not git('diff', '--cached', '--quiet', cwd=tmp).returncode:
         print('index.html e sw.js non sono cambiati: niente da pubblicare')
     else:
