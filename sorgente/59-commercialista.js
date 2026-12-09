@@ -171,7 +171,8 @@ async function caricaFatture(files){
       const f=leggiFatturaXml(x.testo);const d=f.documenti[0];const tipo=versoFattura(f,stato.azienda.piva);
       if(!tipo){errori.push(x.nome+': non è intestata né emessa da '+(nomeImpresa(true)||'l\'azienda'));continue}
       const contro=tipo==='attiva'?f.cessionario:f.cedente;
-      const rec={tipo,numero:d.numero,data:d.data,tipoDocumento:d.tipoDocumento,controparte:contro.nome,piva:contro.piva||contro.cf,imponibile:d.imponibile,imposta:d.imposta,totale:d.totale,allegati:d.allegati.length,nomeFile:x.nome,bytes:x.bytes};
+      const testo=[d.causale,...d.linee.map(l=>l.descrizione),...d.ordini,...d.contratti,...d.ddt].map(x=>typeof x==='string'?x:x.numero).join(' ');
+      const rec={testo,tipo,numero:d.numero,data:d.data,tipoDocumento:d.tipoDocumento,controparte:contro.nome,piva:contro.piva||contro.cf,imponibile:d.imponibile,imposta:d.imposta,totale:d.totale,allegati:d.allegati.length,nomeFile:x.nome,bytes:x.bytes};
       if(esistenti.has(chiave(rec))||nuove.some(y=>chiave(y)===chiave(rec))){gia.push(rec);continue}
       nuove.push(rec);
     }catch(e){errori.push(x.nome+': '+e.message)}
@@ -194,10 +195,11 @@ async function caricaFatture(files){
       const blob=new File([f.bytes],f.nomeFile,{type:/\.p7m$/i.test(f.nomeFile)?'application/pkcs7-mime':'application/xml'});
       f.fileId=(await salvaFile(blob,{nome:f.nomeFile},{dentroEsegui:true})).rec.id;delete f.bytes;delete f.nomeFile}
   }finally{prog.chiudi()}
-  esegui(`Caricate ${nuove.length} fatture di ${fMeseAnno(+mese.slice(0,4),+mese.slice(5))}`,s=>{s.fatture=s.fatture||[];for(const f of nuove)s.fatture.push(Object.assign({id:nuovoId('ft'),mese},f))},{senzaRender:true});
+  esegui(`Caricate ${nuove.length} fatture di ${fMeseAnno(+mese.slice(0,4),+mese.slice(5))}`,s=>{s.fatture=s.fatture||[];const testi={};for(const f of nuove){const {testo,...r}=f;const x=Object.assign({id:nuovoId('ft'),mese},r);testi[x.id]=testo;s.fatture.push(x)}allineaBudgetFatture(s,testi)},{senzaRender:true});
+  avviso('Le fatture sono anche nel budget, segnate «da verificare»: controlla categoria e cantiere.',{durata:6000});
   vai('commercialista/'+mese);render();
 }
-AZIONI['fattura-togli']=async d=>{const f=perId('fatture',d.id);if(!f||!(await conferma(`Togliere la fattura ${f.numero} di ${f.controparte}? L'XML resta nel cestino per 30 giorni.`,{pericolo:true,ok:'Togli'})))return;esegui('Tolta fattura '+f.numero,s=>{s.fatture=s.fatture.filter(x=>x.id!==f.id);cestinaFileOrfani(s)})};
+AZIONI['fattura-togli']=async d=>{const f=perId('fatture',d.id);if(!f||!(await conferma(`Togliere la fattura ${f.numero} di ${f.controparte}? Esce anche dal budget. L'XML resta nel cestino per 30 giorni.`,{pericolo:true,ok:'Togli'})))return;esegui('Tolta fattura '+f.numero,s=>{s.fatture=s.fatture.filter(x=>x.id!==f.id);s.movimenti=(s.movimenti||[]).filter(m=>m.fatturaId!==f.id);cestinaFileOrfani(s)})};
 
 // ---- la fattura da leggere: impaginata dall'app, con PDF e stampa dall'anteprima ----
 async function fatturaLetta(f){const b=await leggiFile(f.fileId);if(!b)throw new Error('file della fattura non trovato nell\'archivio');const u8=new Uint8Array(await leggiComeArrayBuffer(b));return leggiFatturaXml(/\.p7m$/i.test((fileMeta(f.fileId)||{}).nome||'')?xmlDaP7m(u8):new TextDecoder().decode(u8))}

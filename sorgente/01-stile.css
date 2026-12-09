@@ -513,6 +513,9 @@ input[type=checkbox],input[type=radio]{width:17px;height:17px;accent-color:var(-
 .passi .passo .n{width:20px;height:20px;border-radius:50%;background:var(--sunk-3);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:620}
 .passi .passo.attivo{color:var(--accent-ink);background:var(--accent-soft)} .passi .passo.attivo .n{background:var(--accent);color:#fff}
 .passi .passo.fatto{color:var(--ink-2)} .passi .passo.fatto .n{background:var(--ok);color:#fff}
+/* POS: passi e Indietro/Avanti in una barra che resta in alto: i pulsanti non si spostano con l'altezza della scheda */
+.pos-nav{display:flex;align-items:center;gap:var(--sp-3);position:sticky;top:calc(var(--barra-h) + 10px);z-index:30;margin:0 0 var(--sp-4);padding:10px 0;background:color-mix(in srgb,var(--foglio) 88%,transparent);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4)}
+.pos-nav .passi{margin:0;flex:1;min-width:0}.pos-nav-pulsanti{display:flex;gap:8px;flex:none}
 .scelta-lista{display:flex;flex-direction:column;gap:8px}
 .scelta-lista label{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:14px;cursor:pointer;background:var(--card);box-shadow:0 0 0 1px var(--line-2) inset;text-transform:none;font-size:var(--t-base);letter-spacing:0;font-weight:520;color:var(--ink);transition:all .25s var(--ease)}
 .scelta-lista label:hover{background:var(--sunk)} .scelta-lista label.attiva{box-shadow:0 0 0 2px var(--accent) inset;background:var(--accent-soft)}

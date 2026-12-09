@@ -21,9 +21,9 @@ function vistaPosWizard(c,r){
   dopoRender(montaWizard);
   return html`<div class="briciole"><a href="#/cantieri">Cantieri</a> › <a href="#/cantieri/${c.id}">${c.nome}</a> › POS</div>
   <div class="testata"><div><h1>Piano Operativo di Sicurezza</h1><div class="sotto">${c.nome} · revisione ${w.dati.revisione} · ${w.dati.revisione?'data di revisione':'data di emissione'} ${fData(w.dati.revisione?w.dati.dataRevisione:w.dati.dataEmissione)}</div></div><div class="azioni"><button class="pulsante" data-azione="pos-annulla">Esci</button></div></div>
-  <div class="passi">${passi.map((p,i)=>html`<span class="passo ${w.passo===i+1?'attivo':w.passo>i+1?'fatto':''}" data-azione="pos-vai-passo" data-passo="${i+1}" style="cursor:pointer"><span class="n">${i+1}</span>${p}</span>`)}</div>
-  <div class="scheda" id="pos-passo">${[posPasso1,posPasso2,posPasso3,posPasso4,posPasso5,posPasso6,posPasso7][w.passo-1](c,w)}</div>
-  <div class="riga mt"><button class="pulsante" data-azione="pos-passo-indietro" ${w.passo===1?'disabled':''}>${icona('sinistra')}Indietro</button><span class="spazio"></span>${w.passo<7?html`<button class="pulsante primario" data-azione="pos-passo-avanti">Avanti ${icona('destra')}</button>`:html`<button class="pulsante primario" data-azione="pos-genera">${icona('stampa')}Genera e stampa il POS</button>`}</div>`;
+  <div class="pos-nav"><div class="passi">${passi.map((p,i)=>html`<span class="passo ${w.passo===i+1?'attivo':w.passo>i+1?'fatto':''}" data-azione="pos-vai-passo" data-passo="${i+1}" style="cursor:pointer"><span class="n">${i+1}</span>${p}</span>`)}</div>
+    <div class="pos-nav-pulsanti"><button class="pulsante" data-azione="pos-passo-indietro" ${w.passo===1?'disabled':''}>${icona('sinistra')}Indietro</button>${w.passo<7?html`<button class="pulsante primario" data-azione="pos-passo-avanti">Avanti ${icona('destra')}</button>`:html`<button class="pulsante primario" data-azione="pos-genera">${icona('stampa')}Genera e stampa il POS</button>`}</div></div>
+  <div class="scheda" id="pos-passo">${[posPasso1,posPasso2,posPasso3,posPasso4,posPasso5,posPasso6,posPasso7][w.passo-1](c,w)}</div>`;
 }
 function montaWizard(){const w=ui.posWizard;if(!w)return;const box=el('#pos-passo');if(!box)return;attivaChip(box);}
 function leggiPassoCorrente(){

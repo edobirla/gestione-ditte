@@ -419,6 +419,9 @@ function classeGiornoOre(v,we,festivo){
   if(we) return 'g-we';
   return '';
 }
+// Testo lungo in una cella stretta (committenti): si rimpicciolisce finché sta su una riga, fino a circa 6 pt.
+// mm = larghezza utile della colonna; in em così vale anche nella versione stretta della tabella.
+function cellaAdattata(t,mm){const w=larghezzaHelvetica(pdfWinAnsi(t||''),0,10.5),max=mm*72/25.4;return w>max?` style="font-size:${Math.max(0.58,Math.floor(max/w*100)/100)}em"`:''}
 function docLibroPresenze(anno,mese){
   const m=meseP(anno,mese)||{persone:{}};const persone=personePresenze(anno,mese);const n=giorniNelMese(anno,mese);const fest=festivitaAnno(anno,stato.impostazioni.festivitaLocali);const k=chiaveMese(anno,mese);
   const blocchi=[];
@@ -434,7 +437,7 @@ function docLibroPresenze(anno,mese){
         const cls=classeGiornoOre(v,we,festivo);
         const ore=v==='FS'?'FS':v==null?'—':typeof v==='number'?fOre(v):((CODICI_ASSENZA[v]||{}).nome||v);
         const trasferta=c.trasferta||c.cantiere||'';
-        righe.push(`<tr${cls?` class="${cls}"`:''}><td class="giorno">${g}<span class="gs"> ${h(NOMI_GIORNI_BREVI[giornoSettimana(anno,mese,g)])}</span></td><td>${h(c.committente||'')||'—'}</td><td>${h(trasferta)||'—'}</td><td class="num">${h(ore)}</td></tr>`);
+        righe.push(`<tr${cls?` class="${cls}"`:''}><td class="giorno">${g}<span class="gs"> ${h(NOMI_GIORNI_BREVI[giornoSettimana(anno,mese,g)])}</span></td><td${cellaAdattata(c.committente,81)}>${h(c.committente||'')||'—'}</td><td${cellaAdattata(trasferta,51)}>${h(trasferta)||'—'}</td><td class="num">${h(ore)}</td></tr>`);
       }
       const totale=p.soloTrasferte?'—':fOre(calc.oreGriglia);
       blocchi.push({nuovaPagina:!primo,html:`<div class="ore-anagrafica"><div class="riq"><span class="et">Nome e cognome</span><div class="vl">${h(nomePersona(p))}</div></div><div class="riq"><span class="et">Qualifica</span><div class="vl">${sz==='soci'?'Socio':'Dipendente'}</div></div></div>`});

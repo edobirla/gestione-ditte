@@ -123,7 +123,8 @@ function scriviCella(anno,mese,pid,giorno,riga,valore,opz){
     const c=mp.giorni[String(giorno)]||{};
     Object.assign(c,nuovo);
     // scegliendo il cantiere, il committente si propone da solo: l'impresa affidataria del cantiere
-    if(riga==='cantiere'&&valore&&!c.committente){const prop=committenteProposto(valore);if(prop)c.committente=prop}
+    if(riga==='cantiere'&&valore&&opz.committente)c.committente=opz.committente;
+    else if(riga==='cantiere'&&valore&&!c.committente){const prop=committenteProposto(valore);if(prop)c.committente=prop}
     for(const kk of Object.keys(c)) if(c[kk]===null||c[kk]==='') delete c[kk];
     if(Object.keys(c).length) mp.giorni[String(giorno)]=c; else delete mp.giorni[String(giorno)];
     if(mp.incerti) mp.incerti=mp.incerti.filter(g=>g!==giorno);
@@ -132,15 +133,18 @@ function scriviCella(anno,mese,pid,giorno,riga,valore,opz){
 }
 // Il cantiere si scrive a mano (a volte è solo la località di trasferta), ma se corrisponde a un
 // cantiere dell'elenco si salva col suo nome esatto: così ore e costi si ritrovano sul cantiere.
-function nomeCantiereCanonico(v){if(!v)return v;const q=normalizzaTesto(v);const c=stato.cantieri.find(x=>normalizzaTesto(x.nome)===q);return c?c.nome:v}
+// Nella riga «cantiere» va sempre la località (Arezzo, Firenze…), mai il nome del cantiere: se si scrive il nome,
+// si salva il comune di quel cantiere. Il cantiere vero si ritrova con cantiereDaCella (comune + committente).
+function nomeCantiereCanonico(v){if(!v)return v;const q=normalizzaTesto(v);const c=stato.cantieri.find(x=>normalizzaTesto(x.nome)===q);return c?((c.indirizzo||{}).comune||c.nome):v}
 // Di che cantiere è una cella? Nella riga «cantiere» spesso c'è solo la località (es. «piancastagnaio»):
 // vale il nome esatto; altrimenti un cantiere il cui nome o comune contiene quella parola, aperto quel giorno
 // (date di inizio/fine, se ci sono) e, se c'è più di un candidato, dello stesso committente. Solo se è uno.
-function cantiereDaCella(cella,iso){
+function cantiereDaCella(cella,iso,s=stato){
   const q=normalizzaTesto(cella&&cella.cantiere);if(!q)return null;
-  const esatto=stato.cantieri.find(x=>normalizzaTesto(x.nome)===q);if(esatto)return esatto;
+  const nomeCliente=id=>((s.clienti||[]).find(x=>x.id===id)||{}).ragioneSociale||'';
+  const esatto=s.cantieri.find(x=>normalizzaTesto(x.nome)===q);if(esatto)return esatto;
   const parola=t=>(' '+normalizzaTesto(t)+' ').includes(' '+q+' ');
-  let cand=stato.cantieri.filter(c=>(parola(c.nome)||parola((c.indirizzo||{}).comune))&&(!iso||((!c.dataInizio||c.dataInizio<=iso)&&(!c.dataFine||c.dataFine>=iso))));
+  let cand=s.cantieri.filter(c=>(parola(c.nome)||parola((c.indirizzo||{}).comune))&&(!iso||((!c.dataInizio||c.dataInizio<=iso)&&(!c.dataFine||c.dataFine>=iso))));
   if(cand.length>1&&cella.committente){const cm=normalizzaTesto(cella.committente);const st=cand.filter(c=>[c.committenteId,c.affidatariaId].some(id=>id&&normalizzaTesto(nomeCliente(id))===cm));if(st.length)cand=st}
   return cand.length===1?cand[0]:null;
 }
@@ -156,9 +160,16 @@ function committenteProposto(nomeCantiere_){
 }
 // Suggerimenti per cantiere/committente: prima i cantieri in corso («nome · committente · comune», si cerca su tutto), poi lo storico
 function suggerimentiCantieri(campo){
-  const voci=stato.cantieri.filter(c=>c.stato!=='chiuso').map(c=>{const cm=nomeCliente(c.affidatariaId)||nomeCliente(c.committenteId)||'';const co=(c.indirizzo||{}).comune;return {v:campo==='committente'?cm:c.nome,t:c.nome+(cm?' · '+cm:'')+(co?' · '+co:'')}}).filter(x=>x.v).sort((a,b)=>confrontaTesto(a.t,b.t));
+  const voci=stato.cantieri.filter(c=>c.stato!=='chiuso').map(c=>{const cm=nomeCliente(c.affidatariaId)||nomeCliente(c.committenteId)||'';const co=(c.indirizzo||{}).comune||c.nome;
+    return campo==='committente'?{v:cm,t:cm+' · '+co+' · '+c.nome}:{v:co,t:co+(cm?' · '+cm:'')+' · '+c.nome,scelta:cm?inp=>scegliCommittente(inp,cm):null}}).filter(x=>x.v).sort((a,b)=>confrontaTesto(a.t,b.t));
   const gia=new Set(voci.map(x=>x.v));
   return [...voci,...valoriUsati(campo).filter(x=>!gia.has(x))];
+}
+// Il cantiere scelto dall'elenco porta con sé il suo committente (due cantieri a Firenze non si confondono)
+function scegliCommittente(inp,cm){
+  const com=inp.closest('tr')&&inp.closest('tr').querySelector('input[data-tr="committente"]');
+  if(com){com.value=cm;return}
+  inp.dataset.committente=cm;inp.addEventListener('input',()=>delete inp.dataset.committente,{once:true});
 }
 function valoriUsati(campo){
   const out=new Set();
@@ -166,7 +177,8 @@ function valoriUsati(campo){
   if(campo==='committente')for(const c of stato.clienti)out.add(c.ragioneSociale);
   const altri=Array.from(out).sort(confrontaTesto);
   if(campo!=='cantiere')return altri;
-  const aperti=stato.cantieri.filter(c=>c.stato!=='chiuso').map(c=>c.nome).sort(confrontaTesto);const chiusi=stato.cantieri.filter(c=>c.stato==='chiuso').map(c=>c.nome).sort(confrontaTesto);
+  const loc=c=>(c.indirizzo||{}).comune||c.nome;
+  const aperti=stato.cantieri.filter(c=>c.stato!=='chiuso').map(loc).sort(confrontaTesto);const chiusi=stato.cantieri.filter(c=>c.stato==='chiuso').map(loc).sort(confrontaTesto);
   return unici([...aperti,...chiusi,...altri.filter(v=>!eCantiereInElenco(v))]);
 }
 // ---- griglia: navigazione e inserimento da tastiera ----
@@ -201,8 +213,8 @@ function montaGriglia(){
     if(!editor)return;const {td,inp,riga}=editor;editor=null;const v=inp.value;
     const pid=td.dataset.pid,giorno=+td.dataset.giorno;
     const sel=ui.pres.selezione;
-    if(sel&&ui.pres.attiva&&ui.pres.attiva.pid===pid&&ui.pres.attiva.riga===riga){const [g1,g2]=[Math.min(sel.da,sel.a),Math.max(sel.da,sel.a)];applicaBlocco(anno,mese,[pid],g1,g2,riga,v);ui.pres.selezione=null}
-    else scriviCella(anno,mese,pid,giorno,riga,v,{senzaRender:true});
+    if(sel&&ui.pres.attiva&&ui.pres.attiva.pid===pid&&ui.pres.attiva.riga===riga){const [g1,g2]=[Math.min(sel.da,sel.a),Math.max(sel.da,sel.a)];applicaBlocco(anno,mese,[pid],g1,g2,riga,v,{committente:inp.dataset.committente});ui.pres.selezione=null}
+    else scriviCella(anno,mese,pid,giorno,riga,v,{senzaRender:true,committente:inp.dataset.committente});
     ui.pres.focus=true;render();
   };
   const righeOrdine=p=>p.soloTrasferte?['trasferta']:(ui.filtri.presenzeCompatta?['ore']:['ore','cantiere','committente']);
@@ -245,7 +257,8 @@ function applicaBlocco(anno,mese,pids,g1,g2,riga,valore,opz){
         if(riga==='ore'&&fest&&nv.ore!=null&&opz.rispettaFestivi){nv={codice:'FS',ore:null}}
         if(opz.nonSovrascrivere&&((riga==='ore'&&(c.ore!=null||c.codice))||(riga!=='ore'&&c[riga]))) continue;
         Object.assign(c,nv);
-        if(riga==='cantiere'&&valore&&!c.committente){const prop=committenteProposto(valore);if(prop)c.committente=prop}
+        if(riga==='cantiere'&&valore&&opz.committente)c.committente=opz.committente;
+        else if(riga==='cantiere'&&valore&&!c.committente){const prop=committenteProposto(valore);if(prop)c.committente=prop}
         for(const kk of Object.keys(c)) if(c[kk]===null||c[kk]==='') delete c[kk];
         if(Object.keys(c).length) mp.giorni[String(gg)]=c; else delete mp.giorni[String(gg)];
       }}
@@ -327,14 +340,23 @@ async function apriTrascrizione(anno,mese,pid){
   const righe=Array.from({length:n},(_,i)=>{const g=i+1;const iso=k+'-'+pad2(g);const gs=giornoSettimana(anno,mese,g);const c=mp.giorni[String(g)]||{};const v=valoreCella(c);return {g,gs,we:gs===0||gs===6,fest:fest.has(iso),ore:v==null?'':typeof v==='number'?fOre(v):v,cantiere:c.cantiere||'',committente:c.committente||'',trasferta:c.trasferta||'',incerto:(mp.incerti||[]).includes(g)}});
   const st=!!p.soloTrasferte;
   const calc0=calcolaMesePersona(mp,p);const impIniziale=calc0.importo!=null?fNum(calc0.importo,2):'';
-  const corpo=html`<div class="riga mb-s ripeti"><span>Ripeti la riga <b data-rip-g>—</b> (la riga in cui ti trovi) fino al giorno</span><input type="number" min="1" max="${n}" data-rip-fino style="width:70px" placeholder="${n}"><button type="button" class="pulsante piccolo" data-rip>Compila uguale</button><span class="piccolo secondario">salta sabato e domenica, nelle festività scrive FS</span></div><label class="campo-nota"><span class="piccolo secondario">Note per il commercialista (compaiono in rosso nella scheda stampata; le note automatiche su assenze e festività pagate si aggiungono da sole)</span><textarea data-nota rows="2" style="width:100%">${mp.note||''}</textarea></label><div class="trascrizione"><div class="griglia-t"><table><thead><tr><th>G</th>${st?html`<th>Località trasferta</th>`:html`<th>Ore/cod.</th><th>Cantiere</th><th>Committente</th><th title="Da ricontrollare">?</th>`}</tr></thead><tbody>${righe.map(r=>html`<tr class="${r.we?'fine-settimana':''} ${r.fest?'festivo':''}" data-g="${r.g}"><td><b>${r.g}</b> <span class="piccolo">${NOMI_GIORNI_BREVI[r.gs]}</span></td>${r.we?html`<td colspan="${st?1:4}" class="piccolo secondario">fine settimana: non si compila</td>`:st?html`<td><input type="text" data-tr="trasferta" data-g="${r.g}" value="${r.trasferta}" style="width:100%"></td>`:html`<td><input type="text" data-tr="ore" data-g="${r.g}" value="${r.ore}" style="width:64px;text-align:center" placeholder="${r.fest?'FS':'8'}"></td><td><input type="text" data-tr="cantiere" data-g="${r.g}" value="${r.cantiere}"></td><td><input type="text" data-tr="committente" data-g="${r.g}" value="${r.committente}"></td><td><input type="checkbox" data-tr="incerto" data-g="${r.g}" ${r.incerto?'checked':''} aria-label="Da ricontrollare"></td>`}</tr>`)}</tbody></table></div></div>
-  <div class="riga mt-s importo-mese"><label class="riga stretta"><b>Importo del mese</b> <input type="text" inputmode="decimal" class="num-input" data-importo value="${impIniziale}" style="width:120px"> €</label><span class="piccolo secondario">${mp.importoForzato?'scritto a mano: svuotalo per tornare al calcolo dalle ore':'calcolato dalle ore: scrivi un altro importo e resta quello'}</span></div>
+  const altri=personePresenze(anno,mese).filter(x=>x.id!==pid&&!!x.soloTrasferte===!!p.soloTrasferte&&Object.keys(((meseP(anno,mese)||{persone:{}}).persone[x.id]||{}).giorni||{}).length);
+  const tariffa=calc0.tariffa||(p.retribuzione||{}).tariffaOraria;
+  const corpo=html`${altri.length?html`<div class="riga mb-s"><span>Compila uguale a</span><select data-copia-da>${altri.map(x=>html`<option value="${x.id}">${nomePersona(x)}</option>`)}</select><button type="button" class="pulsante piccolo" data-copia>Copia il suo mese</button><span class="piccolo secondario">ore, cantiere e committente: poi correggi quello che cambia</span></div>`:''}<div class="riga mb-s ripeti"><span>Ripeti la riga <b data-rip-g>—</b> (la riga in cui ti trovi) fino al giorno</span><input type="number" min="1" max="${n}" data-rip-fino style="width:70px" placeholder="${n}"><button type="button" class="pulsante piccolo" data-rip>Compila uguale</button><span class="piccolo secondario">salta sabato e domenica, nelle festività scrive FS</span></div><label class="campo-nota"><span class="piccolo secondario">Note per il commercialista (compaiono in rosso nella scheda stampata; le note automatiche su assenze e festività pagate si aggiungono da sole)</span><textarea data-nota rows="2" style="width:100%">${mp.note||''}</textarea></label><div class="trascrizione"><div class="griglia-t"><table><thead><tr><th>G</th>${st?html`<th>Località trasferta</th>`:html`<th>Ore/cod.</th><th>Cantiere</th><th>Committente</th><th title="Da ricontrollare">?</th>`}</tr></thead><tbody>${righe.map(r=>html`<tr class="${r.we?'fine-settimana':''} ${r.fest?'festivo':''}" data-g="${r.g}"><td><b>${r.g}</b> <span class="piccolo">${NOMI_GIORNI_BREVI[r.gs]}</span></td>${r.we?html`<td colspan="${st?1:4}" class="piccolo secondario">fine settimana: non si compila</td>`:st?html`<td><input type="text" data-tr="trasferta" data-g="${r.g}" value="${r.trasferta}" style="width:100%"></td>`:html`<td><input type="text" data-tr="ore" data-g="${r.g}" value="${r.ore}" style="width:64px;text-align:center" placeholder="${r.fest?'FS':'8'}"></td><td><input type="text" data-tr="cantiere" data-g="${r.g}" value="${r.cantiere}"></td><td><input type="text" data-tr="committente" data-g="${r.g}" value="${r.committente}"></td><td><input type="checkbox" data-tr="incerto" data-g="${r.g}" ${r.incerto?'checked':''} aria-label="Da ricontrollare"></td>`}</tr>`)}</tbody></table></div></div>
+  <div class="riga mt-s importo-mese"><label class="riga stretta"><b>Importo del mese</b> <input type="text" inputmode="decimal" class="num-input" data-importo value="${impIniziale}" style="width:120px"> €</label><span class="pillola neutro" title="Dalla scheda Retribuzione dell'operaio">Paga oraria <b>${tariffa?fNum(tariffa,2)+' €/h':'non indicata'}</b>${calc0.fisso?' + fisso '+fEuro(calc0.fisso,0):''}</span><span class="piccolo secondario">${mp.importoForzato?'scritto a mano: svuotalo per tornare al calcolo dalle ore':'calcolato dalle ore: scrivi un altro importo e resta quello'}</span></div>
   <div class="riga mt-s piccolo secondario"><span><span class="kbd">Invio</span> giù nella stessa colonna · <span class="kbd">Tab</span> a destra · <span class="kbd">⌘D</span> copia dalla riga sopra · <span class="kbd">⌘↓</span> riempi in giù fino a fine mese · <span class="kbd">?</span> segna da ricontrollare</span></div>`;
   const ris=await dialogo({titolo:'Compila · '+nomePersona(p)+' · '+fMeseAnno(anno,mese),enorme:true,corpo,senzaFocus:true,valoreEscape:null,pulsanti:[{testo:'Annulla',valore:null},{testo:'Applica',classe:'primario',primario:true,fn:v=>leggiTrascrizione(v)}],alMontaggio:v=>{
     const primo=v.querySelector('input[data-tr="ore"],input[data-tr="trasferta"]');if(primo)primo.focus();
     tutti('input[data-tr="trasferta"]',v).forEach(i=>attivaSuggerimenti(i,()=>valoriUsati('trasferta')));
     let rigaAtt=0;const campoRip=v.querySelector('[data-rip-g]');
     v.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset.tr){rigaAtt=+t.dataset.g;campoRip.textContent=rigaAtt}});
+    const bc=v.querySelector('[data-copia]');if(bc)bc.onclick=()=>{
+      const da=((meseP(anno,mese)||{persone:{}}).persone[v.querySelector('[data-copia-da]').value]||{giorni:{}}).giorni;
+      for(const r of righe){if(r.we)continue;const c=da[String(r.g)]||{};const x=valoreCella(c);
+        const dest=(col,val)=>{const i=v.querySelector(`input[data-tr="${col}"][data-g="${r.g}"]`);if(i)i.value=val||''};
+        if(st){dest('trasferta',c.trasferta);continue}
+        dest('ore',x==null?'':typeof x==='number'?fOre(x):x);dest('cantiere',c.cantiere);dest('committente',c.committente)}
+      avviso('Copiato il mese di '+v.querySelector('[data-copia-da]').selectedOptions[0].textContent+': controlla e premi Applica',{silenzioso:true})};
     v.querySelector('[data-rip]').onclick=()=>{const fino=Math.min(n,+v.querySelector('[data-rip-fino]').value||0);if(!rigaAtt||fino<=rigaAtt){avviso('Clicca prima nella riga da ripetere e scrivi il giorno finale (dopo quella riga)',{tipo:'attenzione'});return}
       const val=(g,c)=>{const i=v.querySelector(`input[data-tr="${c}"][data-g="${g}"]`);return i?i.value:null};
       for(let g=rigaAtt+1;g<=fino;g++){const dest=(c,x)=>{const i=v.querySelector(`input[data-tr="${c}"][data-g="${g}"]`);if(i)i.value=x};if(!v.querySelector(`input[data-tr="ore"][data-g="${g}"],input[data-tr="trasferta"][data-g="${g}"]`))continue;

@@ -4,7 +4,7 @@
 // (in coda, con ritardo per accorpare) e registra un'istantanea per annulla.
 // I documenti (blob) NON stanno qui: vedi ARCHIVIO. Qui solo i metadati.
 // ---------------------------------------------------------------------
-const VERSIONE_SCHEMA=7;
+const VERSIONE_SCHEMA=9;
 // Non cambiare mai questo nome: è la chiave con cui il browser conserva l'archivio. Cambiandolo,
 // i dati già salvati resterebbero nel browser ma l'applicazione non li troverebbe più.
 const NOME_DB='GestionalePavimass';
@@ -170,6 +170,17 @@ const migrazioni={
   7:s=>{ // le nomine preposto/antincendio/primo soccorso sono specifiche del cantiere: non vanno
         // segnalate come mancanti nella scheda della persona (restano valutate nella checklist del cantiere)
     for(const t of (s.tipiDocumento||[])) if(t.id==='nomina_persona') t.soloCantiere=true;
+    return s;
+  },
+  8:s=>{ allineaBudgetFatture(s); return s; }, // le fatture del commercialista entrano anche nel budget
+  9:s=>{ // nella riga «cantiere» delle presenze va la località, non il nome del cantiere: si cambia
+        // solo dove la località (con il committente) riporta allo stesso cantiere, così ore e costi non si perdono
+    const cc=s.cantieri||[];const norm=normalizzaTesto;
+    for(const k of Object.keys(s.presenze||{}))for(const mp of Object.values(s.presenze[k].persone||{}))for(const [g,c] of Object.entries(mp.giorni||{})){
+      const x=c&&c.cantiere&&cc.find(y=>norm(y.nome)===norm(c.cantiere));const co=x&&(x.indirizzo||{}).comune;
+      if(!co||norm(co)===norm(c.cantiere))continue;
+      const iso=k+'-'+pad2(+g);if(cantiereDaCella(Object.assign({},c,{cantiere:co}),iso,s)===x)c.cantiere=co;
+    }
     return s;
   },
 };

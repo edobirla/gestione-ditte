@@ -5,7 +5,16 @@
 function scaricaBlob(blob,nome){
   const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=nome;a.rel='noopener';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(u)},4000);
 }
+// Gli ZIP (pacchetti) sono spesso troppo grandi per la mail: si può scegliere SwissTransfer. La pagina si apre
+// e lo ZIP finisce nei Download, da trascinare lì. Caricarlo dall'app non si può: SwissTransfer non ha
+// un'interfaccia pubblica per il caricamento (conferma della mail e controllo anti-robot), quindi niente link automatico.
 async function condividiOScarica(blob,nome,opz){
+  if(/\.zip$/i.test(nome)){
+    const via=await dialogo({titolo:'Come lo mandi?',corpo:html`<p><b>${nome}</b> · ${fPeso(blob.size)}</p><p class="piccolo secondario">Con SwissTransfer apro la sua pagina e salvo lo ZIP nei Download: trascinalo nella pagina, scrivi la mail del destinatario e invia.</p>`,
+      pulsanti:[{testo:'Annulla',valore:null},{testo:'SwissTransfer',fn:()=>{window.open('https://www.swisstransfer.com/it','_blank','noopener');return 'swiss'}},{testo:'Condividi',classe:'primario',primario:true,valore:'condividi'}]});
+    if(!via)return 'annullato';
+    if(via==='swiss'){scaricaBlob(blob,nome);avviso('Lo ZIP è nei Download: trascinalo nella pagina di SwissTransfer',{durata:8000});return 'scaricato'}
+  }
   return condividiFile([new File([blob],nome,{type:blob.type||'application/octet-stream'})],Object.assign({titolo:nome},opz||{}));
 }
 // Il foglio di condivisione si apre solo subito dopo un tocco: se intanto l'app ha letto i file

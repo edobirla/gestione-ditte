@@ -33,6 +33,20 @@ function scrittorePdf(){
   const rgb=(c,op)=>c.map(n2).join(' ')+' '+op;
   const larghezza=(t,f,pt)=>{const tab=LARGHEZZE_HELVETICA[f];let w=0;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);w+=c>=32&&c<=255?tab[c-32]:500}return w/1000*pt};
   const rettArrotondato=(x,y,w,h,r)=>{r=Math.min(r,w/2,h/2);const k=0.5523*r;return `${n2(x+r)} ${n2(y)} m ${n2(x+w-r)} ${n2(y)} l ${n2(x+w-r+k)} ${n2(y)} ${n2(x+w)} ${n2(y+r-k)} ${n2(x+w)} ${n2(y+r)} c ${n2(x+w)} ${n2(y+h-r)} l ${n2(x+w)} ${n2(y+h-r+k)} ${n2(x+w-r+k)} ${n2(y+h)} ${n2(x+w-r)} ${n2(y+h)} c ${n2(x+r)} ${n2(y+h)} l ${n2(x+r-k)} ${n2(y+h)} ${n2(x)} ${n2(y+h-r+k)} ${n2(x)} ${n2(y+h-r)} c ${n2(x)} ${n2(y+r)} l ${n2(x)} ${n2(y+r-k)} ${n2(x+r-k)} ${n2(y)} ${n2(x+r)} ${n2(y)} c h`};
+  // repeating-linear-gradient a bande nette (la filigrana a righe di sabato, domenica e festività): si
+  // ridisegna con rettangoli ruotati e ritagliati sulla cella, come lo disegna il browser
+  const strisce=(bi,x,y,w,h,k)=>{
+    const ang=/\(\s*(-?[\d.]+)deg/.exec(bi);const th=(ang?+ang[1]:180)*Math.PI/180;
+    const stop=[];const re=/(rgba?\([^)]*\)|transparent)\s*(?:(-?[\d.]+)(px|mm|cm|pt|in))?/g;let m;const PX={px:1,mm:96/25.4,cm:96/2.54,pt:96/72,in:96};
+    while((m=re.exec(bi))){const p=m[2]?parseFloat(m[2])*PX[m[3]]*k:stop.length?stop[stop.length-1].p:0;stop.push({c:colore(m[1]),p})}
+    const P=stop.length>1?stop[stop.length-1].p-stop[0].p:0;if(P<0.5)return '';
+    const dx=Math.sin(th),dy=Math.cos(th),D=Math.hypot(w,h)/2+P;const n4=v=>(Math.round(v*10000)/10000).toString();
+    const out=[`q ${n2(x)} ${n2(y)} ${n2(w)} ${n2(h)} re W n ${n4(dx)} ${n4(dy)} ${n4(-dy)} ${n4(dx)} ${n2(x+w/2)} ${n2(y+h/2)} cm`];
+    for(let i=0;i<stop.length-1;i++){const a=stop[i],b=stop[i+1];if(!a.c||b.p<=a.p)continue;const r=[];
+      for(let o=Math.floor(-D/P)*P;o<D;o+=P)r.push(`${n2(o+a.p-stop[0].p)} ${n2(-D)} ${n2(b.p-a.p)} ${n2(2*D)} re`);
+      out.push(`${rgb(a.c,'rg')} ${r.join(' ')} f`)}
+    return out.join('\n')+'\nQ';
+  };
   async function immagine(img,wPt,hPt){
     const st=getComputedStyle(img);const fit=st.objectFit;
     const iw=img.naturalWidth,ih=img.naturalHeight;if(!iw||!ih)return null;
@@ -65,6 +79,7 @@ function scrittorePdf(){
       const raggio=parseFloat(st.borderTopLeftRadius)*k||0;
       const fondo=colore(st.backgroundColor);
       if(fondo&&e!==pag)fondi.push(raggio?`${rgb(fondo,'rg')} ${rettArrotondato(x,y,w,h,raggio)} f`:`${rgb(fondo,'rg')} ${n2(x)} ${n2(y)} ${n2(w)} ${n2(h)} re f`);
+      if(e!==pag&&/^repeating-linear-gradient/.test(st.backgroundImage))fondi.push(strisce(st.backgroundImage,x,y,w,h,k));
       // bordi: lato per lato (tratteggiati e punteggiati come linee)
       const lati=[['Top',x,y+h,x+w,y+h],['Right',x+w,y,x+w,y+h],['Bottom',x,y,x+w,y],['Left',x,y,x,y+h]];
       const bw=lati.map(([l])=>parseFloat(st['border'+l+'Width'])*k||0);

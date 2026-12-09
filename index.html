@@ -580,6 +580,9 @@ input[type=checkbox],input[type=radio]{width:17px;height:17px;accent-color:var(-
 .passi .passo .n{width:20px;height:20px;border-radius:50%;background:var(--sunk-3);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:620}
 .passi .passo.attivo{color:var(--accent-ink);background:var(--accent-soft)} .passi .passo.attivo .n{background:var(--accent);color:#fff}
 .passi .passo.fatto{color:var(--ink-2)} .passi .passo.fatto .n{background:var(--ok);color:#fff}
+/* POS: passi e Indietro/Avanti in una barra che resta in alto: i pulsanti non si spostano con l'altezza della scheda */
+.pos-nav{display:flex;align-items:center;gap:var(--sp-3);position:sticky;top:calc(var(--barra-h) + 10px);z-index:30;margin:0 0 var(--sp-4);padding:10px 0;background:color-mix(in srgb,var(--foglio) 88%,transparent);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4)}
+.pos-nav .passi{margin:0;flex:1;min-width:0}.pos-nav-pulsanti{display:flex;gap:8px;flex:none}
 .scelta-lista{display:flex;flex-direction:column;gap:8px}
 .scelta-lista label{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:14px;cursor:pointer;background:var(--card);box-shadow:0 0 0 1px var(--line-2) inset;text-transform:none;font-size:var(--t-base);letter-spacing:0;font-weight:520;color:var(--ink);transition:all .25s var(--ease)}
 .scelta-lista label:hover{background:var(--sunk)} .scelta-lista label.attiva{box-shadow:0 0 0 2px var(--accent) inset;background:var(--accent-soft)}
@@ -1948,7 +1951,7 @@ function autoverifica(){
 // (in coda, con ritardo per accorpare) e registra un'istantanea per annulla.
 // I documenti (blob) NON stanno qui: vedi ARCHIVIO. Qui solo i metadati.
 // ---------------------------------------------------------------------
-const VERSIONE_SCHEMA=7;
+const VERSIONE_SCHEMA=9;
 // Non cambiare mai questo nome: è la chiave con cui il browser conserva l'archivio. Cambiandolo,
 // i dati già salvati resterebbero nel browser ma l'applicazione non li troverebbe più.
 const NOME_DB='GestionalePavimass';
@@ -2114,6 +2117,17 @@ const migrazioni={
   7:s=>{ // le nomine preposto/antincendio/primo soccorso sono specifiche del cantiere: non vanno
         // segnalate come mancanti nella scheda della persona (restano valutate nella checklist del cantiere)
     for(const t of (s.tipiDocumento||[])) if(t.id==='nomina_persona') t.soloCantiere=true;
+    return s;
+  },
+  8:s=>{ allineaBudgetFatture(s); return s; }, // le fatture del commercialista entrano anche nel budget
+  9:s=>{ // nella riga «cantiere» delle presenze va la località, non il nome del cantiere: si cambia
+        // solo dove la località (con il committente) riporta allo stesso cantiere, così ore e costi non si perdono
+    const cc=s.cantieri||[];const norm=normalizzaTesto;
+    for(const k of Object.keys(s.presenze||{}))for(const mp of Object.values(s.presenze[k].persone||{}))for(const [g,c] of Object.entries(mp.giorni||{})){
+      const x=c&&c.cantiere&&cc.find(y=>norm(y.nome)===norm(c.cantiere));const co=x&&(x.indirizzo||{}).comune;
+      if(!co||norm(co)===norm(c.cantiere))continue;
+      const iso=k+'-'+pad2(+g);if(cantiereDaCella(Object.assign({},c,{cantiere:co}),iso,s)===x)c.cantiere=co;
+    }
     return s;
   },
 };
@@ -3055,17 +3069,17 @@ function graficoTemporale(righe,opz){
 document.addEventListener('click',e=>{const g=e.target.closest('svg g[data-href]');if(g)vai(g.dataset.href)});
 // Completamento automatico semplice su input (data-suggerimenti="nome elenco")
 function attivaSuggerimenti(input,fonte){
-  // fonte() può restituire stringhe, oppure {v,t} quando il valore da scrivere differisce dall'etichetta mostrata
+  // fonte() può restituire stringhe, oppure {v,t[,scelta]} quando il valore da scrivere differisce dall'etichetta mostrata
   let box=null,idx=-1,voci=[];
   const chiudi=()=>{if(box){box.remove();box=null}idx=-1};
   const mostra=()=>{
     const q=normalizzaTesto(input.value);
     const grezze=fonte().map(x=>typeof x==='object'?x:{v:x,t:x}).filter(x=>x.v);
-    const viste=new Set();voci=grezze.filter(x=>{if(viste.has(x.v))return false;viste.add(x.v);return !q||normalizzaTesto(x.v).includes(q)||normalizzaTesto(x.t).includes(q)}).slice(0,10);
+    const viste=new Set();voci=grezze.filter(x=>{const kv=x.v+'\u0000'+x.t;if(viste.has(kv))return false;viste.add(kv);return !q||normalizzaTesto(x.v).includes(q)||normalizzaTesto(x.t).includes(q)}).slice(0,10);
     chiudi();if(!voci.length)return;
-    box=creaEl(html`<div class="suggerimenti">${voci.map(x=>html`<div>${x.t}</div>`)}</div>`);const r=input.getBoundingClientRect();box.style.position='fixed';box.style.left=r.left+'px';box.style.top=(r.bottom+2)+'px';box.style.minWidth=r.width+'px';document.body.appendChild(box);tutti('div',box).forEach((d,i)=>d.onmousedown=ev=>{ev.preventDefault();input.value=voci[i].v;input.dispatchEvent(new Event('change',{bubbles:true}));chiudi()})};
+    box=creaEl(html`<div class="suggerimenti">${voci.map(x=>html`<div>${x.t}</div>`)}</div>`);const r=input.getBoundingClientRect();box.style.position='fixed';box.style.left=r.left+'px';box.style.top=(r.bottom+2)+'px';box.style.minWidth=r.width+'px';document.body.appendChild(box);tutti('div',box).forEach((d,i)=>d.onmousedown=ev=>{ev.preventDefault();input.value=voci[i].v;if(voci[i].scelta)voci[i].scelta(input);input.dispatchEvent(new Event('change',{bubbles:true}));chiudi()})};
   input.addEventListener('input',mostra);input.addEventListener('focus',mostra);input.addEventListener('blur',()=>setTimeout(chiudi,120));
-  input.addEventListener('keydown',e=>{if(!box)return;const k=e.key||({13:'Enter',27:'Escape',38:'ArrowUp',40:'ArrowDown'})[e.keyCode]||'';if(k==='ArrowDown'){e.preventDefault();idx=Math.min(voci.length-1,idx+1)}else if(k==='ArrowUp'){e.preventDefault();idx=Math.max(0,idx-1)}else if(k==='Enter'&&idx>=0){e.preventDefault();input.value=voci[idx].v;input.dispatchEvent(new Event('change',{bubbles:true}));chiudi();return}else if(k==='Escape'){chiudi();return}else return;tutti('div',box).forEach((d,i)=>d.classList.toggle('attivo',i===idx))});
+  input.addEventListener('keydown',e=>{if(!box)return;const k=e.key||({13:'Enter',27:'Escape',38:'ArrowUp',40:'ArrowDown'})[e.keyCode]||'';if(k==='ArrowDown'){e.preventDefault();idx=Math.min(voci.length-1,idx+1)}else if(k==='ArrowUp'){e.preventDefault();idx=Math.max(0,idx-1)}else if(k==='Enter'&&idx>=0){e.preventDefault();input.value=voci[idx].v;if(voci[idx].scelta)voci[idx].scelta(input);input.dispatchEvent(new Event('change',{bubbles:true}));chiudi();return}else if(k==='Escape'){chiudi();return}else return;tutti('div',box).forEach((d,i)=>d.classList.toggle('attivo',i===idx))});
 }
 
 
@@ -3366,7 +3380,7 @@ function scegliFile(opz){
 // L'app lo controlla all'avvio, ogni mezz'ora e quando torna in primo piano: se è diversa avvisa,
 // e «Aggiorna ora» scarica la pagina nuova scavalcando le copie del browser. I dati non si toccano.
 // ---------------------------------------------------------------------
-const VERSIONE_APP='1746cc0a74';   // impronta del contenuto: dice se è cambiato qualcosa
+const VERSIONE_APP='20eda41452';   // impronta del contenuto: dice se è cambiato qualcosa
 const NUMERO_VERSIONE='1.26'; // il numero per le persone: 1.0, 1.1…
 function appPubblicata(){return location.protocol==='https:'}
 async function controllaAggiornamento(manuale){
@@ -4820,7 +4834,8 @@ function scriviCella(anno,mese,pid,giorno,riga,valore,opz){
     const c=mp.giorni[String(giorno)]||{};
     Object.assign(c,nuovo);
     // scegliendo il cantiere, il committente si propone da solo: l'impresa affidataria del cantiere
-    if(riga==='cantiere'&&valore&&!c.committente){const prop=committenteProposto(valore);if(prop)c.committente=prop}
+    if(riga==='cantiere'&&valore&&opz.committente)c.committente=opz.committente;
+    else if(riga==='cantiere'&&valore&&!c.committente){const prop=committenteProposto(valore);if(prop)c.committente=prop}
     for(const kk of Object.keys(c)) if(c[kk]===null||c[kk]==='') delete c[kk];
     if(Object.keys(c).length) mp.giorni[String(giorno)]=c; else delete mp.giorni[String(giorno)];
     if(mp.incerti) mp.incerti=mp.incerti.filter(g=>g!==giorno);
@@ -4829,15 +4844,18 @@ function scriviCella(anno,mese,pid,giorno,riga,valore,opz){
 }
 // Il cantiere si scrive a mano (a volte è solo la località di trasferta), ma se corrisponde a un
 // cantiere dell'elenco si salva col suo nome esatto: così ore e costi si ritrovano sul cantiere.
-function nomeCantiereCanonico(v){if(!v)return v;const q=normalizzaTesto(v);const c=stato.cantieri.find(x=>normalizzaTesto(x.nome)===q);return c?c.nome:v}
+// Nella riga «cantiere» va sempre la località (Arezzo, Firenze…), mai il nome del cantiere: se si scrive il nome,
+// si salva il comune di quel cantiere. Il cantiere vero si ritrova con cantiereDaCella (comune + committente).
+function nomeCantiereCanonico(v){if(!v)return v;const q=normalizzaTesto(v);const c=stato.cantieri.find(x=>normalizzaTesto(x.nome)===q);return c?((c.indirizzo||{}).comune||c.nome):v}
 // Di che cantiere è una cella? Nella riga «cantiere» spesso c'è solo la località (es. «piancastagnaio»):
 // vale il nome esatto; altrimenti un cantiere il cui nome o comune contiene quella parola, aperto quel giorno
 // (date di inizio/fine, se ci sono) e, se c'è più di un candidato, dello stesso committente. Solo se è uno.
-function cantiereDaCella(cella,iso){
+function cantiereDaCella(cella,iso,s=stato){
   const q=normalizzaTesto(cella&&cella.cantiere);if(!q)return null;
-  const esatto=stato.cantieri.find(x=>normalizzaTesto(x.nome)===q);if(esatto)return esatto;
+  const nomeCliente=id=>((s.clienti||[]).find(x=>x.id===id)||{}).ragioneSociale||'';
+  const esatto=s.cantieri.find(x=>normalizzaTesto(x.nome)===q);if(esatto)return esatto;
   const parola=t=>(' '+normalizzaTesto(t)+' ').includes(' '+q+' ');
-  let cand=stato.cantieri.filter(c=>(parola(c.nome)||parola((c.indirizzo||{}).comune))&&(!iso||((!c.dataInizio||c.dataInizio<=iso)&&(!c.dataFine||c.dataFine>=iso))));
+  let cand=s.cantieri.filter(c=>(parola(c.nome)||parola((c.indirizzo||{}).comune))&&(!iso||((!c.dataInizio||c.dataInizio<=iso)&&(!c.dataFine||c.dataFine>=iso))));
   if(cand.length>1&&cella.committente){const cm=normalizzaTesto(cella.committente);const st=cand.filter(c=>[c.committenteId,c.affidatariaId].some(id=>id&&normalizzaTesto(nomeCliente(id))===cm));if(st.length)cand=st}
   return cand.length===1?cand[0]:null;
 }
@@ -4853,9 +4871,16 @@ function committenteProposto(nomeCantiere_){
 }
 // Suggerimenti per cantiere/committente: prima i cantieri in corso («nome · committente · comune», si cerca su tutto), poi lo storico
 function suggerimentiCantieri(campo){
-  const voci=stato.cantieri.filter(c=>c.stato!=='chiuso').map(c=>{const cm=nomeCliente(c.affidatariaId)||nomeCliente(c.committenteId)||'';const co=(c.indirizzo||{}).comune;return {v:campo==='committente'?cm:c.nome,t:c.nome+(cm?' · '+cm:'')+(co?' · '+co:'')}}).filter(x=>x.v).sort((a,b)=>confrontaTesto(a.t,b.t));
+  const voci=stato.cantieri.filter(c=>c.stato!=='chiuso').map(c=>{const cm=nomeCliente(c.affidatariaId)||nomeCliente(c.committenteId)||'';const co=(c.indirizzo||{}).comune||c.nome;
+    return campo==='committente'?{v:cm,t:cm+' · '+co+' · '+c.nome}:{v:co,t:co+(cm?' · '+cm:'')+' · '+c.nome,scelta:cm?inp=>scegliCommittente(inp,cm):null}}).filter(x=>x.v).sort((a,b)=>confrontaTesto(a.t,b.t));
   const gia=new Set(voci.map(x=>x.v));
   return [...voci,...valoriUsati(campo).filter(x=>!gia.has(x))];
+}
+// Il cantiere scelto dall'elenco porta con sé il suo committente (due cantieri a Firenze non si confondono)
+function scegliCommittente(inp,cm){
+  const com=inp.closest('tr')&&inp.closest('tr').querySelector('input[data-tr="committente"]');
+  if(com){com.value=cm;return}
+  inp.dataset.committente=cm;inp.addEventListener('input',()=>delete inp.dataset.committente,{once:true});
 }
 function valoriUsati(campo){
   const out=new Set();
@@ -4863,7 +4888,8 @@ function valoriUsati(campo){
   if(campo==='committente')for(const c of stato.clienti)out.add(c.ragioneSociale);
   const altri=Array.from(out).sort(confrontaTesto);
   if(campo!=='cantiere')return altri;
-  const aperti=stato.cantieri.filter(c=>c.stato!=='chiuso').map(c=>c.nome).sort(confrontaTesto);const chiusi=stato.cantieri.filter(c=>c.stato==='chiuso').map(c=>c.nome).sort(confrontaTesto);
+  const loc=c=>(c.indirizzo||{}).comune||c.nome;
+  const aperti=stato.cantieri.filter(c=>c.stato!=='chiuso').map(loc).sort(confrontaTesto);const chiusi=stato.cantieri.filter(c=>c.stato==='chiuso').map(loc).sort(confrontaTesto);
   return unici([...aperti,...chiusi,...altri.filter(v=>!eCantiereInElenco(v))]);
 }
 // ---- griglia: navigazione e inserimento da tastiera ----
@@ -4898,8 +4924,8 @@ function montaGriglia(){
     if(!editor)return;const {td,inp,riga}=editor;editor=null;const v=inp.value;
     const pid=td.dataset.pid,giorno=+td.dataset.giorno;
     const sel=ui.pres.selezione;
-    if(sel&&ui.pres.attiva&&ui.pres.attiva.pid===pid&&ui.pres.attiva.riga===riga){const [g1,g2]=[Math.min(sel.da,sel.a),Math.max(sel.da,sel.a)];applicaBlocco(anno,mese,[pid],g1,g2,riga,v);ui.pres.selezione=null}
-    else scriviCella(anno,mese,pid,giorno,riga,v,{senzaRender:true});
+    if(sel&&ui.pres.attiva&&ui.pres.attiva.pid===pid&&ui.pres.attiva.riga===riga){const [g1,g2]=[Math.min(sel.da,sel.a),Math.max(sel.da,sel.a)];applicaBlocco(anno,mese,[pid],g1,g2,riga,v,{committente:inp.dataset.committente});ui.pres.selezione=null}
+    else scriviCella(anno,mese,pid,giorno,riga,v,{senzaRender:true,committente:inp.dataset.committente});
     ui.pres.focus=true;render();
   };
   const righeOrdine=p=>p.soloTrasferte?['trasferta']:(ui.filtri.presenzeCompatta?['ore']:['ore','cantiere','committente']);
@@ -4942,7 +4968,8 @@ function applicaBlocco(anno,mese,pids,g1,g2,riga,valore,opz){
         if(riga==='ore'&&fest&&nv.ore!=null&&opz.rispettaFestivi){nv={codice:'FS',ore:null}}
         if(opz.nonSovrascrivere&&((riga==='ore'&&(c.ore!=null||c.codice))||(riga!=='ore'&&c[riga]))) continue;
         Object.assign(c,nv);
-        if(riga==='cantiere'&&valore&&!c.committente){const prop=committenteProposto(valore);if(prop)c.committente=prop}
+        if(riga==='cantiere'&&valore&&opz.committente)c.committente=opz.committente;
+        else if(riga==='cantiere'&&valore&&!c.committente){const prop=committenteProposto(valore);if(prop)c.committente=prop}
         for(const kk of Object.keys(c)) if(c[kk]===null||c[kk]==='') delete c[kk];
         if(Object.keys(c).length) mp.giorni[String(gg)]=c; else delete mp.giorni[String(gg)];
       }}
@@ -5024,14 +5051,23 @@ async function apriTrascrizione(anno,mese,pid){
   const righe=Array.from({length:n},(_,i)=>{const g=i+1;const iso=k+'-'+pad2(g);const gs=giornoSettimana(anno,mese,g);const c=mp.giorni[String(g)]||{};const v=valoreCella(c);return {g,gs,we:gs===0||gs===6,fest:fest.has(iso),ore:v==null?'':typeof v==='number'?fOre(v):v,cantiere:c.cantiere||'',committente:c.committente||'',trasferta:c.trasferta||'',incerto:(mp.incerti||[]).includes(g)}});
   const st=!!p.soloTrasferte;
   const calc0=calcolaMesePersona(mp,p);const impIniziale=calc0.importo!=null?fNum(calc0.importo,2):'';
-  const corpo=html`<div class="riga mb-s ripeti"><span>Ripeti la riga <b data-rip-g>—</b> (la riga in cui ti trovi) fino al giorno</span><input type="number" min="1" max="${n}" data-rip-fino style="width:70px" placeholder="${n}"><button type="button" class="pulsante piccolo" data-rip>Compila uguale</button><span class="piccolo secondario">salta sabato e domenica, nelle festività scrive FS</span></div><label class="campo-nota"><span class="piccolo secondario">Note per il commercialista (compaiono in rosso nella scheda stampata; le note automatiche su assenze e festività pagate si aggiungono da sole)</span><textarea data-nota rows="2" style="width:100%">${mp.note||''}</textarea></label><div class="trascrizione"><div class="griglia-t"><table><thead><tr><th>G</th>${st?html`<th>Località trasferta</th>`:html`<th>Ore/cod.</th><th>Cantiere</th><th>Committente</th><th title="Da ricontrollare">?</th>`}</tr></thead><tbody>${righe.map(r=>html`<tr class="${r.we?'fine-settimana':''} ${r.fest?'festivo':''}" data-g="${r.g}"><td><b>${r.g}</b> <span class="piccolo">${NOMI_GIORNI_BREVI[r.gs]}</span></td>${r.we?html`<td colspan="${st?1:4}" class="piccolo secondario">fine settimana: non si compila</td>`:st?html`<td><input type="text" data-tr="trasferta" data-g="${r.g}" value="${r.trasferta}" style="width:100%"></td>`:html`<td><input type="text" data-tr="ore" data-g="${r.g}" value="${r.ore}" style="width:64px;text-align:center" placeholder="${r.fest?'FS':'8'}"></td><td><input type="text" data-tr="cantiere" data-g="${r.g}" value="${r.cantiere}"></td><td><input type="text" data-tr="committente" data-g="${r.g}" value="${r.committente}"></td><td><input type="checkbox" data-tr="incerto" data-g="${r.g}" ${r.incerto?'checked':''} aria-label="Da ricontrollare"></td>`}</tr>`)}</tbody></table></div></div>
-  <div class="riga mt-s importo-mese"><label class="riga stretta"><b>Importo del mese</b> <input type="text" inputmode="decimal" class="num-input" data-importo value="${impIniziale}" style="width:120px"> €</label><span class="piccolo secondario">${mp.importoForzato?'scritto a mano: svuotalo per tornare al calcolo dalle ore':'calcolato dalle ore: scrivi un altro importo e resta quello'}</span></div>
+  const altri=personePresenze(anno,mese).filter(x=>x.id!==pid&&!!x.soloTrasferte===!!p.soloTrasferte&&Object.keys(((meseP(anno,mese)||{persone:{}}).persone[x.id]||{}).giorni||{}).length);
+  const tariffa=calc0.tariffa||(p.retribuzione||{}).tariffaOraria;
+  const corpo=html`${altri.length?html`<div class="riga mb-s"><span>Compila uguale a</span><select data-copia-da>${altri.map(x=>html`<option value="${x.id}">${nomePersona(x)}</option>`)}</select><button type="button" class="pulsante piccolo" data-copia>Copia il suo mese</button><span class="piccolo secondario">ore, cantiere e committente: poi correggi quello che cambia</span></div>`:''}<div class="riga mb-s ripeti"><span>Ripeti la riga <b data-rip-g>—</b> (la riga in cui ti trovi) fino al giorno</span><input type="number" min="1" max="${n}" data-rip-fino style="width:70px" placeholder="${n}"><button type="button" class="pulsante piccolo" data-rip>Compila uguale</button><span class="piccolo secondario">salta sabato e domenica, nelle festività scrive FS</span></div><label class="campo-nota"><span class="piccolo secondario">Note per il commercialista (compaiono in rosso nella scheda stampata; le note automatiche su assenze e festività pagate si aggiungono da sole)</span><textarea data-nota rows="2" style="width:100%">${mp.note||''}</textarea></label><div class="trascrizione"><div class="griglia-t"><table><thead><tr><th>G</th>${st?html`<th>Località trasferta</th>`:html`<th>Ore/cod.</th><th>Cantiere</th><th>Committente</th><th title="Da ricontrollare">?</th>`}</tr></thead><tbody>${righe.map(r=>html`<tr class="${r.we?'fine-settimana':''} ${r.fest?'festivo':''}" data-g="${r.g}"><td><b>${r.g}</b> <span class="piccolo">${NOMI_GIORNI_BREVI[r.gs]}</span></td>${r.we?html`<td colspan="${st?1:4}" class="piccolo secondario">fine settimana: non si compila</td>`:st?html`<td><input type="text" data-tr="trasferta" data-g="${r.g}" value="${r.trasferta}" style="width:100%"></td>`:html`<td><input type="text" data-tr="ore" data-g="${r.g}" value="${r.ore}" style="width:64px;text-align:center" placeholder="${r.fest?'FS':'8'}"></td><td><input type="text" data-tr="cantiere" data-g="${r.g}" value="${r.cantiere}"></td><td><input type="text" data-tr="committente" data-g="${r.g}" value="${r.committente}"></td><td><input type="checkbox" data-tr="incerto" data-g="${r.g}" ${r.incerto?'checked':''} aria-label="Da ricontrollare"></td>`}</tr>`)}</tbody></table></div></div>
+  <div class="riga mt-s importo-mese"><label class="riga stretta"><b>Importo del mese</b> <input type="text" inputmode="decimal" class="num-input" data-importo value="${impIniziale}" style="width:120px"> €</label><span class="pillola neutro" title="Dalla scheda Retribuzione dell'operaio">Paga oraria <b>${tariffa?fNum(tariffa,2)+' €/h':'non indicata'}</b>${calc0.fisso?' + fisso '+fEuro(calc0.fisso,0):''}</span><span class="piccolo secondario">${mp.importoForzato?'scritto a mano: svuotalo per tornare al calcolo dalle ore':'calcolato dalle ore: scrivi un altro importo e resta quello'}</span></div>
   <div class="riga mt-s piccolo secondario"><span><span class="kbd">Invio</span> giù nella stessa colonna · <span class="kbd">Tab</span> a destra · <span class="kbd">⌘D</span> copia dalla riga sopra · <span class="kbd">⌘↓</span> riempi in giù fino a fine mese · <span class="kbd">?</span> segna da ricontrollare</span></div>`;
   const ris=await dialogo({titolo:'Compila · '+nomePersona(p)+' · '+fMeseAnno(anno,mese),enorme:true,corpo,senzaFocus:true,valoreEscape:null,pulsanti:[{testo:'Annulla',valore:null},{testo:'Applica',classe:'primario',primario:true,fn:v=>leggiTrascrizione(v)}],alMontaggio:v=>{
     const primo=v.querySelector('input[data-tr="ore"],input[data-tr="trasferta"]');if(primo)primo.focus();
     tutti('input[data-tr="trasferta"]',v).forEach(i=>attivaSuggerimenti(i,()=>valoriUsati('trasferta')));
     let rigaAtt=0;const campoRip=v.querySelector('[data-rip-g]');
     v.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset.tr){rigaAtt=+t.dataset.g;campoRip.textContent=rigaAtt}});
+    const bc=v.querySelector('[data-copia]');if(bc)bc.onclick=()=>{
+      const da=((meseP(anno,mese)||{persone:{}}).persone[v.querySelector('[data-copia-da]').value]||{giorni:{}}).giorni;
+      for(const r of righe){if(r.we)continue;const c=da[String(r.g)]||{};const x=valoreCella(c);
+        const dest=(col,val)=>{const i=v.querySelector(`input[data-tr="${col}"][data-g="${r.g}"]`);if(i)i.value=val||''};
+        if(st){dest('trasferta',c.trasferta);continue}
+        dest('ore',x==null?'':typeof x==='number'?fOre(x):x);dest('cantiere',c.cantiere);dest('committente',c.committente)}
+      avviso('Copiato il mese di '+v.querySelector('[data-copia-da]').selectedOptions[0].textContent+': controlla e premi Applica',{silenzioso:true})};
     v.querySelector('[data-rip]').onclick=()=>{const fino=Math.min(n,+v.querySelector('[data-rip-fino]').value||0);if(!rigaAtt||fino<=rigaAtt){avviso('Clicca prima nella riga da ripetere e scrivi il giorno finale (dopo quella riga)',{tipo:'attenzione'});return}
       const val=(g,c)=>{const i=v.querySelector(`input[data-tr="${c}"][data-g="${g}"]`);return i?i.value:null};
       for(let g=rigaAtt+1;g<=fino;g++){const dest=(c,x)=>{const i=v.querySelector(`input[data-tr="${c}"][data-g="${g}"]`);if(i)i.value=x};if(!v.querySelector(`input[data-tr="ore"][data-g="${g}"],input[data-tr="trasferta"][data-g="${g}"]`))continue;
@@ -6214,7 +6250,7 @@ VISTE.budget=function(r){
   const vista=r.id||'movimenti';
   const anni=unici(stato.movimenti.map(m=>(m.data||'').slice(0,4)).filter(Boolean).concat([String(new Date().getFullYear())])).sort().reverse();
   const anno=ui.filtri.budgetAnno||anni[0];
-  const testa=html`<div class="testata"><div><div class="occhiello">Amministrazione</div><h1>Budget <span class="silenzioso">${anno}</span></h1><p class="sotto">Entrate, uscite e margine, per cantiere e per cliente. Sempre sull'<b>imponibile</b>, mai sul totale documento.</p></div><div class="azioni"><select data-cambio="budget-anno" aria-label="Anno">${anni.map(a=>html`<option value="${a}" ${a===anno?'selected':''}>${a}</option>`)}</select><button class="pulsante" data-azione="budget-importa-xml" title="Importa fatture elettroniche in formato XML (FatturaPA)">${icona('carica','piccola')}Importa fatture XML</button><button class="pulsante discreto" data-azione="budget-stampa" data-anno="${anno}">${icona('stampa','piccola')}Stampa</button><button class="pulsante discreto" data-azione="budget-csv" data-anno="${anno}">CSV</button><button class="pulsante primario" data-azione="movimento-nuovo">Nuovo movimento<span class="manopola">${icona('piu','piccola')}</span></button></div></div>
+  const testa=html`<div class="testata"><div><div class="occhiello">Amministrazione</div><h1>Budget <span class="silenzioso">${anno}</span></h1><p class="sotto">Entrate, uscite e margine, per cantiere e per cliente. Sempre sull'<b>imponibile</b>, mai sul totale documento.</p></div><div class="azioni"><select data-cambio="budget-anno" aria-label="Anno">${anni.map(a=>html`<option value="${a}" ${a===anno?'selected':''}>${a}</option>`)}</select><button class="pulsante" data-azione="budget-importa-xml" title="Le stesse fatture del commercialista: entrano in tutte e due le sezioni">${icona('carica','piccola')}Carica fatture</button><button class="pulsante discreto" data-azione="budget-stampa" data-anno="${anno}">${icona('stampa','piccola')}Stampa</button><button class="pulsante discreto" data-azione="budget-csv" data-anno="${anno}">CSV</button><button class="pulsante primario" data-azione="movimento-nuovo">Nuovo movimento<span class="manopola">${icona('piu','piccola')}</span></button></div></div>
   ${linguette('budget',[{id:'movimenti',testo:'Movimenti'},{id:'cantieri',testo:'Per cantiere'},{id:'clienti',testo:'Per cliente'},{id:'annuale',testo:'Riepilogo annuale'}],vista)}`;
   return html`${testa}${vista==='cantieri'?budgetPerCantiere(anno):vista==='clienti'?budgetPerCliente(anno):vista==='annuale'?budgetAnnuale(anno):budgetMovimenti(anno,r)}`;
 };
@@ -6255,7 +6291,7 @@ function budgetMovimenti(anno,r){
     {chiave:'cant',titolo:'Cantiere',formatta:m=>{const q=quoteMovimentoPerCantiere(m);if(m.categoria==='spese_generali')return html`<span class="silenzioso">spese generali</span>`;if(!q.length)return html`<span class="da-compilare">non assegnata</span>`;return q.map(x=>html`<span class="etichetta-tag">${nomeCantiere(x.cantiereId)}${q.length>1?' '+fEuro(x.importo,0):''}</span> `)}},
     {chiave:'imponibile',titolo:'Imponibile',num:true,valore:m=>importoConSegno(m),formatta:m=>html`<span class="${m.tipo==='nota_credito'?'da-compilare':''}">${m.tipo==='nota_credito'?'− ':''}${fEuro(m.imponibile)}</span>`},
     {chiave:'incasso',titolo:'Incasso',formatta:m=>m.tipo==='uscita'?'':m.dataIncasso?html`${fData(m.dataIncasso)} <span class="piccolo secondario">(${giorniPagamento(m)} gg)</span>`:html`<span class="silenzioso">non registrato</span>`},
-    {chiave:'file',titolo:'Doc.',formatta:m=>m.fileId?html`<button class="pulsante piccolo icona" data-azione="file-apri" data-id="${m.fileId}" aria-label="Apri fattura">${icona('pdf','piccola')}</button>`:''},
+    {chiave:'file',titolo:'Doc.',formatta:m=>m.fatturaId&&!m.fileId?html`<button class="pulsante piccolo icona" data-azione="fattura-apri" data-id="${m.fatturaId}" aria-label="Apri fattura">${icona('pdf','piccola')}</button>`:m.fileId?html`<button class="pulsante piccolo icona" data-azione="file-apri" data-id="${m.fileId}" aria-label="Apri fattura">${icona('pdf','piccola')}</button>`:''},
   ],vuoto:vuoto({icona:'budget',titolo:'Nessun movimento',testo:'Registra entrate e uscite con l\'imponibile e assegnale ai cantieri: da qui nascono margini e report.',azione:{testo:'Nuovo movimento',azione:'movimento-nuovo'}})})}`;
 }
 AZIONI['budget-filtro']=(d,t)=>{ui.filtri.budget=Object.assign({},ui.filtri.budget,{[d.campo]:t.value});render();if(d.campo==='cerca')setTimeout(()=>{const i=el('[data-cambio="budget-filtro"][data-campo="cerca"]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},0)};
@@ -6319,33 +6355,6 @@ async function dialogoMovimento(m,cantierePre){
 }
 AZIONI['budget-csv']=d=>{const righe=[['Data','Tipo','Numero','Controparte','Cliente','Categoria','Imponibile','Cantieri (quote)','Data incasso','Da verificare','Note']];for(const m of stato.movimenti.filter(m=>(m.data||'').startsWith(d.anno)))righe.push([fData(m.data),TIPI_MOVIMENTO[m.tipo],m.numero||'',m.controparte||'',nomeCliente(m.clienteId),CATEGORIE_MOVIMENTO[m.categoria]||'',m.imponibile,quoteMovimentoPerCantiere(m).map(q=>nomeCantiere(q.cantiereId)+' '+fNum(q.importo,2)).join(' | '),fData(m.dataIncasso),m.daVerificare?'sì':'',m.note||'']);scaricaCsv(righe,nomeFileData('Movimenti '+d.anno,'csv'))};
 
-// ---- importazione fatture elettroniche XML (FatturaPA) ----
-// Formato scelto perché è quello con cui i software di fatturazione (es. SimplyFatt) esportano
-// le fatture in modo strutturato: niente da rileggere a occhio, i dati sono già nei campi giusti.
-function estraiFatturaXml(testo){
-  const doc=new DOMParser().parseFromString(testo,'application/xml');
-  if(doc.querySelector('parsererror')) throw new Error('XML non valido o non leggibile');
-  const pick=(root,tag)=>{if(!root)return'';const e=root.querySelector('*|'+tag);return e?(e.textContent||'').trim():''};
-  const header=doc.querySelector('*|FatturaElettronicaHeader');
-  const cedente=header&&header.querySelector('*|CedentePrestatore');
-  const cessionario=header&&header.querySelector('*|CessionarioCommittente');
-  const anagrafica=el=>el&&el.querySelector('*|Anagrafica');
-  const nomeSoggetto=el=>pick(anagrafica(el),'Denominazione')||[pick(anagrafica(el),'Nome'),pick(anagrafica(el),'Cognome')].filter(Boolean).join(' ');
-  const pivaCedente=pick(cedente&&cedente.querySelector('*|IdFiscaleIVA'),'IdCodice');
-  const denomCedente=nomeSoggetto(cedente);
-  const denomCessionario=nomeSoggetto(cessionario);
-  const bodies=Array.from(doc.querySelectorAll('*|FatturaElettronicaBody'));
-  if(!bodies.length) throw new Error('Nessun corpo fattura (FatturaElettronicaBody) trovato');
-  return bodies.map(body=>{
-    const datiGen=body.querySelector('*|DatiGeneraliDocumento');
-    const numero=pick(datiGen,'Numero'),data=pick(datiGen,'Data'),tipoDocumento=pick(datiGen,'TipoDocumento');
-    const riepiloghi=Array.from(body.querySelectorAll('*|DatiRiepilogo'));
-    const imponibile=arrotonda2(somma(riepiloghi,r=>parseFloat(pick(r,'ImponibileImporto'))||0));
-    // testo libero della fattura (causali, righe, riferimenti a ordini/DDT): serve a riconoscere il cantiere
-    const testoLibero=Array.from(body.querySelectorAll('*|Causale,*|Descrizione,*|RiferimentoTesto,*|IdDocumento')).map(e=>e.textContent).join(' ');
-    return {numero,data,tipoDocumento,testoLibero,imponibile:Math.abs(imponibile),pivaCedente,denomCedente,denomCessionario};
-  });
-}
 // Firma digitale (.p7m): è un contenitore PKCS#7 in DER (a volte in base64) con dentro l'XML.
 // Si legge la struttura ASN.1 e si prende l'OCTET STRING che contiene la fattura; il contenuto può essere
 // spezzato in più pezzi (OCTET STRING «costruito», anche a lunghezza indefinita) e va ricucito.
@@ -6369,16 +6378,6 @@ function xmlDaP7m(u8){
   const xml=cerca(radice);if(!xml)throw new Error('nel file firmato non ho trovato la fattura');
   return xml;
 }
-// File scelti → testi XML: .xml, .p7m e .zip (anche con dentro .xml/.p7m)
-async function testiFattureDaFile(fs){
-  const out=[];
-  const aggiungi=(nome,u8)=>{try{out.push({nome,testo:/\.p7m$/i.test(nome)?xmlDaP7m(u8):new TextDecoder().decode(u8)})}catch(e){out.push({nome,errore:e.message})}};
-  for(const f of fs){
-    if(/\.zip$/i.test(f.name)){const zip=await leggiZip(f);for(const v of zip.voci){if(/(^|\/)__MACOSX\//.test(v.nome)||!/\.(xml|p7m)$/i.test(v.nome))continue;aggiungi(v.nome.split('/').pop(),await zip.estrai(v))}}
-    else aggiungi(f.name,new Uint8Array(await leggiComeArrayBuffer(f)));
-  }
-  return out;
-}
 // Cantiere proposto per una fattura importata: il nome (o il comune e la via) del cantiere scritto nel
 // testo della fattura; altrimenti, per una fattura emessa, l'unico cantiere aperto di quel cliente.
 const PAROLE_GENERICHE=new Set(['cantiere','lavori','lavoro','posa','pavimenti','pavimento','massetti','massetto','rivestimenti','fornitura','intervento','edificio','nuovo','nuova','ristrutturazione','presso','strada','piazza','localita']);
@@ -6398,37 +6397,29 @@ function cantierePerFattura(testo,clienteId){
   if(clienteId){const aperti=stato.cantieri.filter(c=>(c.committenteId===clienteId||c.affidatariaId===clienteId)&&c.stato!=='chiuso');if(aperti.length===1)return {cantiere:aperti[0],motivo:'unico cantiere aperto del cliente'}}
   return null;
 }
-AZIONI['budget-importa-xml']=async()=>{
-  const fs=await scegliFile({accetta:'.xml,.p7m,.zip'});
-  if(!fs.length) return;
-  let letti;try{letti=await testiFattureDaFile(fs)}catch(e){return segnalaErrore(e,'Non sono riuscito a leggere i file')}
-  const nostraPiva=normalizzaTesto(stato.azienda.piva);
-  const nuovi=[];let duplicate=0,errori=0;
-  let proposti=0;
-  for(const f of letti){
-    if(f.errore){errori++;continue}
-    try{
-      const fatture=estraiFatturaXml(f.testo);
-      for(const ft of fatture){
-        if(!ft.numero||!ft.data){errori++;continue}
-        const xmlId=[ft.pivaCedente,ft.numero,ft.data].join('|');
-        if(stato.movimenti.some(m=>m.fatturaXmlId===xmlId)||nuovi.some(m=>m.fatturaXmlId===xmlId)){duplicate++;continue}
-        const nostra=!!ft.pivaCedente&&normalizzaTesto(ft.pivaCedente)===nostraPiva;
-        // TD04 = nota di credito: riduce le entrate (se emessa da noi) o le uscite (se ricevuta)
-        const nota=ft.tipoDocumento==='TD04';
-        const tipo=nota?'nota_credito':nostra?'entrata':'uscita';
-        const controparte=nostra?ft.denomCessionario:ft.denomCedente;
-        let fornitoreId=null,clienteId=null;
-        if(!nostra&&controparte){const q=normalizzaTesto(controparte);const fo=stato.fornitori.find(x=>normalizzaTesto(x.ragioneSociale)===q);if(fo)fornitoreId=fo.id}
-        if(nostra&&controparte){const q=normalizzaTesto(controparte);const cl=stato.clienti.find(x=>normalizzaTesto(x.ragioneSociale)===q);if(cl)clienteId=cl.id}
-        const prop=cantierePerFattura(ft.testoLibero+' '+controparte,clienteId);if(prop)proposti++;
-        nuovi.push({id:nuovoId('m'),tipo,numero:ft.numero,data:ft.data,controparte,clienteId,fornitoreId,imponibile:ft.imponibile,categoria:nostra?null:'materiali',notaSu:nota?(nostra?'entrata':'uscita'):undefined,quote:prop?[{cantiereId:prop.cantiere.id,importo:ft.imponibile}]:[],daVerificare:true,fatturaXmlId:xmlId,note:'Importata da fattura XML: '+f.nome+(prop?' · cantiere proposto ('+prop.motivo+'): da confermare':'')});
-      }
-    }catch(e){errori++}
+// Le fatture si caricano una volta sola (sezione Commercialista) e ognuna diventa anche un movimento
+// del budget, collegato da fatturaXmlId/fatturaId. Il movimento nasce «da verificare» e poi è di chi lo corregge.
+AZIONI['budget-importa-xml']=()=>AZIONI['fatture-carica']();
+function movimentoDaFattura(f,s,testo){
+  const attiva=f.tipo==='attiva',nota=f.tipoDocumento==='TD04',q=normalizzaTesto(f.controparte);
+  const clienteId=attiva&&((s.clienti||[]).find(x=>normalizzaTesto(x.ragioneSociale)===q)||{}).id||null;
+  const fornitoreId=!attiva&&((s.fornitori||[]).find(x=>normalizzaTesto(x.ragioneSociale)===q)||{}).id||null;
+  const imp=Math.abs(+f.imponibile||0);
+  const prop=testo!=null?cantierePerFattura(testo+' '+f.controparte,clienteId):null;
+  return {id:nuovoId('m'),tipo:nota?'nota_credito':attiva?'entrata':'uscita',numero:f.numero,data:f.data,controparte:f.controparte,clienteId,fornitoreId,imponibile:imp,categoria:attiva?null:'materiali',notaSu:nota?(attiva?'entrata':'uscita'):undefined,quote:prop?[{cantiereId:prop.cantiere.id,importo:imp}]:[],daVerificare:true,fatturaXmlId:chiaveFatturaBudget(f,s),fatturaId:f.id,note:'Dalle fatture del commercialista'+(prop?' · cantiere proposto ('+prop.motivo+'): da confermare':'')};
+}
+// Stessa chiave che usava il vecchio import del budget (P.IVA di chi emette | numero | data): niente doppioni.
+function chiaveFatturaBudget(f,s){return [f.tipo==='attiva'?String((s.azienda||{}).piva||'').replace(/\D/g,''):f.piva,f.numero,f.data].join('|')}
+// Mette nel budget le fatture che non ci sono ancora; quelle già importate a mano si collegano soltanto.
+function allineaBudgetFatture(s,testi={}){
+  s.movimenti=s.movimenti||[];let n=0;
+  for(const f of s.fatture||[]){
+    const k=chiaveFatturaBudget(f,s);const m=s.movimenti.find(x=>x.fatturaId===f.id||x.fatturaXmlId===k);
+    if(m){m.fatturaId=f.id;continue}
+    s.movimenti.push(movimentoDaFattura(f,s,testi[f.id]));n++;
   }
-  if(nuovi.length) esegui(`Importate ${nuovi.length} fatture da XML`,s=>{s.movimenti.push(...nuovi)});
-  avviso(`${nuovi.length} fatture importate${duplicate?', '+duplicate+' già presenti':''}${errori?', '+errori+' con errori':''}. ${proposti?' Per '+proposti+' ho proposto il cantiere.':''} Sono segnate «da verificare»: controlla categoria e cantiere.`,{tipo:!nuovi.length&&errori?'errore':undefined,durata:6000});
-};
+  return n;
+}
 AZIONI['budget-stampa']=d=>stampaBudget(d.anno);
 
 
@@ -7218,6 +7209,9 @@ function classeGiornoOre(v,we,festivo){
   if(we) return 'g-we';
   return '';
 }
+// Testo lungo in una cella stretta (committenti): si rimpicciolisce finché sta su una riga, fino a circa 6 pt.
+// mm = larghezza utile della colonna; in em così vale anche nella versione stretta della tabella.
+function cellaAdattata(t,mm){const w=larghezzaHelvetica(pdfWinAnsi(t||''),0,10.5),max=mm*72/25.4;return w>max?` style="font-size:${Math.max(0.58,Math.floor(max/w*100)/100)}em"`:''}
 function docLibroPresenze(anno,mese){
   const m=meseP(anno,mese)||{persone:{}};const persone=personePresenze(anno,mese);const n=giorniNelMese(anno,mese);const fest=festivitaAnno(anno,stato.impostazioni.festivitaLocali);const k=chiaveMese(anno,mese);
   const blocchi=[];
@@ -7233,7 +7227,7 @@ function docLibroPresenze(anno,mese){
         const cls=classeGiornoOre(v,we,festivo);
         const ore=v==='FS'?'FS':v==null?'—':typeof v==='number'?fOre(v):((CODICI_ASSENZA[v]||{}).nome||v);
         const trasferta=c.trasferta||c.cantiere||'';
-        righe.push(`<tr${cls?` class="${cls}"`:''}><td class="giorno">${g}<span class="gs"> ${h(NOMI_GIORNI_BREVI[giornoSettimana(anno,mese,g)])}</span></td><td>${h(c.committente||'')||'—'}</td><td>${h(trasferta)||'—'}</td><td class="num">${h(ore)}</td></tr>`);
+        righe.push(`<tr${cls?` class="${cls}"`:''}><td class="giorno">${g}<span class="gs"> ${h(NOMI_GIORNI_BREVI[giornoSettimana(anno,mese,g)])}</span></td><td${cellaAdattata(c.committente,81)}>${h(c.committente||'')||'—'}</td><td${cellaAdattata(trasferta,51)}>${h(trasferta)||'—'}</td><td class="num">${h(ore)}</td></tr>`);
       }
       const totale=p.soloTrasferte?'—':fOre(calc.oreGriglia);
       blocchi.push({nuovaPagina:!primo,html:`<div class="ore-anagrafica"><div class="riq"><span class="et">Nome e cognome</span><div class="vl">${h(nomePersona(p))}</div></div><div class="riq"><span class="et">Qualifica</span><div class="vl">${sz==='soci'?'Socio':'Dipendente'}</div></div></div>`});
@@ -7279,7 +7273,16 @@ function stampaBudget(anno){anteprimaStampa({titolo:'Riepilogo economico '+anno,
 function scaricaBlob(blob,nome){
   const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=nome;a.rel='noopener';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(u)},4000);
 }
+// Gli ZIP (pacchetti) sono spesso troppo grandi per la mail: si può scegliere SwissTransfer. La pagina si apre
+// e lo ZIP finisce nei Download, da trascinare lì. Caricarlo dall'app non si può: SwissTransfer non ha
+// un'interfaccia pubblica per il caricamento (conferma della mail e controllo anti-robot), quindi niente link automatico.
 async function condividiOScarica(blob,nome,opz){
+  if(/\.zip$/i.test(nome)){
+    const via=await dialogo({titolo:'Come lo mandi?',corpo:html`<p><b>${nome}</b> · ${fPeso(blob.size)}</p><p class="piccolo secondario">Con SwissTransfer apro la sua pagina e salvo lo ZIP nei Download: trascinalo nella pagina, scrivi la mail del destinatario e invia.</p>`,
+      pulsanti:[{testo:'Annulla',valore:null},{testo:'SwissTransfer',fn:()=>{window.open('https://www.swisstransfer.com/it','_blank','noopener');return 'swiss'}},{testo:'Condividi',classe:'primario',primario:true,valore:'condividi'}]});
+    if(!via)return 'annullato';
+    if(via==='swiss'){scaricaBlob(blob,nome);avviso('Lo ZIP è nei Download: trascinalo nella pagina di SwissTransfer',{durata:8000});return 'scaricato'}
+  }
   return condividiFile([new File([blob],nome,{type:blob.type||'application/octet-stream'})],Object.assign({titolo:nome},opz||{}));
 }
 // Il foglio di condivisione si apre solo subito dopo un tocco: se intanto l'app ha letto i file
@@ -8054,9 +8057,9 @@ function vistaPosWizard(c,r){
   dopoRender(montaWizard);
   return html`<div class="briciole"><a href="#/cantieri">Cantieri</a> › <a href="#/cantieri/${c.id}">${c.nome}</a> › POS</div>
   <div class="testata"><div><h1>Piano Operativo di Sicurezza</h1><div class="sotto">${c.nome} · revisione ${w.dati.revisione} · ${w.dati.revisione?'data di revisione':'data di emissione'} ${fData(w.dati.revisione?w.dati.dataRevisione:w.dati.dataEmissione)}</div></div><div class="azioni"><button class="pulsante" data-azione="pos-annulla">Esci</button></div></div>
-  <div class="passi">${passi.map((p,i)=>html`<span class="passo ${w.passo===i+1?'attivo':w.passo>i+1?'fatto':''}" data-azione="pos-vai-passo" data-passo="${i+1}" style="cursor:pointer"><span class="n">${i+1}</span>${p}</span>`)}</div>
-  <div class="scheda" id="pos-passo">${[posPasso1,posPasso2,posPasso3,posPasso4,posPasso5,posPasso6,posPasso7][w.passo-1](c,w)}</div>
-  <div class="riga mt"><button class="pulsante" data-azione="pos-passo-indietro" ${w.passo===1?'disabled':''}>${icona('sinistra')}Indietro</button><span class="spazio"></span>${w.passo<7?html`<button class="pulsante primario" data-azione="pos-passo-avanti">Avanti ${icona('destra')}</button>`:html`<button class="pulsante primario" data-azione="pos-genera">${icona('stampa')}Genera e stampa il POS</button>`}</div>`;
+  <div class="pos-nav"><div class="passi">${passi.map((p,i)=>html`<span class="passo ${w.passo===i+1?'attivo':w.passo>i+1?'fatto':''}" data-azione="pos-vai-passo" data-passo="${i+1}" style="cursor:pointer"><span class="n">${i+1}</span>${p}</span>`)}</div>
+    <div class="pos-nav-pulsanti"><button class="pulsante" data-azione="pos-passo-indietro" ${w.passo===1?'disabled':''}>${icona('sinistra')}Indietro</button>${w.passo<7?html`<button class="pulsante primario" data-azione="pos-passo-avanti">Avanti ${icona('destra')}</button>`:html`<button class="pulsante primario" data-azione="pos-genera">${icona('stampa')}Genera e stampa il POS</button>`}</div></div>
+  <div class="scheda" id="pos-passo">${[posPasso1,posPasso2,posPasso3,posPasso4,posPasso5,posPasso6,posPasso7][w.passo-1](c,w)}</div>`;
 }
 function montaWizard(){const w=ui.posWizard;if(!w)return;const box=el('#pos-passo');if(!box)return;attivaChip(box);}
 function leggiPassoCorrente(){
@@ -8452,6 +8455,20 @@ function scrittorePdf(){
   const rgb=(c,op)=>c.map(n2).join(' ')+' '+op;
   const larghezza=(t,f,pt)=>{const tab=LARGHEZZE_HELVETICA[f];let w=0;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);w+=c>=32&&c<=255?tab[c-32]:500}return w/1000*pt};
   const rettArrotondato=(x,y,w,h,r)=>{r=Math.min(r,w/2,h/2);const k=0.5523*r;return `${n2(x+r)} ${n2(y)} m ${n2(x+w-r)} ${n2(y)} l ${n2(x+w-r+k)} ${n2(y)} ${n2(x+w)} ${n2(y+r-k)} ${n2(x+w)} ${n2(y+r)} c ${n2(x+w)} ${n2(y+h-r)} l ${n2(x+w)} ${n2(y+h-r+k)} ${n2(x+w-r+k)} ${n2(y+h)} ${n2(x+w-r)} ${n2(y+h)} c ${n2(x+r)} ${n2(y+h)} l ${n2(x+r-k)} ${n2(y+h)} ${n2(x)} ${n2(y+h-r+k)} ${n2(x)} ${n2(y+h-r)} c ${n2(x)} ${n2(y+r)} l ${n2(x)} ${n2(y+r-k)} ${n2(x+r-k)} ${n2(y)} ${n2(x+r)} ${n2(y)} c h`};
+  // repeating-linear-gradient a bande nette (la filigrana a righe di sabato, domenica e festività): si
+  // ridisegna con rettangoli ruotati e ritagliati sulla cella, come lo disegna il browser
+  const strisce=(bi,x,y,w,h,k)=>{
+    const ang=/\(\s*(-?[\d.]+)deg/.exec(bi);const th=(ang?+ang[1]:180)*Math.PI/180;
+    const stop=[];const re=/(rgba?\([^)]*\)|transparent)\s*(?:(-?[\d.]+)(px|mm|cm|pt|in))?/g;let m;const PX={px:1,mm:96/25.4,cm:96/2.54,pt:96/72,in:96};
+    while((m=re.exec(bi))){const p=m[2]?parseFloat(m[2])*PX[m[3]]*k:stop.length?stop[stop.length-1].p:0;stop.push({c:colore(m[1]),p})}
+    const P=stop.length>1?stop[stop.length-1].p-stop[0].p:0;if(P<0.5)return '';
+    const dx=Math.sin(th),dy=Math.cos(th),D=Math.hypot(w,h)/2+P;const n4=v=>(Math.round(v*10000)/10000).toString();
+    const out=[`q ${n2(x)} ${n2(y)} ${n2(w)} ${n2(h)} re W n ${n4(dx)} ${n4(dy)} ${n4(-dy)} ${n4(dx)} ${n2(x+w/2)} ${n2(y+h/2)} cm`];
+    for(let i=0;i<stop.length-1;i++){const a=stop[i],b=stop[i+1];if(!a.c||b.p<=a.p)continue;const r=[];
+      for(let o=Math.floor(-D/P)*P;o<D;o+=P)r.push(`${n2(o+a.p-stop[0].p)} ${n2(-D)} ${n2(b.p-a.p)} ${n2(2*D)} re`);
+      out.push(`${rgb(a.c,'rg')} ${r.join(' ')} f`)}
+    return out.join('\n')+'\nQ';
+  };
   async function immagine(img,wPt,hPt){
     const st=getComputedStyle(img);const fit=st.objectFit;
     const iw=img.naturalWidth,ih=img.naturalHeight;if(!iw||!ih)return null;
@@ -8484,6 +8501,7 @@ function scrittorePdf(){
       const raggio=parseFloat(st.borderTopLeftRadius)*k||0;
       const fondo=colore(st.backgroundColor);
       if(fondo&&e!==pag)fondi.push(raggio?`${rgb(fondo,'rg')} ${rettArrotondato(x,y,w,h,raggio)} f`:`${rgb(fondo,'rg')} ${n2(x)} ${n2(y)} ${n2(w)} ${n2(h)} re f`);
+      if(e!==pag&&/^repeating-linear-gradient/.test(st.backgroundImage))fondi.push(strisce(st.backgroundImage,x,y,w,h,k));
       // bordi: lato per lato (tratteggiati e punteggiati come linee)
       const lati=[['Top',x,y+h,x+w,y+h],['Right',x+w,y,x+w,y+h],['Bottom',x,y,x+w,y],['Left',x,y,x,y+h]];
       const bw=lati.map(([l])=>parseFloat(st['border'+l+'Width'])*k||0);
@@ -10773,7 +10791,8 @@ async function caricaFatture(files){
       const f=leggiFatturaXml(x.testo);const d=f.documenti[0];const tipo=versoFattura(f,stato.azienda.piva);
       if(!tipo){errori.push(x.nome+': non è intestata né emessa da '+(nomeImpresa(true)||'l\'azienda'));continue}
       const contro=tipo==='attiva'?f.cessionario:f.cedente;
-      const rec={tipo,numero:d.numero,data:d.data,tipoDocumento:d.tipoDocumento,controparte:contro.nome,piva:contro.piva||contro.cf,imponibile:d.imponibile,imposta:d.imposta,totale:d.totale,allegati:d.allegati.length,nomeFile:x.nome,bytes:x.bytes};
+      const testo=[d.causale,...d.linee.map(l=>l.descrizione),...d.ordini,...d.contratti,...d.ddt].map(x=>typeof x==='string'?x:x.numero).join(' ');
+      const rec={testo,tipo,numero:d.numero,data:d.data,tipoDocumento:d.tipoDocumento,controparte:contro.nome,piva:contro.piva||contro.cf,imponibile:d.imponibile,imposta:d.imposta,totale:d.totale,allegati:d.allegati.length,nomeFile:x.nome,bytes:x.bytes};
       if(esistenti.has(chiave(rec))||nuove.some(y=>chiave(y)===chiave(rec))){gia.push(rec);continue}
       nuove.push(rec);
     }catch(e){errori.push(x.nome+': '+e.message)}
@@ -10796,10 +10815,11 @@ async function caricaFatture(files){
       const blob=new File([f.bytes],f.nomeFile,{type:/\.p7m$/i.test(f.nomeFile)?'application/pkcs7-mime':'application/xml'});
       f.fileId=(await salvaFile(blob,{nome:f.nomeFile},{dentroEsegui:true})).rec.id;delete f.bytes;delete f.nomeFile}
   }finally{prog.chiudi()}
-  esegui(`Caricate ${nuove.length} fatture di ${fMeseAnno(+mese.slice(0,4),+mese.slice(5))}`,s=>{s.fatture=s.fatture||[];for(const f of nuove)s.fatture.push(Object.assign({id:nuovoId('ft'),mese},f))},{senzaRender:true});
+  esegui(`Caricate ${nuove.length} fatture di ${fMeseAnno(+mese.slice(0,4),+mese.slice(5))}`,s=>{s.fatture=s.fatture||[];const testi={};for(const f of nuove){const {testo,...r}=f;const x=Object.assign({id:nuovoId('ft'),mese},r);testi[x.id]=testo;s.fatture.push(x)}allineaBudgetFatture(s,testi)},{senzaRender:true});
+  avviso('Le fatture sono anche nel budget, segnate «da verificare»: controlla categoria e cantiere.',{durata:6000});
   vai('commercialista/'+mese);render();
 }
-AZIONI['fattura-togli']=async d=>{const f=perId('fatture',d.id);if(!f||!(await conferma(`Togliere la fattura ${f.numero} di ${f.controparte}? L'XML resta nel cestino per 30 giorni.`,{pericolo:true,ok:'Togli'})))return;esegui('Tolta fattura '+f.numero,s=>{s.fatture=s.fatture.filter(x=>x.id!==f.id);cestinaFileOrfani(s)})};
+AZIONI['fattura-togli']=async d=>{const f=perId('fatture',d.id);if(!f||!(await conferma(`Togliere la fattura ${f.numero} di ${f.controparte}? Esce anche dal budget. L'XML resta nel cestino per 30 giorni.`,{pericolo:true,ok:'Togli'})))return;esegui('Tolta fattura '+f.numero,s=>{s.fatture=s.fatture.filter(x=>x.id!==f.id);s.movimenti=(s.movimenti||[]).filter(m=>m.fatturaId!==f.id);cestinaFileOrfani(s)})};
 
 // ---- la fattura da leggere: impaginata dall'app, con PDF e stampa dall'anteprima ----
 async function fatturaLetta(f){const b=await leggiFile(f.fileId);if(!b)throw new Error('file della fattura non trovato nell\'archivio');const u8=new Uint8Array(await leggiComeArrayBuffer(b));return leggiFatturaXml(/\.p7m$/i.test((fileMeta(f.fileId)||{}).nome||'')?xmlDaP7m(u8):new TextDecoder().decode(u8))}

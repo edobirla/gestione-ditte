@@ -9,7 +9,7 @@ VISTE.budget=function(r){
   const vista=r.id||'movimenti';
   const anni=unici(stato.movimenti.map(m=>(m.data||'').slice(0,4)).filter(Boolean).concat([String(new Date().getFullYear())])).sort().reverse();
   const anno=ui.filtri.budgetAnno||anni[0];
-  const testa=html`<div class="testata"><div><div class="occhiello">Amministrazione</div><h1>Budget <span class="silenzioso">${anno}</span></h1><p class="sotto">Entrate, uscite e margine, per cantiere e per cliente. Sempre sull'<b>imponibile</b>, mai sul totale documento.</p></div><div class="azioni"><select data-cambio="budget-anno" aria-label="Anno">${anni.map(a=>html`<option value="${a}" ${a===anno?'selected':''}>${a}</option>`)}</select><button class="pulsante" data-azione="budget-importa-xml" title="Importa fatture elettroniche in formato XML (FatturaPA)">${icona('carica','piccola')}Importa fatture XML</button><button class="pulsante discreto" data-azione="budget-stampa" data-anno="${anno}">${icona('stampa','piccola')}Stampa</button><button class="pulsante discreto" data-azione="budget-csv" data-anno="${anno}">CSV</button><button class="pulsante primario" data-azione="movimento-nuovo">Nuovo movimento<span class="manopola">${icona('piu','piccola')}</span></button></div></div>
+  const testa=html`<div class="testata"><div><div class="occhiello">Amministrazione</div><h1>Budget <span class="silenzioso">${anno}</span></h1><p class="sotto">Entrate, uscite e margine, per cantiere e per cliente. Sempre sull'<b>imponibile</b>, mai sul totale documento.</p></div><div class="azioni"><select data-cambio="budget-anno" aria-label="Anno">${anni.map(a=>html`<option value="${a}" ${a===anno?'selected':''}>${a}</option>`)}</select><button class="pulsante" data-azione="budget-importa-xml" title="Le stesse fatture del commercialista: entrano in tutte e due le sezioni">${icona('carica','piccola')}Carica fatture</button><button class="pulsante discreto" data-azione="budget-stampa" data-anno="${anno}">${icona('stampa','piccola')}Stampa</button><button class="pulsante discreto" data-azione="budget-csv" data-anno="${anno}">CSV</button><button class="pulsante primario" data-azione="movimento-nuovo">Nuovo movimento<span class="manopola">${icona('piu','piccola')}</span></button></div></div>
   ${linguette('budget',[{id:'movimenti',testo:'Movimenti'},{id:'cantieri',testo:'Per cantiere'},{id:'clienti',testo:'Per cliente'},{id:'annuale',testo:'Riepilogo annuale'}],vista)}`;
   return html`${testa}${vista==='cantieri'?budgetPerCantiere(anno):vista==='clienti'?budgetPerCliente(anno):vista==='annuale'?budgetAnnuale(anno):budgetMovimenti(anno,r)}`;
 };
@@ -50,7 +50,7 @@ function budgetMovimenti(anno,r){
     {chiave:'cant',titolo:'Cantiere',formatta:m=>{const q=quoteMovimentoPerCantiere(m);if(m.categoria==='spese_generali')return html`<span class="silenzioso">spese generali</span>`;if(!q.length)return html`<span class="da-compilare">non assegnata</span>`;return q.map(x=>html`<span class="etichetta-tag">${nomeCantiere(x.cantiereId)}${q.length>1?' '+fEuro(x.importo,0):''}</span> `)}},
     {chiave:'imponibile',titolo:'Imponibile',num:true,valore:m=>importoConSegno(m),formatta:m=>html`<span class="${m.tipo==='nota_credito'?'da-compilare':''}">${m.tipo==='nota_credito'?'− ':''}${fEuro(m.imponibile)}</span>`},
     {chiave:'incasso',titolo:'Incasso',formatta:m=>m.tipo==='uscita'?'':m.dataIncasso?html`${fData(m.dataIncasso)} <span class="piccolo secondario">(${giorniPagamento(m)} gg)</span>`:html`<span class="silenzioso">non registrato</span>`},
-    {chiave:'file',titolo:'Doc.',formatta:m=>m.fileId?html`<button class="pulsante piccolo icona" data-azione="file-apri" data-id="${m.fileId}" aria-label="Apri fattura">${icona('pdf','piccola')}</button>`:''},
+    {chiave:'file',titolo:'Doc.',formatta:m=>m.fatturaId&&!m.fileId?html`<button class="pulsante piccolo icona" data-azione="fattura-apri" data-id="${m.fatturaId}" aria-label="Apri fattura">${icona('pdf','piccola')}</button>`:m.fileId?html`<button class="pulsante piccolo icona" data-azione="file-apri" data-id="${m.fileId}" aria-label="Apri fattura">${icona('pdf','piccola')}</button>`:''},
   ],vuoto:vuoto({icona:'budget',titolo:'Nessun movimento',testo:'Registra entrate e uscite con l\'imponibile e assegnale ai cantieri: da qui nascono margini e report.',azione:{testo:'Nuovo movimento',azione:'movimento-nuovo'}})})}`;
 }
 AZIONI['budget-filtro']=(d,t)=>{ui.filtri.budget=Object.assign({},ui.filtri.budget,{[d.campo]:t.value});render();if(d.campo==='cerca')setTimeout(()=>{const i=el('[data-cambio="budget-filtro"][data-campo="cerca"]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},0)};
@@ -114,33 +114,6 @@ async function dialogoMovimento(m,cantierePre){
 }
 AZIONI['budget-csv']=d=>{const righe=[['Data','Tipo','Numero','Controparte','Cliente','Categoria','Imponibile','Cantieri (quote)','Data incasso','Da verificare','Note']];for(const m of stato.movimenti.filter(m=>(m.data||'').startsWith(d.anno)))righe.push([fData(m.data),TIPI_MOVIMENTO[m.tipo],m.numero||'',m.controparte||'',nomeCliente(m.clienteId),CATEGORIE_MOVIMENTO[m.categoria]||'',m.imponibile,quoteMovimentoPerCantiere(m).map(q=>nomeCantiere(q.cantiereId)+' '+fNum(q.importo,2)).join(' | '),fData(m.dataIncasso),m.daVerificare?'sì':'',m.note||'']);scaricaCsv(righe,nomeFileData('Movimenti '+d.anno,'csv'))};
 
-// ---- importazione fatture elettroniche XML (FatturaPA) ----
-// Formato scelto perché è quello con cui i software di fatturazione (es. SimplyFatt) esportano
-// le fatture in modo strutturato: niente da rileggere a occhio, i dati sono già nei campi giusti.
-function estraiFatturaXml(testo){
-  const doc=new DOMParser().parseFromString(testo,'application/xml');
-  if(doc.querySelector('parsererror')) throw new Error('XML non valido o non leggibile');
-  const pick=(root,tag)=>{if(!root)return'';const e=root.querySelector('*|'+tag);return e?(e.textContent||'').trim():''};
-  const header=doc.querySelector('*|FatturaElettronicaHeader');
-  const cedente=header&&header.querySelector('*|CedentePrestatore');
-  const cessionario=header&&header.querySelector('*|CessionarioCommittente');
-  const anagrafica=el=>el&&el.querySelector('*|Anagrafica');
-  const nomeSoggetto=el=>pick(anagrafica(el),'Denominazione')||[pick(anagrafica(el),'Nome'),pick(anagrafica(el),'Cognome')].filter(Boolean).join(' ');
-  const pivaCedente=pick(cedente&&cedente.querySelector('*|IdFiscaleIVA'),'IdCodice');
-  const denomCedente=nomeSoggetto(cedente);
-  const denomCessionario=nomeSoggetto(cessionario);
-  const bodies=Array.from(doc.querySelectorAll('*|FatturaElettronicaBody'));
-  if(!bodies.length) throw new Error('Nessun corpo fattura (FatturaElettronicaBody) trovato');
-  return bodies.map(body=>{
-    const datiGen=body.querySelector('*|DatiGeneraliDocumento');
-    const numero=pick(datiGen,'Numero'),data=pick(datiGen,'Data'),tipoDocumento=pick(datiGen,'TipoDocumento');
-    const riepiloghi=Array.from(body.querySelectorAll('*|DatiRiepilogo'));
-    const imponibile=arrotonda2(somma(riepiloghi,r=>parseFloat(pick(r,'ImponibileImporto'))||0));
-    // testo libero della fattura (causali, righe, riferimenti a ordini/DDT): serve a riconoscere il cantiere
-    const testoLibero=Array.from(body.querySelectorAll('*|Causale,*|Descrizione,*|RiferimentoTesto,*|IdDocumento')).map(e=>e.textContent).join(' ');
-    return {numero,data,tipoDocumento,testoLibero,imponibile:Math.abs(imponibile),pivaCedente,denomCedente,denomCessionario};
-  });
-}
 // Firma digitale (.p7m): è un contenitore PKCS#7 in DER (a volte in base64) con dentro l'XML.
 // Si legge la struttura ASN.1 e si prende l'OCTET STRING che contiene la fattura; il contenuto può essere
 // spezzato in più pezzi (OCTET STRING «costruito», anche a lunghezza indefinita) e va ricucito.
@@ -164,16 +137,6 @@ function xmlDaP7m(u8){
   const xml=cerca(radice);if(!xml)throw new Error('nel file firmato non ho trovato la fattura');
   return xml;
 }
-// File scelti → testi XML: .xml, .p7m e .zip (anche con dentro .xml/.p7m)
-async function testiFattureDaFile(fs){
-  const out=[];
-  const aggiungi=(nome,u8)=>{try{out.push({nome,testo:/\.p7m$/i.test(nome)?xmlDaP7m(u8):new TextDecoder().decode(u8)})}catch(e){out.push({nome,errore:e.message})}};
-  for(const f of fs){
-    if(/\.zip$/i.test(f.name)){const zip=await leggiZip(f);for(const v of zip.voci){if(/(^|\/)__MACOSX\//.test(v.nome)||!/\.(xml|p7m)$/i.test(v.nome))continue;aggiungi(v.nome.split('/').pop(),await zip.estrai(v))}}
-    else aggiungi(f.name,new Uint8Array(await leggiComeArrayBuffer(f)));
-  }
-  return out;
-}
 // Cantiere proposto per una fattura importata: il nome (o il comune e la via) del cantiere scritto nel
 // testo della fattura; altrimenti, per una fattura emessa, l'unico cantiere aperto di quel cliente.
 const PAROLE_GENERICHE=new Set(['cantiere','lavori','lavoro','posa','pavimenti','pavimento','massetti','massetto','rivestimenti','fornitura','intervento','edificio','nuovo','nuova','ristrutturazione','presso','strada','piazza','localita']);
@@ -193,35 +156,27 @@ function cantierePerFattura(testo,clienteId){
   if(clienteId){const aperti=stato.cantieri.filter(c=>(c.committenteId===clienteId||c.affidatariaId===clienteId)&&c.stato!=='chiuso');if(aperti.length===1)return {cantiere:aperti[0],motivo:'unico cantiere aperto del cliente'}}
   return null;
 }
-AZIONI['budget-importa-xml']=async()=>{
-  const fs=await scegliFile({accetta:'.xml,.p7m,.zip'});
-  if(!fs.length) return;
-  let letti;try{letti=await testiFattureDaFile(fs)}catch(e){return segnalaErrore(e,'Non sono riuscito a leggere i file')}
-  const nostraPiva=normalizzaTesto(stato.azienda.piva);
-  const nuovi=[];let duplicate=0,errori=0;
-  let proposti=0;
-  for(const f of letti){
-    if(f.errore){errori++;continue}
-    try{
-      const fatture=estraiFatturaXml(f.testo);
-      for(const ft of fatture){
-        if(!ft.numero||!ft.data){errori++;continue}
-        const xmlId=[ft.pivaCedente,ft.numero,ft.data].join('|');
-        if(stato.movimenti.some(m=>m.fatturaXmlId===xmlId)||nuovi.some(m=>m.fatturaXmlId===xmlId)){duplicate++;continue}
-        const nostra=!!ft.pivaCedente&&normalizzaTesto(ft.pivaCedente)===nostraPiva;
-        // TD04 = nota di credito: riduce le entrate (se emessa da noi) o le uscite (se ricevuta)
-        const nota=ft.tipoDocumento==='TD04';
-        const tipo=nota?'nota_credito':nostra?'entrata':'uscita';
-        const controparte=nostra?ft.denomCessionario:ft.denomCedente;
-        let fornitoreId=null,clienteId=null;
-        if(!nostra&&controparte){const q=normalizzaTesto(controparte);const fo=stato.fornitori.find(x=>normalizzaTesto(x.ragioneSociale)===q);if(fo)fornitoreId=fo.id}
-        if(nostra&&controparte){const q=normalizzaTesto(controparte);const cl=stato.clienti.find(x=>normalizzaTesto(x.ragioneSociale)===q);if(cl)clienteId=cl.id}
-        const prop=cantierePerFattura(ft.testoLibero+' '+controparte,clienteId);if(prop)proposti++;
-        nuovi.push({id:nuovoId('m'),tipo,numero:ft.numero,data:ft.data,controparte,clienteId,fornitoreId,imponibile:ft.imponibile,categoria:nostra?null:'materiali',notaSu:nota?(nostra?'entrata':'uscita'):undefined,quote:prop?[{cantiereId:prop.cantiere.id,importo:ft.imponibile}]:[],daVerificare:true,fatturaXmlId:xmlId,note:'Importata da fattura XML: '+f.nome+(prop?' · cantiere proposto ('+prop.motivo+'): da confermare':'')});
-      }
-    }catch(e){errori++}
+// Le fatture si caricano una volta sola (sezione Commercialista) e ognuna diventa anche un movimento
+// del budget, collegato da fatturaXmlId/fatturaId. Il movimento nasce «da verificare» e poi è di chi lo corregge.
+AZIONI['budget-importa-xml']=()=>AZIONI['fatture-carica']();
+function movimentoDaFattura(f,s,testo){
+  const attiva=f.tipo==='attiva',nota=f.tipoDocumento==='TD04',q=normalizzaTesto(f.controparte);
+  const clienteId=attiva&&((s.clienti||[]).find(x=>normalizzaTesto(x.ragioneSociale)===q)||{}).id||null;
+  const fornitoreId=!attiva&&((s.fornitori||[]).find(x=>normalizzaTesto(x.ragioneSociale)===q)||{}).id||null;
+  const imp=Math.abs(+f.imponibile||0);
+  const prop=testo!=null?cantierePerFattura(testo+' '+f.controparte,clienteId):null;
+  return {id:nuovoId('m'),tipo:nota?'nota_credito':attiva?'entrata':'uscita',numero:f.numero,data:f.data,controparte:f.controparte,clienteId,fornitoreId,imponibile:imp,categoria:attiva?null:'materiali',notaSu:nota?(attiva?'entrata':'uscita'):undefined,quote:prop?[{cantiereId:prop.cantiere.id,importo:imp}]:[],daVerificare:true,fatturaXmlId:chiaveFatturaBudget(f,s),fatturaId:f.id,note:'Dalle fatture del commercialista'+(prop?' · cantiere proposto ('+prop.motivo+'): da confermare':'')};
+}
+// Stessa chiave che usava il vecchio import del budget (P.IVA di chi emette | numero | data): niente doppioni.
+function chiaveFatturaBudget(f,s){return [f.tipo==='attiva'?String((s.azienda||{}).piva||'').replace(/\D/g,''):f.piva,f.numero,f.data].join('|')}
+// Mette nel budget le fatture che non ci sono ancora; quelle già importate a mano si collegano soltanto.
+function allineaBudgetFatture(s,testi={}){
+  s.movimenti=s.movimenti||[];let n=0;
+  for(const f of s.fatture||[]){
+    const k=chiaveFatturaBudget(f,s);const m=s.movimenti.find(x=>x.fatturaId===f.id||x.fatturaXmlId===k);
+    if(m){m.fatturaId=f.id;continue}
+    s.movimenti.push(movimentoDaFattura(f,s,testi[f.id]));n++;
   }
-  if(nuovi.length) esegui(`Importate ${nuovi.length} fatture da XML`,s=>{s.movimenti.push(...nuovi)});
-  avviso(`${nuovi.length} fatture importate${duplicate?', '+duplicate+' già presenti':''}${errori?', '+errori+' con errori':''}. ${proposti?' Per '+proposti+' ho proposto il cantiere.':''} Sono segnate «da verificare»: controlla categoria e cantiere.`,{tipo:!nuovi.length&&errori?'errore':undefined,durata:6000});
-};
+  return n;
+}
 AZIONI['budget-stampa']=d=>stampaBudget(d.anno);
