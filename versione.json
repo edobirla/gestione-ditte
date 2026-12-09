@@ -1,8 +1,15 @@
 {
- "versione": "1.28",
- "impronta": "193e191855",
- "data": "2026-12-09T18:09:55+01:00",
+ "versione": "1.29",
+ "impronta": "2fbdf968ce",
+ "data": "2026-12-09T18:19:38+01:00",
  "storico": [
+  {
+   "versione": "1.29",
+   "data": "2026-12-09T18:19:38+01:00",
+   "novita": [
+    "L'icona si aggiorna anche nel Dock del Mac e sulla Home di iPhone"
+   ]
+  },
   {
    "versione": "1.28",
    "data": "2026-12-09T18:09:55+01:00",
@@ -101,14 +108,6 @@
    "data": "2026-10-23T16:03:58+02:00",
    "novita": [
     "Documenti del cantiere: contratti, ordini, offerte, SAL e verbali"
-   ]
-  },
-  {
-   "versione": "1.14",
-   "data": "2026-10-23T15:47:15+02:00",
-   "novita": [
-    "Checklist: corso preposto solo per il preposto del cantiere",
-    "Dichiarazioni: i campi da compilare dicono dove si compilano"
    ]
   }
  ]
