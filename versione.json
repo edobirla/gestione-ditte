@@ -1,8 +1,15 @@
 {
- "versione": "1.29",
- "impronta": "2fbdf968ce",
- "data": "2026-12-09T18:19:38+01:00",
+ "versione": "1.30",
+ "impronta": "0b3a55931f",
+ "data": "2026-12-15T10:11:53+01:00",
  "storico": [
+  {
+   "versione": "1.30",
+   "data": "2026-12-15T10:11:53+01:00",
+   "novita": [
+    "Attrezzature e foto dei mezzi, date scritte di fila, chiusura dei cantieri, buste paga subito da accettare, scadenze elencate per nome"
+   ]
+  },
   {
    "versione": "1.29",
    "data": "2026-12-09T18:19:38+01:00",
@@ -101,13 +108,6 @@
    "novita": [
     "Riconoscimento dei file anche dai sinonimi dei tipi di documento",
     "Documenti del cantiere: assegnazione lavori dal consorzio"
-   ]
-  },
-  {
-   "versione": "1.15",
-   "data": "2026-10-23T16:03:58+02:00",
-   "novita": [
-    "Documenti del cantiere: contratti, ordini, offerte, SAL e verbali"
    ]
   }
  ]
