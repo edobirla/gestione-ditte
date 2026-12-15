@@ -199,9 +199,9 @@ svg.ic.piccola{width:15px;height:15px} svg.ic.grande{width:24px;height:24px}
 .spia-backup .testo-spia{font-weight:520;font-size:12.5px;display:block;color:var(--ink)}
 .spia-backup .sotto-spia{font-size:11.5px;color:var(--ink-3);display:block}
 .foglio{background:var(--foglio);border-radius:var(--r-xl);box-shadow:0 0 0 1px var(--line),0 1px 3px rgba(40,36,20,.04),0 30px 60px -30px rgba(40,36,20,.12);min-width:0;display:flex;flex-direction:column}
-.barra{display:flex;align-items:center;gap:4px;padding:10px 20px 10px 22px;position:sticky;top:10px;z-index:40;background:var(--foglio);border-bottom:1px solid var(--line);border-radius:var(--r-xl) var(--r-xl) 0 0;min-height:var(--barra-h);box-shadow:0 -1px 0 var(--line),0 -1px 0 var(--foglio)}
-/* copre la striscia sopra la barra: scorrendo, il testo non deve vedersi passare lì */
-.barra::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% + 1px);height:10px;background:var(--bg);pointer-events:none}
+.barra{display:flex;align-items:center;gap:4px;padding:10px 20px 10px 22px;position:sticky;top:0;z-index:40;background:var(--foglio);border-bottom:1px solid var(--line);border-radius:var(--r-xl) var(--r-xl) 0 0;min-height:var(--barra-h)}
+/* scorrendo, la barra arriva a filo del bordo della finestra e perde gli angoli tondi: sopra e ai lati non si vede altro */
+.barra.incollata{border-radius:0}
 .briciole-barra{display:flex;align-items:center;gap:6px;color:var(--ink-3);font-size:13px;min-width:0;margin-left:4px}
 .briciole-barra a{color:var(--ink-3);white-space:nowrap} .briciole-barra a:hover{color:var(--ink);text-decoration:none}
 .briciole-barra b{color:var(--ink);font-weight:520;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -506,9 +506,8 @@ input[type=checkbox],input[type=radio]{width:17px;height:17px;accent-color:var(-
 .presenze-griglia th,.presenze-griglia td{padding:0;height:38px;min-width:38px;text-align:center;white-space:nowrap}
 .presenze-griglia thead th{position:sticky;top:0;background:var(--card);z-index:3;font-size:13px;font-weight:540;color:var(--ink);padding:8px 2px 7px;height:auto;line-height:1.15;border-bottom:1px solid var(--line-2)}
 .presenze-griglia thead th .gs{display:block;font-weight:450;font-size:10.5px;color:var(--ink-3);margin-bottom:2px}
-.presenze-griglia thead th.oggi-col{color:var(--foglio)}
-.presenze-griglia thead th.oggi-col::after{content:"";position:absolute;left:50%;bottom:6px;width:26px;height:21px;margin-left:-13px;border-radius:7px;background:var(--ink);z-index:-1}
-.presenze-griglia thead th{isolation:isolate}
+.presenze-griglia thead th .gn{display:inline-block;min-width:26px;height:21px;line-height:21px;border-radius:7px}
+.presenze-griglia thead th.oggi-col .gn{background:var(--ink);color:var(--foglio)}
 .presenze-griglia th.lun,.presenze-griglia td.lun{box-shadow:inset 1px 0 0 var(--line-2)}
 .presenze-griglia th.fisso,.presenze-griglia td.fisso{position:sticky;left:0;background:var(--card);z-index:2;text-align:left;padding:0 10px 0 16px;min-width:190px;max-width:220px;overflow:hidden;text-overflow:ellipsis}
 .presenze-griglia th.fisso2,.presenze-griglia td.fisso2{position:sticky;left:190px;background:var(--card);z-index:2;text-align:right;padding:0 10px 0 4px;min-width:80px;font-size:10.5px;color:var(--ink-4);box-shadow:inset -1px 0 0 var(--line-2)}
@@ -591,7 +590,7 @@ input[type=checkbox],input[type=radio]{width:17px;height:17px;accent-color:var(-
 .passi .passo.attivo{color:var(--accent-ink);background:var(--accent-soft)} .passi .passo.attivo .n{background:var(--accent);color:#fff}
 .passi .passo.fatto{color:var(--ink-2)} .passi .passo.fatto .n{background:var(--ok);color:#fff}
 /* POS: passi e Indietro/Avanti in una barra che resta in alto: i pulsanti non si spostano con l'altezza della scheda */
-.pos-nav{display:flex;align-items:center;gap:var(--sp-3);position:sticky;top:calc(var(--barra-h) + 10px);z-index:30;margin:0 0 var(--sp-4);padding:10px 0;background:color-mix(in srgb,var(--foglio) 88%,transparent);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4)}
+.pos-nav{display:flex;align-items:center;gap:var(--sp-3);position:sticky;top:var(--barra-h);z-index:30;margin:0 0 var(--sp-4);padding:10px 0;background:color-mix(in srgb,var(--foglio) 88%,transparent);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4)}
 .pos-nav .passi{margin:0;flex:1;min-width:0}.pos-nav-pulsanti{display:flex;gap:8px;flex:none}
 .scelta-lista{display:flex;flex-direction:column;gap:8px}
 .scelta-lista label{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:14px;cursor:pointer;background:var(--card);box-shadow:0 0 0 1px var(--line-2) inset;text-transform:none;font-size:var(--t-base);letter-spacing:0;font-weight:520;color:var(--ink);transition:all .25s var(--ease)}
@@ -629,8 +628,7 @@ input[type=checkbox],input[type=radio]{width:17px;height:17px;accent-color:var(-
   body.menu-aperto #velo-menu{display:block}
   .barra .menu-mobile{display:inline-flex}
   .foglio{border-radius:0;box-shadow:none;min-height:100dvh}
-  .barra::before{display:none}
-  .barra{top:0;border-radius:0;box-shadow:none;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top))}
+  .barra{border-radius:0;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top))}
   #contenuto{padding:22px 16px 60px;padding-bottom:calc(60px + env(safe-area-inset-bottom))}
   h1{font-size:28px}
   .testata{margin-bottom:20px}
@@ -1369,7 +1367,7 @@ img.firma-mod{height:24mm;max-width:70mm;object-fit:contain;vertical-align:middl
   <symbol id="i-documenti" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2H9l2 2h7.5a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
   <symbol id="i-preventivi" viewBox="0 0 24 24"><path d="M6 3.5h9l4 4V20a.5.5 0 0 1-.5.5h-12A.5.5 0 0 1 6 20z"/><path d="M15 3.5V8h4M9.5 12h6M9.5 15.5h6M9.5 8.5H12"/></symbol>
   <symbol id="i-budget" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="16.5" height="11.5" rx="2.5"/><path d="M16.5 13.75h.5"/></symbol>
-  <symbol id="i-impostazioni" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.75"/><path d="M12 3.5v2M12 18.5v2M20.5 12h-2M5.5 12h-2M18 6l-1.4 1.4M7.4 16.6 6 18M18 18l-1.4-1.4M7.4 7.4 6 6"/></symbol>
+  <symbol id="i-impostazioni" viewBox="0 0 24 24"><path d="M10.39 5.29L10.58 2.51L13.42 2.51L13.61 5.29A6.9 6.9 0 0 1 15.61 6.12L17.71 4.28L19.72 6.29L17.88 8.39A6.9 6.9 0 0 1 18.71 10.39L21.49 10.58L21.49 13.42L18.71 13.61A6.9 6.9 0 0 1 17.88 15.61L19.72 17.71L17.71 19.72L15.61 17.88A6.9 6.9 0 0 1 13.61 18.71L13.42 21.49L10.58 21.49L10.39 18.71A6.9 6.9 0 0 1 8.39 17.88L6.29 19.72L4.28 17.71L6.12 15.61A6.9 6.9 0 0 1 5.29 13.61L2.51 13.42L2.51 10.58L5.29 10.39A6.9 6.9 0 0 1 6.12 8.39L4.28 6.29L6.29 4.28L8.39 6.12A6.9 6.9 0 0 1 10.39 5.29z"/><circle cx="12" cy="12" r="2.9"/></symbol>
   <symbol id="i-cerca" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
   <symbol id="i-annulla" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
   <symbol id="i-ripristina" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></symbol>
@@ -1714,7 +1712,7 @@ const STATI_DOC={
   mancante:{etichetta:'Mancante',icona:'blocco',ordine:1},
   riferimento:{etichetta:'Senza scadenza',icona:'file',ordine:6},
 };
-const SOGLIE_PREDEFINITE={scadenza:60,pianificare:90,durcAvviso:30};
+const SOGLIE_PREDEFINITE={scadenza:30,pianificare:30,durcAvviso:30};
 
 // Scadenza effettiva di un documento: la data scritta prevale sempre; se manca e il tipo
 // ha una validità tipica, si stima dalla data di emissione e si marca come stimata.
@@ -1927,8 +1925,8 @@ function autoverifica(){
   t('aggiungiMesi fine mese',aggiungiMesi('2026-01-31',1)==='2026-02-28');
   const tipoVis={id:'visita',ambito:'persona',validitaMesi:12,obbligatorio:'si',nome:'Visita'};
   t('stato scaduto',statoDocumento({dataScadenza:'2026-01-01'},tipoVis,'2026-09-03').stato==='scaduto');
-  t('stato in scadenza',statoDocumento({dataScadenza:'2026-10-01'},tipoVis,'2026-09-03').stato==='scadenza');
-  t('stato da pianificare',statoDocumento({dataScadenza:'2026-11-20'},tipoVis,'2026-09-03').stato==='pianificare');
+  t('stato in scadenza',statoDocumento({dataScadenza:'2026-10-03'},tipoVis,'2026-09-03').stato==='scadenza'&&statoDocumento({dataScadenza:'2026-10-04'},tipoVis,'2026-09-03').stato==='valido');
+  t('stato da pianificare',statoDocumento({dataScadenza:'2026-11-20'},tipoVis,'2026-09-03',{pianificare:90}).stato==='pianificare');
   t('stato valido',statoDocumento({dataScadenza:'2027-06-30'},tipoVis,'2026-09-03').stato==='valido');
   t('scadenza stimata',statoDocumento({dataEmissione:'2026-07-01'},tipoVis,'2026-09-03').stimata===true&&statoDocumento({dataEmissione:'2026-07-01'},tipoVis,'2026-09-03').data==='2027-07-01');
   t('data scritta prevale',statoDocumento({dataEmissione:'2026-07-01',dataScadenza:'2027-06-30'},tipoVis).stimata===false);
@@ -1960,6 +1958,11 @@ function autoverifica(){
   t('cantiere chiuso: vale la data di chiusura e non è in ritardo',fineCantiere({stato:'chiuso',dataFine:'2026-01-31',dataChiusura:'2026-02-10'})==='2026-02-10'&&fineCantiere({stato:'attivo',dataFine:'2026-01-31',dataChiusura:'2026-02-10'})==='2026-01-31'&&avanzamentoCantiere({stato:'chiuso',dataInizio:'2026-01-01',dataFine:'2026-01-31'})===null&&avanzamentoCantiere({stato:'attivo',dataInizio:'2026-01-01',dataFine:'2026-01-31'}).ritardo>0);
   {const b={personaId:'p',anno:2026,mese:11,fiducia:0.9};t('busta: subito in archivio solo se certa e non doppia',bustaPronta(b,[])&&!bustaPronta(b,[b])&&!bustaPronta({...b,mese:null},[])&&!bustaPronta({...b,fiducia:0.4},[]))}
   t('file: titolo, o tipo se vuoto',nomeFileProposto('altro_persona','scan01.PDF','Patente B')==='Patente B.pdf'&&nomeFileProposto('altro_persona','scan01.pdf','')===tipoDoc('altro_persona').nome+'.pdf'&&tipoRipetibile('altro_persona')&&!tipoRipetibile('durc'));
+  {const s={azienda:{ragioneSociale:'Ditta Srl',indirizzo:{via:'Via Volta 1',comune:'Sedeville'}},cantieri:[{id:'a',nome:'Alfa Servizi Vecchia Fonderia',affidatariaId:'k',stato:'attivo',indirizzo:{via:'Via Galvani 2',comune:'Firenze'}},{id:'b',nome:'Super Arezzo',affidatariaId:'z',stato:'attivo',indirizzo:{via:'Via del Pozzo angolo Viale Monti',comune:'Arezzo'}},{id:'c',nome:'Levane',stato:'attivo',indirizzo:{comune:'Levane'}}]};
+  const att=(x,k)=>cantierePerFattura(x,{attiva:true,controparte:'Alfa Servizi Srl',clienteId:k},s),pas=x=>cantierePerFattura(x,{attiva:false,controparte:'Fornitore Spa'},s),e=(r,id,si)=>!!r&&r.cantiereId===id&&r.sicuro===si;
+  t('fatture: cantiere dal nome o dalla via',e(att('Posa presso stabilimento Vecchia Fonderia, Via Altra 11 - Firenze','k'),'a',true)&&e(att('presso il vostro cantiere di Via Galvani, 2 Firenze'),'a',true)&&e(att('Acconto lavori','k'),'a',false)&&e(pas('Sottofondo presso vs cantiere Super di Arezzo'),'b',true)&&e(pas('Trasporto per cantiere Levane'),'c',true));
+  t('fatture: niente cantiere se non è chiaro',!att('Moquette presso il vostro cantiere Gamma, Prato','k')&&!att('Posa presso il vostro cantiere di Super Montevarchi')&&!pas('Punto vendita Viale Monti, 20 52100 Arezzo')&&!pas('Consegna a Ditta Srl Via Volta 1 Sedeville')&&!pas('Gasolio'));}
+  {const c=leggiNomeDdd('C_20260105_0926_M_ROSSI              _I-000001.DDD'),m=leggiNomeDdd('M_20260105_0926_AB123CD      _ZXC1.ddd');t('tachigrafo: dati dal nome del file',c.carta&&c.chi==='M ROSSI'&&m.chi==='AB123CD'&&!m.carta&&m.data==='2026-01-05'&&m.ora==='09:26'&&!leggiNomeDdd('LOG.TXT'))}
   t('nome chiaro: parti vuote saltate',nomeChiaro(['F24','','settembre 2026'])==='F24 - settembre 2026');
   return esiti;
 }
@@ -1974,7 +1977,7 @@ function autoverifica(){
 // (in coda, con ritardo per accorpare) e registra un'istantanea per annulla.
 // I documenti (blob) NON stanno qui: vedi ARCHIVIO. Qui solo i metadati.
 // ---------------------------------------------------------------------
-const VERSIONE_SCHEMA=9;
+const VERSIONE_SCHEMA=10;
 // Non cambiare mai questo nome: è la chiave con cui il browser conserva l'archivio. Cambiandolo,
 // i dati già salvati resterebbero nel browser ma l'applicazione non li troverebbe più.
 const NOME_DB='GestionalePavimass';
@@ -2153,6 +2156,9 @@ const migrazioni={
     }
     return s;
   },
+  10:s=>{ // le scadenze si segnalano 30 giorni prima (prima erano 60, e 90 per «da pianificare»)
+    s.impostazioni=s.impostazioni||{};s.impostazioni.soglie=Object.assign({},s.impostazioni.soglie,{scadenza:30,pianificare:30});return s;
+  },
 };
 function migraStato(s){
   let v=+s.versioneSchema||0;
@@ -2312,7 +2318,7 @@ function meseNomeFile(anno,mese){return anno&&mese?nomeMese(+mese)+' '+anno:''}
 function soggettoDocumento(d){return d.soggettoTipo==='persona'?nomePersona(persona(d.soggettoId)):d.soggettoTipo==='cantiere'?nomeCantiere(d.soggettoId):d.soggettoTipo==='mezzo'?nomeMezzo(perId('mezzi',d.soggettoId)).replace(/ · /g,' '):d.soggettoTipo==='cliente'?nomeCliente(d.soggettoId):''}
 function nomeChiaroDocumento(d){const t=tipoDoc(d.tipoId);return nomeChiaro([d.titolo||(t&&t.nome)||'Documento',soggettoDocumento(d),dataNomeFile(d.dataEmissione)])}
 function nomeBaseChiaro(r,fileId){
-  if(r.tipo==='documento'){const d=perId('documenti',r.id);return d?nomeChiaroDocumento(d):''}
+  if(r.tipo==='documento'){const d=perId('documenti',r.id);return d&&d.tipoId!==TIPO_TACHIGRAFO?nomeChiaroDocumento(d):''}
   if(r.tipo==='busta'){const b=perId('bustePaga',r.id);return b?nomeChiaro(['Busta paga',nomePersona(persona(b.personaId)),meseNomeFile(b.anno,b.mese)]):''}
   if(r.tipo==='versamento'){const v=perId('versamenti',r.id);return v?nomeChiaro([TIPI_VERSAMENTO[v.tipo],meseNomeFile(v.anno,v.mese)]):''}
   if(r.tipo==='bonifico'){const b=perId('bonifici',r.id);return b?nomeChiaro(['Bonifico',b.controparte,dataNomeFile(b.data)]):''}
@@ -2325,7 +2331,7 @@ function nomeBaseChiaro(r,fileId){
   if(r.tipo==='presenze'){const [a,m]=r.id.split('-');const pid=Object.keys((stato.presenze[r.id]||{}).persone||{}).find(k=>stato.presenze[r.id].persone[k].foglioOreId===fileId);return nomeChiaro(['Foglio ore',nomePersona(persona(pid)),meseNomeFile(a,m)])}
   if(r.tipo==='persona'){const p=persona(r.id);return p?nomeChiaro([p.firmaId===fileId?'Firma':'Foto',nomePersona(p)]):''}
   if(r.tipo==='commercialista'&&r.posto!=='altri'){const [a,m]=r.id.split('-');return nomeChiaro([(POSTI_COMMERCIALISTA.find(([k])=>k===r.posto)||[])[1],meseNomeFile(a,m)])}
-  return ''; // fatture XML e file liberi: il nome originale
+  return ''; // fatture XML, file del tachigrafo (.DDD) e file liberi: il nome originale
 }
 function nomeChiaroFile(fileId){
   const m=fileMeta(fileId);if(!m)return'';
@@ -3223,6 +3229,7 @@ function contatoriMenu(){
   if(ui.aggiornamento) out.impostazioni={n:1,classe:'giallo',titolo:'È disponibile un aggiornamento dell\'app'};
   return out;
 }
+window.addEventListener('scroll',()=>{const b=el('.barra');if(b)b.classList.toggle('incollata',b.getBoundingClientRect().top<=0)},{passive:true});
 // ---- render principale ----
 const VISTE={};
 function render(){
@@ -3464,8 +3471,8 @@ function scegliFile(opz){
 // L'app lo controlla all'avvio, ogni mezz'ora e quando torna in primo piano: se è diversa avvisa,
 // e «Aggiorna ora» scarica la pagina nuova scavalcando le copie del browser. I dati non si toccano.
 // ---------------------------------------------------------------------
-const VERSIONE_APP='0b3a55931f';   // impronta del contenuto: dice se è cambiato qualcosa
-const NUMERO_VERSIONE='1.30'; // il numero per le persone: 1.0, 1.1…
+const VERSIONE_APP='92784aee57';   // impronta del contenuto: dice se è cambiato qualcosa
+const NUMERO_VERSIONE='1.31'; // il numero per le persone: 1.0, 1.1…
 function appPubblicata(){return location.protocol==='https:'}
 async function controllaAggiornamento(manuale){
   if(!appPubblicata()){if(manuale)avviso('Il controllo funziona sull\'app pubblicata, non su questa copia locale');return null}
@@ -3642,9 +3649,10 @@ function azioniConsigliate(){
   // buste paga mancanti per mesi lavorati (ultimi 3 mesi chiusi)
   for(let i=1;i<=3;i++){const x=new Date(d.getFullYear(),d.getMonth()-i,1);const anno=x.getFullYear(),mese=x.getMonth()+1;const mm=meseP(anno,mese);if(!mm)continue;for(const pid of Object.keys(mm.persone)){const p=persona(pid);if(!p||!p.attivo)continue;if(!stato.bustePaga.find(b=>b.personaId===pid&&b.anno===anno&&b.mese===mese)) out.push({p:3,livello:'pianificare',testo:`Busta paga di ${nomePersona(p)} per ${fMeseAnno(anno,mese)} mancante`,href:'documenti/buste?persona='+pid})}}
   for(const pv of stato.preventivi) if(pv.stato==='inviato'&&pv.data&&giorniTra(pv.data,oggiIso)>30) out.push({p:3,livello:'pianificare',testo:`Preventivo ${pv.numero}/${pv.anno} inviato il ${fData(pv.data)} senza risposta`,href:'preventivi/'+pv.id});
-  const nonAss=stato.movimenti.filter(m=>m.categoria!=='spese_generali'&&!quoteMovimentoPerCantiere(m).length);
-  if(nonAss.length) out.push({p:3,livello:'pianificare',testo:`${nonAss.length} fatture non assegnate a un cantiere`,href:'budget?filtro=nonassegnate'});
-  const dv=stato.movimenti.filter(m=>m.daVerificare);if(dv.length) out.push({p:3,livello:'pianificare',testo:`${dv.length} movimenti da verificare`,href:'budget?filtro=daverificare'});
+  // solo quelle emesse: fra le ricevute è normale che molte non siano di un cantiere
+  const nonAss=stato.movimenti.filter(m=>m.tipo==='entrata'&&m.categoria!=='spese_generali'&&!quoteMovimentoPerCantiere(m).length);
+  if(nonAss.length) out.push({p:3,livello:'pianificare',testo:`${plurale(nonAss.length,'fattura emessa non assegnata','fatture emesse non assegnate')} a un cantiere`,href:'budget?filtro=nonassegnate&tipo=entrata'});
+  const dv=stato.movimenti.filter(m=>m.daVerificare);if(dv.length) out.push({p:3,livello:'pianificare',testo:`${plurale(dv.length,'movimento','movimenti')} da verificare`,href:'budget?filtro=daverificare'});
   try{out.push(...scadenzeVersamenti())}catch(e){}
   const imp=stato.impostazioni;
   if(!imp.ultimoBackup||giorniTra(imp.ultimoBackup.slice(0,10),oggiIso)>3) if((imp.modificheDopoBackup||0)>0||!imp.ultimoBackup) out.push({p:imp.ultimoBackup?3:1,livello:imp.ultimoBackup?'pianificare':'scadenza',testo:imp.ultimoBackup?`Backup non fatto da ${giorniTra(imp.ultimoBackup.slice(0,10),oggiIso)} giorni`:'Nessun backup ancora eseguito',href:'impostazioni?backup=1'});
@@ -4190,6 +4198,7 @@ function vistaScadenzario(r){
   const sc=riepilogoScadenze();
   const conData=sc.righe.filter(x=>x.info.data).sort((a,b)=>a.info.data<b.info.data?-1:1);
   const filtro=ui.filtri.scadenzario||'tutti';
+  const conPiano=sc.soglie.pianificare>sc.soglie.scadenza; // la fascia «da pianificare» c'è solo se in Preferenze è più lunga
   const visibili=filtro==='tutti'?conData:filtro==='critici'?conData.filter(x=>['scaduto','scadenza','pianificare'].includes(x.info.stato)):conData.filter(x=>x.info.stato===filtro);
   const barra=x=>{const fr=frazioneDoc(x.doc,x.info);return fr!=null?html`<div class="traccia"><i class="${x.info.stato==='scaduto'?'tardi':x.info.stato==='scadenza'?'presto':''}" style="width:${Math.max(3,fr*100)}%"></i></div>`:''};
   const chi=x=>x.doc.soggettoTipo==='persona'&&persona(x.doc.soggettoId)?html`<span class="chi">${avatar(persona(x.doc.soggettoId),'mini')}<span>${x.soggetto}</span></span>`:x.soggetto;
@@ -4200,9 +4209,9 @@ function vistaScadenzario(r){
     <div class="indicatore critico" data-azione="filtro-scadenzario" data-valore="scaduto"><span class="etichetta">${icona('errore')}Scaduti</span><span class="valore">${sc.scaduti.length}</span></div>
     <div class="indicatore critico" data-azione="filtro-scadenzario" data-valore="mancanti"><span class="etichetta">${icona('blocco')}Mancanti</span><span class="valore">${sc.mancanti.length}</span><span class="nota">${sc.mancanti.filter(m=>m.bloccante).length} bloccanti</span></div>
     <div class="indicatore attenzione" data-azione="filtro-scadenzario" data-valore="scadenza"><span class="etichetta">${icona('attenzione')}Entro ${sc.soglie.scadenza} giorni</span><span class="valore">${sc.entro60.length}</span></div>
-    <div class="indicatore" data-azione="filtro-scadenzario" data-valore="pianificare"><span class="etichetta">${icona('calendario')}Entro ${sc.soglie.pianificare} giorni</span><span class="valore">${sc.entro90.length}</span></div>
+    ${conPiano?html`<div class="indicatore" data-azione="filtro-scadenzario" data-valore="pianificare"><span class="etichetta">${icona('calendario')}Entro ${sc.soglie.pianificare} giorni</span><span class="valore">${sc.entro90.length}</span></div>`:''}
   </div>
-  <div class="strumenti-tabella"><div class="gruppo-pulsanti">${[['tutti','Tutti'],['critici','Da fare'],['scaduto','Scaduti'],['scadenza','In scadenza'],['pianificare','Da pianificare'],['valido','Validi'],['mancanti','Mancanti']].map(([v,t])=>html`<button class="pulsante piccolo ${filtro===v?'attivo':''}" data-azione="filtro-scadenzario" data-valore="${v}">${t}</button>`)}</div><span class="conteggio">${filtro==='mancanti'?plurale(sc.mancanti.length,'documento mancante','documenti mancanti'):plurale(visibili.length,'scadenza','scadenze')}</span></div>
+  <div class="strumenti-tabella"><div class="gruppo-pulsanti">${[['tutti','Tutti'],['critici','Da fare'],['scaduto','Scaduti'],['scadenza','In scadenza'],...(conPiano?[['pianificare','Da pianificare']]:[]),['valido','Validi'],['mancanti','Mancanti']].map(([v,t])=>html`<button class="pulsante piccolo ${filtro===v?'attivo':''}" data-azione="filtro-scadenzario" data-valore="${v}">${t}</button>`)}</div><span class="conteggio">${filtro==='mancanti'?plurale(sc.mancanti.length,'documento mancante','documenti mancanti'):plurale(visibili.length,'scadenza','scadenze')}</span></div>
   ${sc.mancanti.length&&(filtro==='tutti'||filtro==='mancanti')?html`<div class="guscio mb"><div class="scheda scheda-tabella"><div class="card-h"><h2>${icona('blocco')}Documenti mancanti</h2></div><table class="tabella"><thead><tr><th>Documento</th><th>Di chi</th><th>Effetto</th></tr></thead><tbody>${sc.mancanti.map(m=>html`<tr class="cliccabile" data-azione="vai" data-href="operai/${m.persona.id}/documenti"><td><b>${m.nome}</b></td><td><span class="chi">${avatar(m.persona,'mini')}<span>${nomePersona(m.persona)}</span></span></td><td>${m.bloccante?html`<span class="pillola scaduto">${icona('blocco')}Blocca l'ingresso in cantiere</span>`:html`<span class="pillola pianificare">${icona('info')}Richiesto dalle committenze</span>`}</td></tr>`)}</tbody></table></div></div>`:''}
   ${filtro!=='mancanti'?(visibili.length?html`<div class="guscio"><div class="scheda scheda-tabella"><table class="tabella"><thead><tr><th>Documento</th><th>Di chi</th><th class="num">Scadenza</th><th class="nascondi-telefono" style="width:180px"></th><th>Stato</th></tr></thead><tbody>${visibili.map(x=>html`<tr class="cliccabile riga-${x.info.stato}" data-azione="doc-apri" data-id="${x.doc.id}"><td>${nomeDoc(x)}</td><td>${chi(x)}</td><td class="num"><b class="${x.info.stimata?'stimata':''}">${fData(x.info.data)}${x.info.stimata?' ~':''}</b><br><span class="piccolo silenzioso">${quandoScade(x.info)}</span></td><td class="nascondi-telefono">${barra(x)}</td><td>${pillolaDocumento(x.info,{breve:true})}</td></tr>`)}</tbody></table></div></div>`:html`<div class="vuoto">${icona('ok')}<h3>Niente in questo filtro</h3></div>`):''}
   ${filtro==='tutti'&&sc.senzaScadenza.length?html`<details class="gruppo-doc mt"><summary>Senza scadenza (riferimento) <span class="pillola neutro">${sc.senzaScadenza.length}</span></summary><div class="scheda scheda-tabella"><table class="tabella"><tbody>${sc.senzaScadenza.map(x=>html`<tr class="cliccabile" data-azione="doc-apri" data-id="${x.doc.id}"><td>${nomeDoc(x)}</td><td>${chi(x)}</td><td class="num silenzioso">${x.doc.dataEmissione?fData(x.doc.dataEmissione):'—'}</td></tr>`)}</tbody></table></div></details>`:''}`;
@@ -4665,8 +4674,8 @@ function dialogoCantiere(c){
     v.tipi=Object.values(v.tipiSel||{}).flat();delete v.tipiSel;v.lavorazioni=unici(TIPI_LAVORAZIONE.filter(t=>v.tipi.includes(t.id)).map(t=>t.cat));v.anno=+v.anno;
     const {comm,aff}=v;delete v.comm;delete v.aff;const fig={};for(const f of FIGURE_CANTIERE){fig[f.chiave]=v['fig_'+f.chiave];delete v['fig_'+f.chiave]}
     const risolvi=(s,x)=>{x.committenteId=clienteDaNome(s,v.committenteId,'committente',comm);x.affidatariaId=clienteDaNome(s,v.affidatariaId,'affidataria',aff);for(const f of FIGURE_CANTIERE.filter(f=>f.tipo==='professionista'))x[f.chiave]=professionistaDaNome(s,v[f.chiave],f.ruoloProf,fig[f.chiave]);if(pscFileId)x.psc.fileId=pscFileId};
-    if(nuovo){const id=nuovoId('ca');esegui('Nuovo cantiere '+v.nome,s=>{const x=Object.assign({id,documentiProdotti:[],checklistExtra:[],invii:[],diario:[],creato:new Date().toISOString()},v);s.cantieri.push(x);risolvi(s,x)});vai('cantieri/'+id)}
-    else esegui('Modificato cantiere '+v.nome,s=>{const x=s.cantieri.find(x=>x.id===c.id);Object.assign(x,v);x.psc=Object.assign({},c.psc,v.psc);x.denuncia=Object.assign({},c.denuncia,v.denuncia);risolvi(s,x)});
+    if(nuovo){const id=nuovoId('ca');esegui('Nuovo cantiere '+v.nome,s=>{const x=Object.assign({id,documentiProdotti:[],checklistExtra:[],invii:[],diario:[],creato:new Date().toISOString()},v);s.cantieri.push(x);risolvi(s,x);assegnaFattureAiCantieri(s)});vai('cantieri/'+id)}
+    else esegui('Modificato cantiere '+v.nome,s=>{const x=s.cantieri.find(x=>x.id===c.id);Object.assign(x,v);x.psc=Object.assign({},c.psc,v.psc);x.denuncia=Object.assign({},c.denuncia,v.denuncia);risolvi(s,x);assegnaFattureAiCantieri(s)});
   });
 }
 
@@ -4885,7 +4894,7 @@ VISTE.presenze=function(r){
   <div class="strumenti-tabella"><div class="gruppo-pulsanti"><button class="pulsante ${compatta?'':'attivo'}" data-azione="presenze-vista" data-valore="tutto">Ore, cantiere e committente</button><button class="pulsante ${compatta?'attivo':''}" data-azione="presenze-vista" data-valore="ore">Solo ore</button></div><span class="spazio"></span>${legendaCantieriMese(anno,mese,m)}</div>
   <div class="pie-griglia piccolo silenzioso mb-s">Frecce per muoversi · digita per scrivere · ⇧ + frecce per più giorni · Canc svuota · clic sul nome per compilarlo da solo</div>
   <div class="presenze-griglia desktop ${compatta?'compatta':''}" id="presenze-griglia" tabindex="0" data-k="${k}"><table>
-    <thead><tr><th class="fisso">Persona</th><th class="fisso2"></th>${giorni.map(d=>html`<th class="${d.we?'fine-settimana':''} ${d.festivo?'festivo':''} ${d.gs===1?'lun':''} ${d.oggi?'oggi-col':''}" title="${fData(d.iso)}${d.festivo?' · festività':''}"><span class="gs">${NOMI_GIORNI_BREVI[d.gs]}</span>${d.g}</th>`)}<th class="totale">Ore</th><th class="totale">Importo</th></tr></thead>
+    <thead><tr><th class="fisso">Persona</th><th class="fisso2"></th>${giorni.map(d=>html`<th class="${d.we?'fine-settimana':''} ${d.festivo?'festivo':''} ${d.gs===1?'lun':''} ${d.oggi?'oggi-col':''}" title="${fData(d.iso)}${d.festivo?' · festività':''}"><span class="gs">${NOMI_GIORNI_BREVI[d.gs]}</span><span class="gn">${d.g}</span></th>`)}<th class="totale">Ore</th><th class="totale">Importo</th></tr></thead>
     <tbody>${(()=>{let i=0;return sezioni.map(([sz,tit])=>{const pp=persone.filter(p=>(p.sezionePresenze||'dipendenti')===sz);if(!pp.length)return '';return html`<tr class="sezione"><td colspan="${n+4}">${tit}</td></tr>${pp.map(p=>righePersona(p,m.persone[p.id]||{giorni:{}},giorni,k,i++%2===1))}`})})()}</tbody></table></div>
   <div class="presenze-mobile">${vistaPresenzeMobile(persone,m,giorni,k)}</div>`;
 };
@@ -5391,6 +5400,7 @@ AZIONI['file-condividi']=async d=>{const m=fileMeta(d.id);const b=await leggiFil
 // ---- pannello documento ----
 async function apriDocumento(docId){
   const d=perId('documenti',docId); if(!d) return avviso('Documento non trovato',{tipo:'errore'});
+  if(d.tipoId===TIPO_TACHIGRAFO&&perId('mezzi',d.soggettoId)) return apriTachigrafo(d.soggettoId);
   const t=tipoDoc(d.tipoId); const info=infoDocumento(d);
   const files=(d.file||[]).map(id=>fileMeta(id)).filter(Boolean);
   // si può tacere solo un documento che non blocca l'idoneità: quelli bloccanti vanno rinnovati
@@ -5411,7 +5421,7 @@ async function apriDocumento(docId){
       ${d.titolo?html`<dt>Titolo</dt><dd>${d.titolo}</dd>`:''}
       ${d.ente?html`<dt>Ente</dt><dd>${d.ente}</dd>`:''}
       ${d.firmato?html`<dt>Firmato</dt><dd>il ${fData(d.firmato)}</dd>`:''}
-      <dt>${t&&t.periodo?'Dal':'Emesso il'}</dt><dd class="num-l">${d.dataEmissione?fData(d.dataEmissione):daCompilare()}</dd>
+      <dt>${t&&t.periodo?'Dal':d.tipoId==='mezzo_bollo'?'Pagato il':'Emesso il'}</dt><dd class="num-l">${d.dataEmissione?fData(d.dataEmissione):daCompilare()}</dd>
       ${t&&t.periodo?html`<dt>Al</dt><dd>${d.dataFine?fData(d.dataFine):daCompilare()}</dd>`:''}
       ${d.anno?html`<dt>Anno</dt><dd>${d.anno}</dd>`:''}
       ${t&&(t.periodo||t.annuale)?'':html`<dt>Scadenza</dt><dd>${info.data?html`<span class="${info.stimata?'stimata':''}">${fData(info.data)}${info.stimata?' (stimata)':''}</span> <span class="piccolo silenzioso">· ${quando}</span>${fr!=null?html`<div class="traccia mt-s"><i class="${info.stato==='scaduto'?'tardi':info.stato==='scadenza'?'presto':'bene'}" style="width:${Math.max(3,fr*100)}%"></i></div>`:''}`:d.senzaScadenza?'non scade':daCompilare()}</dd>`}
@@ -5509,6 +5519,7 @@ async function riempiEntiMancanti(tipoId){
   esegui('Ente formatore negli attestati',s=>{for(const d of s.documenti)if(daAggiornare(d))d.ente=enteDefaultTipo(s.tipiDocumento.find(t=>t.id===d.tipoId))});
 }
 async function dialogoDocumento(d,filesIniziali){
+  if(filesIniziali&&Array.from(filesIniziali).some(eDdd)) return caricaTachigrafo(Array.from(filesIniziali),d.soggettoTipo==='mezzo'?d.soggettoId:null);
   const nuovo=!d.id;
   d=Object.assign({soggettoTipo:null,soggettoId:null,tipoId:null,titolo:'',dataEmissione:null,dataScadenza:null,dataFine:null,anno:null,durata:'',senzaScadenza:false,verificato:false,note:'',file:[]},d);
   const soggettoFisso=!!(d.soggettoTipo&&d.soggettoId)&&!nuovo?true:false;
@@ -5545,7 +5556,7 @@ async function dialogoDocumento(d,filesIniziali){
     // Safari ignora le <option> nascoste: la lista dei tipi si ricostruisce con i soli tipi del soggetto,
     // raggruppati per categoria (per un operaio: identità, contratto, sanitario, formazione…)
     const filtraTipi=()=>{const amb=sel.value?ambitoDi(sel.value):null;const scelto=tipoSel.value;
-      const tipi=stato.tipiDocumento.filter(t=>!amb||t.ambito===amb||(amb==='cliente'&&t.ambito==='cantiere')||t.id===scelto).filter(t=>t.id===scelto||amb!=='mezzo'||tipoPerMezzo(t.id,perId('mezzi',sel.value.split(':')[1])));
+      const tipi=stato.tipiDocumento.filter(t=>!amb||t.ambito===amb||(amb==='cliente'&&t.ambito==='cantiere')||t.id===scelto).filter(t=>t.id===scelto||t.id!==TIPO_TACHIGRAFO).filter(t=>t.id===scelto||amb!=='mezzo'||tipoPerMezzo(t.id,perId('mezzi',sel.value.split(':')[1])));
       const gruppi=raggruppa(tipi,t=>t.categoria||'altro');const chiavi=Array.from(gruppi.keys()).sort((x,y)=>{const ix=ORDINE_CATEGORIE_DOC.indexOf(x),iy=ORDINE_CATEGORIE_DOC.indexOf(y);return (ix<0?99:ix)-(iy<0?99:iy)});
       tipoSel.innerHTML='<option value="">—</option>'+chiavi.map(k=>`<optgroup label="${h(CATEGORIE_TIPO_DOC[k]||capitalizza(k))}">${gruppi.get(k).sort((x,y)=>x.nome.localeCompare(y.nome)).map(t=>`<option value="${h(t.id)}"${t.id===scelto?' selected':''}>${h(t.nome)}${amb?'':' ('+h(t.ambito)+')'}</option>`).join('')}</optgroup>`).join('')};
     const dur=form.querySelector('[name=durata]'),fine=form.querySelector('[name=dataFine]'),annoI=form.querySelector('[name=anno]');
@@ -5558,7 +5569,7 @@ async function dialogoDocumento(d,filesIniziali){
       mostra(fine,!!t.periodo); mostra(annoI,!!t.annuale);
       mostra(sc,!t.periodo&&!t.annuale); mostra(dur,!t.periodo&&!t.annuale); mostra(ss,!t.periodo&&!t.annuale);
       const et=rigaDi(em)&&rigaDi(em).querySelector('.etichetta-campo,label');
-      if(et) et.textContent=t.periodo?'Dal':t.annuale?'Data del documento':'Data di emissione';
+      if(et) et.textContent=t.periodo?'Dal':t.annuale?'Data del documento':t.id==='mezzo_bollo'?'Data di pagamento':'Data di emissione';
       if(t.annuale&&annoI&&!annoI.value) annoI.value=new Date().getFullYear();
       nomiFile();
     };
@@ -5620,6 +5631,7 @@ async function dialogoDocumento(d,filesIniziali){
 // ---- acquisizione rapida: file trascinati sulla finestra ----
 AZIONI['carica-documento-globale']=async()=>{const fs=await scegliFile({accetta:'.pdf,image/*'});if(fs.length)acquisizioneRapida(fs)};
 async function acquisizioneRapida(files){
+  if(files.some(eDdd)){const r=leggiRotta();return caricaTachigrafo(files,r.sezione==='mezzi'?r.id:null)}
   const conCartelle=files.some(f=>(f.percorso||'').includes('/'));
   if(files.length>3||conCartelle){ ui.caricamentoFiles=files; vai('documenti/caricamento'); if(leggiRotta().sezione==='documenti'&&leggiRotta().id==='caricamento') render(); return; }
   // se siamo sulla scheda di una persona o cantiere, il soggetto è quello
@@ -5703,7 +5715,7 @@ async function proponiDateDaFile(file){
     const testo=(await estraiTestoPdf(file)).testo;
     return {
       dataScadenza:estraiDataDaTesto(testo,['scaden\\w*','valid[oa]\\s+(?:fino|sino)','validit[aà]\\s+(?:fino|sino)']),
-      dataEmissione:estraiDataDaTesto(testo,['emess[oa]\\s+il','rilasciat[oa]\\s+il','data\\s+di\\s+emissione']),
+      dataEmissione:estraiDataDaTesto(testo,['emess[oa]\\s+il','rilasciat[oa]\\s+il','data\\s+di\\s+emissione','data/ora\\s+operazione','assolto\\s+il','data\\s+(?:di\\s+)?pagamento','data\\s+inserimento']),
     };
   }catch(e){ return null; }
 }
@@ -6424,7 +6436,7 @@ function riepilogoBudget(anno){
   </div>`;
 }
 function budgetMovimenti(anno,r){
-  const f=Object.assign({filtro:r.query.filtro||''},ui.filtri.budget||{});
+  const f=Object.assign({filtro:r.query.filtro||'',tipo:r.query.tipo||''},ui.filtri.budget||{});
   let mov=stato.movimenti.filter(m=>(m.data||'').startsWith(anno));
   if(f.filtro==='nonassegnate') mov=mov.filter(m=>m.categoria!=='spese_generali'&&!quoteMovimentoPerCantiere(m).length);
   if(f.filtro==='daverificare') mov=mov.filter(m=>m.daVerificare);
@@ -6439,7 +6451,7 @@ function budgetMovimenti(anno,r){
     {chiave:'numero',titolo:'N. fattura',formatta:m=>m.numero||''},
     {chiave:'controparte',titolo:'Controparte',formatta:m=>html`${m.controparte||nomeCliente(m.clienteId)||daCompilare()}${m.clienteId&&m.controparte?html`<br><span class="piccolo secondario">${nomeCliente(m.clienteId)}</span>`:''}`},
     {chiave:'categoria',titolo:'Categoria',valore:m=>CATEGORIE_MOVIMENTO[m.categoria]||''},
-    {chiave:'cant',titolo:'Cantiere',formatta:m=>{const q=quoteMovimentoPerCantiere(m);if(m.categoria==='spese_generali')return html`<span class="silenzioso">spese generali</span>`;if(!q.length)return html`<span class="da-compilare">non assegnata</span>`;return q.map(x=>html`<span class="etichetta-tag">${nomeCantiere(x.cantiereId)}${q.length>1?' '+fEuro(x.importo,0):''}</span> `)}},
+    {chiave:'cant',titolo:'Cantiere',formatta:m=>{const q=quoteMovimentoPerCantiere(m);if(m.categoria==='spese_generali')return html`<span class="silenzioso">spese generali</span>`;if(!q.length)return m.tipo==='uscita'?html`<span class="silenzioso">nessun cantiere</span>`:html`<span class="da-compilare">non assegnata</span>`;return q.map(x=>html`<span class="etichetta-tag">${nomeCantiere(x.cantiereId)}${q.length>1?' '+fEuro(x.importo,0):''}</span> `)}},
     {chiave:'imponibile',titolo:'Imponibile',num:true,valore:m=>importoConSegno(m),formatta:m=>html`<span class="${m.tipo==='nota_credito'?'da-compilare':''}">${m.tipo==='nota_credito'?'− ':''}${fEuro(m.imponibile)}</span>`},
     {chiave:'incasso',titolo:'Incasso',formatta:m=>m.tipo==='uscita'?'':m.dataIncasso?html`${fData(m.dataIncasso)} <span class="piccolo secondario">(${giorniPagamento(m)} gg)</span>`:html`<span class="silenzioso">non registrato</span>`},
     {chiave:'file',titolo:'Doc.',formatta:m=>m.fatturaId&&!m.fileId?html`<button class="pulsante piccolo icona" data-azione="fattura-apri" data-id="${m.fatturaId}" aria-label="Apri fattura">${icona('pdf','piccola')}</button>`:m.fileId?html`<button class="pulsante piccolo icona" data-azione="file-apri" data-id="${m.fileId}" aria-label="Apri fattura">${icona('pdf','piccola')}</button>`:''},
@@ -6480,10 +6492,10 @@ function budgetAnnuale(anno){
 // ---- dialogo movimento con quote per cantiere ----
 async function dialogoMovimento(m,cantierePre){
   const nuovo=!m; m=m||{tipo:'uscita',data:oggi(),categoria:'materiali',quote:cantierePre?[{cantiereId:cantierePre,importo:null}]:[],daVerificare:false};
-  const quote=clona(m.quote||[]);
+  const quote=clona(m.quote||[]);const descr=(perId('fatture',m.fatturaId)||{}).testo;
   const listaQuote=()=>html`<div id="quote-box"><div class="sezione-titolo">Assegnazione a cantieri</div><p class="piccolo secondario">Una fattura può essere divisa fra più cantieri: la somma delle quote deve tornare all'imponibile. Le spese generali non si assegnano.</p>${quote.map((q,i)=>html`<div class="riga mb-s"><select data-quota="cantiereId" data-i="${i}" style="flex:2"><option value="">— cantiere —</option>${stato.cantieri.map(c=>html`<option value="${c.id}" ${c.id===q.cantiereId?'selected':''}>${c.nome} (${c.anno})</option>`)}</select><input type="text" inputmode="decimal" class="num-input" data-quota="importo" data-i="${i}" value="${q.importo!=null?fNum(q.importo,2):''}" placeholder="importo" style="flex:1"><button class="pulsante piccolo icona" data-quota-togli="${i}" aria-label="Togli">${icona('chiudi','piccola')}</button></div>`)}<div class="riga"><button class="pulsante piccolo" id="quota-aggiungi">${icona('piu','piccola')}Aggiungi quota</button><button class="pulsante piccolo" id="quota-tutto">Tutto a un cantiere</button><span class="spazio"></span><span id="quota-diff" class="piccolo"></span></div></div>`;
   const campi=[{nome:'tipo',etichetta:'Tipo',tipo:'select',vuoto:false,opzioni:Object.entries(TIPI_MOVIMENTO).map(([v,t])=>({v,t}))},{nome:'numero',etichetta:'Numero fattura'},{nome:'data',etichetta:'Data fattura',tipo:'data',obbligatorio:true},{nome:'controparte',etichetta:'Controparte (fornitore / cliente)'},{nome:'clienteId',etichetta:'Cliente collegato',tipo:'scegli',opzioni:stato.clienti.map(c=>({v:c.id,t:c.ragioneSociale}))},{nome:'fornitoreId',etichetta:'Fornitore collegato',tipo:'select',opzioni:stato.fornitori.map(f=>({v:f.id,t:f.ragioneSociale}))},{nome:'imponibile',etichetta:'Imponibile (NON il totale documento)',tipo:'euro',obbligatorio:true,aiuto:'In reverse charge coincide col totale; sulle fatture ordinarie al 22% no'},{nome:'categoria',etichetta:'Categoria',tipo:'select',vuoto:false,opzioni:Object.entries(CATEGORIE_MOVIMENTO).map(([v,t])=>({v,t}))},{nome:'notaSu',etichetta:'Nota di credito su',tipo:'select',opzioni:[{v:'entrata',t:'una nostra fattura (riduce le entrate)'},{v:'uscita',t:'una fattura ricevuta (riduce le uscite)'}]},{nome:'dataIncasso',etichetta:'Data di incasso / pagamento',tipo:'data',aiuto:'Se non la registri, i tempi di pagamento non si calcolano: non si stima'},{nome:'daVerificare',tipo:'spunta',testo:'Da verificare (cantiere non chiaro: mai indovinare)'},{nome:'note',etichetta:'Note',tipo:'textarea',largo:true}];
-  const v=await dialogoModulo(nuovo?'Nuovo movimento':'Movimento '+(m.numero||''),campi,m,{coda:listaQuote(),alMontaggio:vv=>{
+  const v=await dialogoModulo(nuovo?'Nuovo movimento':'Movimento '+(m.numero||''),campi,m,{coda:html`${descr?html`<p class="piccolo"><span class="silenzioso">Nella fattura:</span> ${tronca(descr,400)}</p>`:''}${listaQuote()}`,alMontaggio:vv=>{
     const box=()=>vv.querySelector('#quote-box');
     const rinfresca=()=>{box().outerHTML=listaQuote().s;lega()};
     const aggiornaDiff=()=>{const imp=leggiNumero(vv.querySelector('[name=imponibile]').value)||0;const tot=somma(quote,q=>+q.importo||0);const d=arrotonda2(imp-tot);const e=vv.querySelector('#quota-diff');if(!e)return;if(!quote.length){e.textContent='';return}e.innerHTML=Math.abs(d)<0.005?html`<span class="pillola valido">${icona('ok','piccola')}quote = imponibile</span>`:html`<span class="pillola scaduto">${icona('errore','piccola')}differenza ${fEuro(d)}</span>`};
@@ -6502,7 +6514,7 @@ async function dialogoMovimento(m,cantierePre){
   v.quote=v.categoria==='spese_generali'?[]:quote.filter(x=>x.cantiereId).map(x=>({cantiereId:x.cantiereId,importo:+x.importo||0}));
   v.cantiereId=v.quote.length===1?v.quote[0].cantiereId:null;
   if(nuovo) esegui('Nuovo movimento '+(v.numero||''),s=>{s.movimenti.push(Object.assign({id:nuovoId('m'),fileId:null},v))});
-  else esegui('Modificato movimento '+(v.numero||''),s=>{Object.assign(s.movimenti.find(x=>x.id===m.id),v)});
+  else esegui('Modificato movimento '+(v.numero||''),s=>{Object.assign(s.movimenti.find(x=>x.id===m.id),v,{cantiereScelto:true})});
 }
 AZIONI['budget-csv']=d=>{const righe=[['Data','Tipo','Numero','Controparte','Cliente','Categoria','Imponibile','Cantieri (quote)','Data incasso','Da verificare','Note']];for(const m of stato.movimenti.filter(m=>(m.data||'').startsWith(d.anno)))righe.push([fData(m.data),TIPI_MOVIMENTO[m.tipo],m.numero||'',m.controparte||'',nomeCliente(m.clienteId),CATEGORIE_MOVIMENTO[m.categoria]||'',m.imponibile,quoteMovimentoPerCantiere(m).map(q=>nomeCantiere(q.cantiereId)+' '+fNum(q.importo,2)).join(' | '),fData(m.dataIncasso),m.daVerificare?'sì':'',m.note||'']);scaricaCsv(righe,nomeFileData('Movimenti '+d.anno,'csv'))};
 
@@ -6529,45 +6541,89 @@ function xmlDaP7m(u8){
   const xml=cerca(radice);if(!xml)throw new Error('nel file firmato non ho trovato la fattura');
   return xml;
 }
-// Cantiere proposto per una fattura importata: il nome (o il comune e la via) del cantiere scritto nel
-// testo della fattura; altrimenti, per una fattura emessa, l'unico cantiere aperto di quel cliente.
-const PAROLE_GENERICHE=new Set(['cantiere','lavori','lavoro','posa','pavimenti','pavimento','massetti','massetto','rivestimenti','fornitura','intervento','edificio','nuovo','nuova','ristrutturazione','presso','strada','piazza','localita']);
-function cantierePerFattura(testo,clienteId){
-  const t=' '+normalizzaTesto(testo)+' ';
-  const punti=stato.cantieri.map(c=>{
-    let p=0;const nome=normalizzaTesto(c.nome);
-    if(nome&&t.includes(' '+nome+' '))p+=10;
-    for(const w of nome.split(' '))if(w.length>=4&&!PAROLE_GENERICHE.has(w)&&t.includes(' '+w+' '))p+=2;
-    const i=c.indirizzo||{};const via=normalizzaTesto(i.via).split(' ').filter(w=>w.length>=4&&!PAROLE_GENERICHE.has(w));
-    if(via.length&&via.every(w=>t.includes(' '+w+' ')))p+=4;
-    if(i.comune&&t.includes(' '+normalizzaTesto(i.comune)+' '))p+=1;
-    if(clienteId&&(c.committenteId===clienteId||c.affidatariaId===clienteId))p+=1;
-    return {c,p};
-  }).filter(x=>x.p>=2).sort((a,b)=>b.p-a.p);
-  if(punti.length&&(punti.length===1||punti[0].p>punti[1].p))return {cantiere:punti[0].c,motivo:'nome o indirizzo del cantiere nel testo della fattura'};
-  if(clienteId){const aperti=stato.cantieri.filter(c=>(c.committenteId===clienteId||c.affidatariaId===clienteId)&&c.stato!=='chiuso');if(aperti.length===1)return {cantiere:aperti[0],motivo:'unico cantiere aperto del cliente'}}
+// Cantiere di una fattura, dalla sua descrizione: il nome del cantiere, la via o il comune. Si assegna da
+// solo; se l'indizio è debole (solo il comune, o l'unico cantiere aperto del cliente) resta «da verificare».
+const PAROLE_GENERICHE=new Set(['cantiere','lavori','lavoro','posa','opera','pavimenti','pavimento','massetti','massetto','rivestimenti','fornitura','intervento','edificio','nuovo','nuova','ristrutturazione','presso','strada','viale','vicolo','largo','corso','piazza','piazzale','angolo','localita','della','delle','dello','degli','dell']);
+const paroleLuogo=testo=>normalizzaTesto(testo).split(' ').filter(w=>w.length>=4&&!PAROLE_GENERICHE.has(w)&&!/^\d+$/.test(w));
+// f={attiva,controparte,clienteId}. Il nome di chi emette o riceve la fattura non vale come indizio
+// («Rossi» nel cantiere «Rossi Scuola» c'è in ogni fattura di Rossi), e nemmeno la sede dell'azienda.
+// Nelle passive il fornitore scrive spesso indirizzi suoi: una parola sola vale solo se dopo «cantiere».
+function cantierePerFattura(testo,f,s=stato){
+  const t=' '+normalizzaTesto(testo)+' ',ha=w=>t.includes(' '+w+' ');
+  const dopoCantiere=w=>new RegExp(' cantier[ei] (\\S+ ){0,8}'+w+' ').test(t);
+  const az=s.azienda||{},sede=az.indirizzo||{},viaSede=paroleLuogo(sede.via).join(' ');
+  const esclusi=new Set([...paroleLuogo(f.controparte),...paroleLuogo(az.ragioneSociale)]);
+  const punti=s.cantieri.map(c=>{
+    const i=c.indirizzo||{},comune=normalizzaTesto(i.comune),parComune=new Set(comune.split(' '));
+    const suo=!!f.clienteId&&(c.committenteId===f.clienteId||c.affidatariaId===f.clienteId);
+    const comuneOk=!!comune&&comune!==normalizzaTesto(sede.comune)&&ha(comune)&&(f.attiva||dopoCantiere(comune));
+    const nome=paroleLuogo(c.nome).filter(w=>!esclusi.has(w));
+    const soloComune=nome.every(w=>parComune.has(w));
+    const nomeOk=nome.length>0&&nome.every(ha)&&(f.attiva||nome.length>1||dopoCantiere(nome[0]));
+    const via=paroleLuogo(i.via);
+    const viaOk=via.length>0&&via.join(' ')!==viaSede&&via.every(ha)&&new RegExp(' (via|viale|vicolo|piazza|piazzale|corso|largo|strada|loc|localita) (\\S+ ){0,3}'+via[0]+' ').test(t);
+    const p=(nomeOk?(soloComune?(comuneOk?4:0):10):0)+(viaOk?6:0)+(comuneOk?(f.attiva?2:4):0);
+    return {c,p:p&&p+(suo?2:0)};
+  }).filter(x=>x.p>=4).sort((a,b)=>b.p-a.p);
+  if(punti.length) return punti.length===1||punti[0].p>punti[1].p?{cantiereId:punti[0].c.id,sicuro:punti[0].p>=8}:null;
+  if(f.attiva&&f.clienteId&&!/ (presso|cantier[ei]|sit[oa]|via|viale|piazza|loc|localita) /.test(t)){
+    const aperti=s.cantieri.filter(c=>(c.committenteId===f.clienteId||c.affidatariaId===f.clienteId)&&c.stato!=='chiuso');
+    if(aperti.length===1)return {cantiereId:aperti[0].id,sicuro:false};
+  }
   return null;
+}
+// «Rossi S.r.l.» e «ROSSI SRL» sono la stessa ditta; la partita IVA, se c'è, vale più del nome
+function stessaDitta(x,nome,piva){
+  const n=t=>normalizzaTesto(t).replace(/ /g,''),p=t=>String(t||'').replace(/\D/g,'');
+  return (p(piva).length===11&&p(x.piva)===p(piva))||(!!n(nome)&&n(x.ragioneSociale)===n(nome));
+}
+function assegnaCantiere(m,f,s){
+  const p=f.testo?cantierePerFattura(f.testo,{attiva:f.tipo==='attiva',controparte:f.controparte,clienteId:m.clienteId},s):null;
+  if(!p)return false;
+  m.quote=[{cantiereId:p.cantiereId,importo:+m.imponibile||0}];m.daVerificare=!p.sicuro;
+  m.note='Dalle fatture del commercialista · cantiere '+(p.sicuro?'assegnato dalla descrizione':'proposto: da confermare');
+  return true;
+}
+// Ripassa le fatture ancora da sistemare: quelle toccate a mano (cantiereScelto) non si cambiano più.
+function assegnaFattureAiCantieri(s){
+  const perId_=new Map((s.fatture||[]).map(f=>[f.id,f]));let n=0;
+  for(const m of s.movimenti||[]){
+    const f=perId_.get(m.fatturaId);
+    if(!f||!m.daVerificare||m.cantiereScelto||m.categoria==='spese_generali')continue;
+    const libero=!quoteMovimentoPerCantiere(m).length;
+    if(!libero&&!/cantiere proposto/.test(m.note||''))continue;
+    if(!m.clienteId&&f.tipo==='attiva')m.clienteId=((s.clienti||[]).find(x=>stessaDitta(x,f.controparte,f.piva))||{}).id||null;
+    if(assegnaCantiere(m,f,s)&&(libero||!m.daVerificare))n++;
+  }
+  return n;
+}
+function testoFattura(d){return [d.causale,...d.linee.map(l=>l.descrizione),...[...d.ordini,...d.contratti,...d.ddt].map(x=>x.numero)].filter(Boolean).join(' · ').slice(0,1500)}
+// Le fatture caricate prima non avevano la descrizione: si rilegge una volta dal loro XML, all'avvio.
+async function leggiDescrizioniFatture(){
+  const da=(stato.fatture||[]).filter(f=>f.testo===undefined);if(!da.length)return;
+  const testi={};for(const f of da){try{testi[f.id]=testoFattura((await fatturaLetta(f)).documenti[0])}catch(e){testi[f.id]=''}}
+  let n=0;
+  esegui('Lette le descrizioni delle fatture',s=>{for(const f of s.fatture)if(f.id in testi)f.testo=testi[f.id];n=assegnaFattureAiCantieri(s)},{silenzioso:true});
+  if(n) avviso(plurale(n,'fattura assegnata','fatture assegnate')+' al cantiere dalla descrizione.',{durata:8000,azione:{testo:'Vedi',fn:()=>vai('budget')}});
 }
 // Le fatture si caricano una volta sola (sezione Commercialista) e ognuna diventa anche un movimento
 // del budget, collegato da fatturaXmlId/fatturaId. Il movimento nasce «da verificare» e poi è di chi lo corregge.
 AZIONI['budget-importa-xml']=()=>AZIONI['fatture-carica']();
-function movimentoDaFattura(f,s,testo){
-  const attiva=f.tipo==='attiva',nota=f.tipoDocumento==='TD04',q=normalizzaTesto(f.controparte);
-  const clienteId=attiva&&((s.clienti||[]).find(x=>normalizzaTesto(x.ragioneSociale)===q)||{}).id||null;
-  const fornitoreId=!attiva&&((s.fornitori||[]).find(x=>normalizzaTesto(x.ragioneSociale)===q)||{}).id||null;
-  const imp=Math.abs(+f.imponibile||0);
-  const prop=testo!=null?cantierePerFattura(testo+' '+f.controparte,clienteId):null;
-  return {id:nuovoId('m'),tipo:nota?'nota_credito':attiva?'entrata':'uscita',numero:f.numero,data:f.data,controparte:f.controparte,clienteId,fornitoreId,imponibile:imp,categoria:attiva?null:'materiali',notaSu:nota?(attiva?'entrata':'uscita'):undefined,quote:prop?[{cantiereId:prop.cantiere.id,importo:imp}]:[],daVerificare:true,fatturaXmlId:chiaveFatturaBudget(f,s),fatturaId:f.id,note:'Dalle fatture del commercialista'+(prop?' · cantiere proposto ('+prop.motivo+'): da confermare':'')};
+function movimentoDaFattura(f,s){
+  const attiva=f.tipo==='attiva',nota=f.tipoDocumento==='TD04';
+  const trova=elenco=>((elenco||[]).find(x=>stessaDitta(x,f.controparte,f.piva))||{}).id||null;
+  const m={id:nuovoId('m'),tipo:nota?'nota_credito':attiva?'entrata':'uscita',numero:f.numero,data:f.data,controparte:f.controparte,clienteId:attiva?trova(s.clienti):null,fornitoreId:attiva?null:trova(s.fornitori),imponibile:Math.abs(+f.imponibile||0),categoria:attiva?null:'materiali',notaSu:nota?(attiva?'entrata':'uscita'):undefined,quote:[],daVerificare:true,fatturaXmlId:chiaveFatturaBudget(f,s),fatturaId:f.id,note:'Dalle fatture del commercialista'};
+  assegnaCantiere(m,f,s);return m;
 }
 // Stessa chiave che usava il vecchio import del budget (P.IVA di chi emette | numero | data): niente doppioni.
 function chiaveFatturaBudget(f,s){return [f.tipo==='attiva'?String((s.azienda||{}).piva||'').replace(/\D/g,''):f.piva,f.numero,f.data].join('|')}
 // Mette nel budget le fatture che non ci sono ancora; quelle già importate a mano si collegano soltanto.
-function allineaBudgetFatture(s,testi={}){
+function allineaBudgetFatture(s){
   s.movimenti=s.movimenti||[];let n=0;
   for(const f of s.fatture||[]){
     const k=chiaveFatturaBudget(f,s);const m=s.movimenti.find(x=>x.fatturaId===f.id||x.fatturaXmlId===k);
     if(m){m.fatturaId=f.id;continue}
-    s.movimenti.push(movimentoDaFattura(f,s,testi[f.id]));n++;
+    s.movimenti.push(movimentoDaFattura(f,s));n++;
   }
   return n;
 }
@@ -6874,7 +6930,7 @@ const TIPI_MEZZO=['Furgone','Autocarro','Auto','Rimorchio','Macchina operatrice'
 // Un mezzo ha la targa; un'attrezzatura (genere 'attrezzatura': elicottero, robottino, levigatrice…) no:
 // si riconosce dal nome e dalla matricola, e ha libretto e certificati al posto di bollo e revisione.
 const eAttrezzatura=m=>!!m&&m.genere==='attrezzatura';
-const TIPI_DOC_SOLO_TARGA=['mezzo_revisione','mezzo_bollo','mezzo_libretto','mezzo_verbale'];
+const TIPI_DOC_SOLO_TARGA=['mezzo_revisione','mezzo_bollo','mezzo_libretto','mezzo_verbale','mezzo_tachigrafo'];
 function tipoPerMezzo(tipoId,m){return !eAttrezzatura(m)||!TIPI_DOC_SOLO_TARGA.includes(tipoId)}
 // la foto sta nell'archivio dei file: si carica dopo il disegno
 function fotoMezzo(m){
@@ -6913,11 +6969,11 @@ function vistaMezzo(id){
   return html`<div class="briciole"><a href="#/mezzi">Mezzi</a> › ${nomeMezzo(m)}</div>
   <div class="testata testata-mezzo"><div class="lato-foto"><button class="foto-mezzo-bottone" data-azione="mezzo-foto" data-id="${m.id}" title="${m.fotoId?'Cambia la foto':'Aggiungi una foto'}" aria-label="${m.fotoId?'Cambia la foto':'Aggiungi una foto'}">${fotoMezzo(m)}</button>${m.fotoId?html`<button class="pulsante piccolo discreto" data-azione="mezzo-foto-togli" data-id="${m.id}">Togli la foto</button>`:html`<button class="pulsante piccolo" data-azione="mezzo-foto" data-id="${m.id}">${icona('fotocamera','piccola')}Aggiungi una foto</button>`}</div><div class="spazio"><h1>${nomeMezzo(m)}</h1><div class="sotto">${m.tipo||(eAttrezzatura(m)?'Attrezzatura':'')}${m.assegnatoA?' · assegnato a '+nomePersona(persona(m.assegnatoA)):''}</div></div>
     <div class="azioni"><button class="pulsante" data-azione="documento-nuovo" data-soggetto-tipo="mezzo" data-soggetto-id="${m.id}">${icona('allega')}Aggiungi documento</button><button class="pulsante" data-azione="mezzo-modifica" data-id="${m.id}">${icona('modifica')}Modifica</button></div></div>
-  ${linguette('mezzo:'+m.id,[{id:'documenti',testo:'Documenti',icona:'documenti',contatore:nDocCritici||null,critico:nDocCritici>0},{id:'dati',testo:'Dati',icona:'mezzo'}],ling)}
-  ${ling==='documenti'?schedaDocumentiMezzo(m):schedaDatiMezzo(m)}`;
+  ${linguette('mezzo:'+m.id,[{id:'documenti',testo:'Documenti',icona:'documenti',contatore:nDocCritici||null,critico:nDocCritici>0},...(haTachigrafo(m)?[{id:'tachigrafo',testo:'Tachigrafo',icona:'orologio'}]:[]),{id:'dati',testo:'Dati',icona:'mezzo'}],ling)}
+  ${ling==='documenti'?schedaDocumentiMezzo(m):ling==='tachigrafo'?schedaTachigrafo(m):schedaDatiMezzo(m)}`;
 }
 function schedaDocumentiMezzo(m){
-  const docs=documentiDi('mezzo',m.id).map(d=>({d,info:infoDocumento(d),tipo:tipoDoc(d.tipoId)}));
+  const docs=documentiDi('mezzo',m.id).filter(d=>d.tipoId!==TIPO_TACHIGRAFO).map(d=>({d,info:infoDocumento(d),tipo:tipoDoc(d.tipoId)}));
   const ord=['scaduto','scadenza','pianificare','valido','riferimento'];
   docs.sort((a,b)=>ord.indexOf(a.info.stato)-ord.indexOf(b.info.stato)||(a.info.giorni||0)-(b.info.giorni||0));
   return html`<div class="zona-drop mb" data-azione="documento-nuovo" data-soggetto-tipo="mezzo" data-soggetto-id="${m.id}" data-drop-soggetto="mezzo:${m.id}">${icona('carica')}Trascina qui una scansione o un PDF, oppure clicca per aggiungere un documento</div>
@@ -6948,6 +7004,61 @@ function dialogoMezzo(m,genere){
     else esegui('Modificato '+(v.targa||v.nome),s=>{Object.assign(s.mezzi.find(x=>x.id===m.id),v)});
   });
 }
+// ---- tachigrafo: i file .DDD scaricati dall'apparecchio e dalle carte dei conducenti ----
+// Sono tanti (una sessantina l'anno) e nessun programma comune li apre: si conservano come sono, con il nome
+// originale, in un documento per mezzo e per anno. Nel nome ci sono già il tipo (C carta del conducente, M e S
+// apparecchio), data, ora e targa o conducente: «M_20260105_0926_AB123CD      _<telaio>.DDD».
+const TIPO_TACHIGRAFO='mezzo_tachigrafo';
+const eDdd=f=>/\.ddd$/i.test(f.name||'');
+function leggiNomeDdd(nome){const m=/^([A-Z])_(\d{4})(\d\d)(\d\d)_(\d\d)(\d\d)_(.+?)\s*_[^_]*\.ddd$/i.exec(nome||'');return m?{carta:m[1].toUpperCase()==='C',data:m[2]+'-'+m[3]+'-'+m[4],ora:m[5]+':'+m[6],chi:m[7].replace(/_/g,' ').trim()}:null}
+const targaPulita=t=>String(t||'').replace(/[^a-z0-9]/gi,'').toUpperCase();
+function annateTachigrafo(mezzoId){return documentiDi('mezzo',mezzoId).filter(d=>d.tipoId===TIPO_TACHIGRAFO).sort((a,b)=>b.anno-a.anno)}
+function haTachigrafo(m){return !eAttrezzatura(m)&&(['Autocarro','Furgone','Altro'].includes(m.tipo)||annateTachigrafo(m.id).length>0)}
+function apriTachigrafo(mezzoId){ui.filtri['ling:mezzo:'+mezzoId]='tachigrafo';vai('mezzi/'+mezzoId);render()}
+function schedaTachigrafo(m){
+  const righeDi=d=>(d.file||[]).map(fileMeta).filter(Boolean).map(f=>({f,i:leggiNomeDdd(f.nome)||{}})).sort((a,b)=>((b.i.data||'')+(b.i.ora||'')).localeCompare((a.i.data||'')+(a.i.ora||'')));
+  const anni=annateTachigrafo(m.id).map(d=>({d,righe:righeDi(d)}));
+  const tutte=anni.flatMap(x=>x.righe);const ultimo=carta=>{const r=tutte.find(x=>x.i.data&&x.i.carta===carta);return r?fData(r.i.data):'mai'};
+  return html`<div class="zona-drop mb" data-azione="tachigrafo-carica" data-id="${m.id}">${icona('carica')}<div><b>Trascina qui i file .DDD</b><br><span>Anche tanti insieme o tutta la cartella: li divido per anno e salto quelli già caricati</span></div></div>
+  ${tutte.length?html`<p class="secondario mb">Ultimo scarico: apparecchio <b>${ultimo(false)}</b> · carta del conducente <b>${ultimo(true)}</b></p>`:''}
+  ${anni.map(({d,righe},n)=>html`<details class="gruppo-doc" ${n===0?'open':''}><summary><span class="freccia">${icona('destra','piccola')}</span><b>${d.anno}</b> <span class="pillola neutro">${plurale(righe.length,'file','file')}</span></summary>
+    <div class="scheda scheda-tabella mb"><table class="tabella densa"><thead><tr><th>Data</th><th>Cosa</th><th>Targa o conducente</th><th class="num nascondi-telefono">Peso</th><th></th></tr></thead><tbody>${righe.map(({f,i})=>html`<tr><td>${i.data?html`<b>${fData(i.data)}</b> <span class="silenzioso">${i.ora}</span>`:'—'}</td><td>${i.data?(i.carta?'Carta del conducente':'Apparecchio'):f.nome}</td><td>${i.chi||''}</td><td class="num nascondi-telefono">${fPeso(f.dimensione)}</td><td class="num"><button class="pulsante piccolo discreto icona" data-azione="file-scarica" data-id="${f.id}" title="Scarica ${f.nome}" aria-label="Scarica">${icona('scarica','piccola')}</button><button class="pulsante piccolo discreto icona" data-azione="tachigrafo-togli" data-doc="${d.id}" data-id="${f.id}" title="Togli" aria-label="Togli">${icona('chiudi','piccola')}</button></td></tr>`)}</tbody></table></div>
+    <button class="pulsante piccolo mb" data-azione="tachigrafo-zip" data-doc="${d.id}">${icona('scarica','piccola')}Scarica tutto il ${d.anno}</button></details>`)}`;
+}
+AZIONI['tachigrafo-carica']=async d=>{const fs=await scegliFile({});if(fs.length)await caricaTachigrafo(fs,d.id)};
+// I file dell'apparecchio vanno al mezzo con quella targa; le carte dei conducenti (e i nomi non riconosciuti)
+// al mezzo aperto, o a quello degli altri file caricati insieme.
+async function caricaTachigrafo(files,mezzoId){
+  const ddd=files.filter(eDdd);if(!ddd.length)return avviso('Qui vanno i file .DDD del tachigrafo: fra questi non ce ne sono.',{tipo:'attenzione'});
+  const diTarga=t=>stato.mezzi.find(m=>!eAttrezzatura(m)&&m.targa&&targaPulita(m.targa)===targaPulita(t));
+  const letti=ddd.map(f=>{const i=leggiNomeDdd(f.name);const l=new Date(f.lastModified);return {f,anno:i?+i.data.slice(0,4):l.getFullYear(),targa:i&&!i.carta?i.chi:null}});
+  for(const x of letti) if(x.targa) x.mezzo=(diTarga(x.targa)||{}).id;
+  const visti=unici(letti.map(x=>x.mezzo).filter(Boolean)),conFile=stato.mezzi.filter(m=>annateTachigrafo(m.id).length);
+  const predefinito=perId('mezzi',mezzoId)?mezzoId:visti.length===1?visti[0]:conFile.length===1?conFile[0].id:null;
+  for(const x of letti) if(!x.targa) x.mezzo=predefinito;
+  const fuori=letti.filter(x=>!x.mezzo),buoni=letti.filter(x=>x.mezzo);
+  const prog=dialogoAvanzamento('Archiviazione dei file del tachigrafo');
+  try{for(let i=0;i<buoni.length;i++){await prog.aggiorna(i,buoni.length,buoni[i].f.name);buoni[i].id=(await salvaFile(buoni[i].f,{nome:buoni[i].f.name},{dentroEsegui:true})).rec.id}}
+  catch(e){prog.chiudi();return segnalaErrore(e,'Non sono riuscito ad archiviare i file')}
+  prog.chiudi();
+  let nuovi=0;
+  if(buoni.length) esegui('Caricati file del tachigrafo',s=>{for(const x of buoni){
+    let doc=s.documenti.find(d=>d.tipoId===TIPO_TACHIGRAFO&&d.soggettoId===x.mezzo&&d.anno===x.anno);
+    if(!doc){doc={id:nuovoId('d'),soggettoTipo:'mezzo',soggettoId:x.mezzo,tipoId:TIPO_TACHIGRAFO,anno:x.anno,titolo:'',dataEmissione:null,dataScadenza:null,senzaScadenza:true,note:'',file:[],creato:new Date().toISOString()};s.documenti.push(doc)}
+    if(!doc.file.includes(x.id)){doc.file.push(x.id);nuovi++}
+  }},{silenzioso:true,senzaRender:true});
+  const gia=buoni.length-nuovi,targhe=unici(fuori.map(x=>x.targa).filter(Boolean));
+  if(buoni.length) apriTachigrafo(mezzoId&&buoni.some(x=>x.mezzo===mezzoId)?mezzoId:buoni[0].mezzo);
+  const esito=`${plurale(nuovi,'file caricato','file caricati')}${gia?' · '+gia+(gia===1?' c’era già':' c’erano già'):''}`;
+  if(fuori.length) return informa('File del tachigrafo',html`<p>${esito}.</p><p>${plurale(fuori.length,'file non caricato','file non caricati')}: ${targhe.length?html`nessun mezzo ha la targa <b>${targhe.join(', ')}</b>. Aggiungilo, o correggi la targa, e ricaricali`:'apri la scheda del mezzo e trascinali lì'}.</p>`);
+  avviso(esito+'.',{durata:6000});
+}
+AZIONI['tachigrafo-togli']=async d=>{const f=fileMeta(d.id);if(!(await conferma(`Togliere «${f?f.nome:''}»? Resta nel cestino per 30 giorni.`,{pericolo:true,ok:'Togli'})))return;esegui('Tolto un file del tachigrafo',s=>{const x=s.documenti.find(y=>y.id===d.doc);x.file=x.file.filter(y=>y!==d.id);if(!x.file.length)s.documenti=s.documenti.filter(y=>y!==x);cestinaFileOrfani(s)})};
+AZIONI['tachigrafo-zip']=async d=>{
+  const doc=perId('documenti',d.doc);const voci=[],usati=new Set();
+  for(const m of doc.file.map(fileMeta).filter(Boolean)){const b=await leggiFile(m.hash);if(b)voci.push({nome:nomeUnico(usati,m.nome),dati:b})}
+  scaricaBlob(await creaZip(voci),nomeChiaro(['Tachigrafo',soggettoDocumento(doc),String(doc.anno)])+'.zip');
+};
 
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -7324,8 +7435,8 @@ function docScadenzario(){
   const sc=riepilogoScadenze();
   const conData=sc.righe.filter(x=>x.info.data).sort((a,b)=>a.info.data<b.info.data?-1:1);
   const gruppi=raggruppa(conData,x=>x.info.data.slice(0,7));
-  const blocchi=[`<h1>Scadenzario documenti</h1><p class="sx">Aggiornato al ${h(fData(sc.oggi))}. Stati: scaduto (data passata), in scadenza entro ${sc.soglie.scadenza} giorni, da pianificare entro ${sc.soglie.pianificare} giorni. Le date seguite da ~ sono stimate dalla validità tipica: la data sul documento prevale.</p>`];
-  blocchi.push(`<table><tbody><tr><td><b>Scaduti</b></td><td class="num">${sc.scaduti.length}</td><td><b>Mancanti</b></td><td class="num">${sc.mancanti.length}</td><td><b>In scadenza</b></td><td class="num">${sc.entro60.length}</td><td><b>Da pianificare</b></td><td class="num">${sc.entro90.length}</td></tr></tbody></table>`);
+  const blocchi=[`<h1>Scadenzario documenti</h1><p class="sx">Aggiornato al ${h(fData(sc.oggi))}. Stati: scaduto (data passata), in scadenza entro ${sc.soglie.scadenza} giorni${sc.soglie.pianificare>sc.soglie.scadenza?', da pianificare entro '+sc.soglie.pianificare+' giorni':''}. Le date seguite da ~ sono stimate dalla validità tipica: la data sul documento prevale.</p>`];
+  blocchi.push(`<table><tbody><tr><td><b>Scaduti</b></td><td class="num">${sc.scaduti.length}</td><td><b>Mancanti</b></td><td class="num">${sc.mancanti.length}</td><td><b>In scadenza</b></td><td class="num">${sc.entro60.length}</td>${sc.entro90.length?`<td><b>Da pianificare</b></td><td class="num">${sc.entro90.length}</td>`:''}</tr></tbody></table>`);
   if(sc.mancanti.length) blocchi.push({html:'<h2>Documenti mancanti</h2>',tieniConSuccessivo:true},`<table><thead><tr><th>Persona</th><th>Documento</th><th>Effetto</th></tr></thead><tbody>${sc.mancanti.map(m=>`<tr><td>${h(nomePersona(m.persona))}</td><td>${h(m.nome)}</td><td class="${m.bloccante?'stato-scaduto':''}">${m.bloccante?'Blocca l\'ingresso in cantiere':'Richiesto dalle committenze'}</td></tr>`).join('')}</tbody></table>`);
   for(const [k,righe] of gruppi){const {anno,mese}=daChiaveMese(k);blocchi.push({html:`<div class="scadenzario-gruppo">${h(fMeseAnno(anno,mese))}</div>`,tieniConSuccessivo:true},`<table><thead><tr><th style="width:24mm">Scadenza</th><th>Chi</th><th>Documento</th><th style="width:22mm">Emissione</th><th style="width:30mm">Stato</th></tr></thead><tbody>${righe.map(x=>`<tr><td>${h(fData(x.info.data))}${x.info.stimata?' ~':''}</td><td>${h(x.soggetto)}</td><td>${h((x.tipo||{}).nome||'')}${x.doc.titolo?' <span class="mini">'+h(x.doc.titolo)+'</span>':''}</td><td>${h(fData(x.doc.dataEmissione)||'')}</td><td class="stato-doc stato-${x.info.stato}">${h(STATI_DOC[x.info.stato].etichetta)}${x.info.giorni!=null&&x.info.giorni>=0?' ('+x.info.giorni+' gg)':''}</td></tr>`).join('')}</tbody></table>`)}
   if(sc.senzaScadenza.length) blocchi.push({html:'<h2>Documenti senza scadenza</h2>',tieniConSuccessivo:true},`<table><thead><tr><th>Chi</th><th>Documento</th><th>Emissione</th><th>File</th></tr></thead><tbody>${sc.senzaScadenza.map(x=>`<tr><td>${h(x.soggetto)}</td><td>${h((x.tipo||{}).nome||'')}${x.doc.titolo?' <span class="mini">'+h(x.doc.titolo)+'</span>':''}</td><td>${h(fData(x.doc.dataEmissione)||'—')}</td><td>${(x.doc.file||[]).length?'sì':'<span class="da-compilare">manca</span>'}</td></tr>`).join('')}</tbody></table>`);
@@ -10880,6 +10991,8 @@ function documentiMese(k){
   const propri=[...POSTI_COMMERCIALISTA.map(([p,t])=>c[p]?{fileId:c[p],fonte:t,posto:p}:null).filter(Boolean),...(c.altri||[]).filter(fileMeta).map(id=>({fileId:id,fonte:'Caricato qui',posto:'altri'}))];
   return [...propri,...documentiAltreSezioni(k)].filter(x=>fileMeta(x.fileId)).map(x=>Object.assign(x,{incluso:!esclusi.has(x.fileId),nome:nomeChiaroFile(x.fileId)}));
 }
+// Assicurazioni, bolli e gli altri documenti che vanno al commercialista ma non hanno la data: senza, non si sa in che mese metterli
+function documentiSenzaMese(){return stato.documenti.filter(d=>TIPI_DOC_COMMERCIALISTA[d.tipoId]&&!d.dataEmissione&&(d.file||[]).length&&!documentoSuperato(d))}
 function mesiCommercialista(){
   const d=new Date();const out=new Set();for(let i=0;i<13;i++){const x=new Date(d.getFullYear(),d.getMonth()-i,1);out.add(chiaveMese(x.getFullYear(),x.getMonth()+1))}
   for(const f of stato.fatture||[])out.add(f.mese);for(const k of Object.keys(stato.commercialista||{}))out.add(k);
@@ -10918,6 +11031,7 @@ VISTE.commercialista=function(r){
   <div class="scheda" data-drop-commdoc="${k}"><ul class="elenco-piatto">${POSTI_COMMERCIALISTA.map(([p,t])=>cellaPosto(p,t))}</ul>
     <div class="sezione-titolo">Dalle altre sezioni</div>
     ${altre.length?html`<ul class="elenco-piatto">${altre.map(x=>html`<li><label class="riga stretta spazio"><input type="checkbox" data-cambio="comm-includi" data-mese="${k}" data-id="${x.fileId}" ${x.incluso?'checked':''}><span class="spazio"><b>${x.nome}</b><br><span class="piccolo silenzioso"><b>${x.categoria||''}</b> · da <a href="#/${x.href}">${x.fonte}</a></span></span></label><button class="pulsante piccolo discreto" data-azione="file-apri" data-id="${x.fileId}">Apri</button></li>`)}</ul>`:html`<p class="piccolo silenzioso">Niente per ${nomeMese(m)}: stipendi pagati, movimenti ed estratti della banca e della carta, assicurazioni, bolli, multe, alloggi degli operai e pratiche legali compaiono qui da soli quando li carichi nelle loro sezioni (F24 e Cassa Edile non vanno).</p>`}
+    ${(sd=>sd.length?html`<div class="avviso-inline attenzione mt-s">${icona('attenzione')}<div class="corpo">Senza data non so in che mese mettere: ${sd.map((d,i)=>html`${i?', ':''}<a href="#" data-azione="documento-modifica" data-id="${d.id}">${nomeChiaroDocumento(d)}</a>`)}. Apri e scrivi quando è stato pagato o emesso.</div></div>`:'')(documentiSenzaMese())}
     <div class="sezione-titolo">Altri file</div>
     <ul class="elenco-piatto">${docs.filter(x=>x.posto==='altri').map(x=>html`<li><span class="spazio"><b>${x.nome}</b></span><button class="pulsante piccolo discreto" data-azione="file-apri" data-id="${x.fileId}">Apri</button><button class="pulsante piccolo discreto icona" data-azione="comm-togli" data-mese="${k}" data-posto="altri" data-id="${x.fileId}" title="Togli">${icona('chiudi','piccola')}</button></li>`)}</ul>
     <button class="pulsante piccolo discreto mt-s" data-azione="comm-carica" data-mese="${k}" data-posto="altri">${icona('piu','piccola')}Aggiungi file che non stanno in altre sezioni</button>
@@ -10956,8 +11070,7 @@ async function caricaFatture(files){
       const f=leggiFatturaXml(x.testo);const d=f.documenti[0];const tipo=versoFattura(f,stato.azienda.piva);
       if(!tipo){errori.push(x.nome+': non è intestata né emessa da '+(nomeImpresa(true)||'l\'azienda'));continue}
       const contro=tipo==='attiva'?f.cessionario:f.cedente;
-      const testo=[d.causale,...d.linee.map(l=>l.descrizione),...d.ordini,...d.contratti,...d.ddt].map(x=>typeof x==='string'?x:x.numero).join(' ');
-      const rec={testo,tipo,numero:d.numero,data:d.data,tipoDocumento:d.tipoDocumento,controparte:contro.nome,piva:contro.piva||contro.cf,imponibile:d.imponibile,imposta:d.imposta,totale:d.totale,allegati:d.allegati.length,nomeFile:x.nome,bytes:x.bytes};
+      const rec={testo:testoFattura(d),tipo,numero:d.numero,data:d.data,tipoDocumento:d.tipoDocumento,controparte:contro.nome,piva:contro.piva||contro.cf,imponibile:d.imponibile,imposta:d.imposta,totale:d.totale,allegati:d.allegati.length,nomeFile:x.nome,bytes:x.bytes};
       if(esistenti.has(chiave(rec))||nuove.some(y=>chiave(y)===chiave(rec))){gia.push(rec);continue}
       nuove.push(rec);
     }catch(e){errori.push(x.nome+': '+e.message)}
@@ -10980,8 +11093,9 @@ async function caricaFatture(files){
       const blob=new File([f.bytes],f.nomeFile,{type:/\.p7m$/i.test(f.nomeFile)?'application/pkcs7-mime':'application/xml'});
       f.fileId=(await salvaFile(blob,{nome:f.nomeFile},{dentroEsegui:true})).rec.id;delete f.bytes;delete f.nomeFile}
   }finally{prog.chiudi()}
-  esegui(`Caricate ${nuove.length} fatture di ${fMeseAnno(+mese.slice(0,4),+mese.slice(5))}`,s=>{s.fatture=s.fatture||[];const testi={};for(const f of nuove){const {testo,...r}=f;const x=Object.assign({id:nuovoId('ft'),mese},r);testi[x.id]=testo;s.fatture.push(x)}allineaBudgetFatture(s,testi)},{senzaRender:true});
-  avviso('Le fatture sono anche nel budget, segnate «da verificare»: controlla categoria e cantiere.',{durata:6000});
+  esegui(`Caricate ${nuove.length} fatture di ${fMeseAnno(+mese.slice(0,4),+mese.slice(5))}`,s=>{s.fatture=s.fatture||[];for(const f of nuove)s.fatture.push(Object.assign(f,{id:nuovoId('ft'),mese}));allineaBudgetFatture(s)},{senzaRender:true});
+  const ids=new Set(nuove.map(f=>f.id));const mm=stato.movimenti.filter(m=>ids.has(m.fatturaId)),ass=mm.filter(m=>quoteMovimentoPerCantiere(m).length).length,dv=mm.filter(m=>m.daVerificare).length;
+  avviso(`Le fatture sono anche nel budget: ${ass} su ${mm.length} già assegnate al cantiere dalla descrizione${dv?', '+dv+' da verificare':''}.`,{durata:8000});
   vai('commercialista/'+mese);render();
 }
 AZIONI['fattura-togli']=async d=>{const f=perId('fatture',d.id);if(!f||!(await conferma(`Togliere la fattura ${f.numero} di ${f.controparte}? Esce anche dal budget. L'XML resta nel cestino per 30 giorni.`,{pericolo:true,ok:'Togli'})))return;esegui('Tolta fattura '+f.numero,s=>{s.fatture=s.fatture.filter(x=>x.id!==f.id);s.movimenti=(s.movimenti||[]).filter(m=>m.fatturaId!==f.id);cestinaFileOrfani(s)})};
@@ -11532,6 +11646,7 @@ const TIPI_DOCUMENTO_INIZIALI=[
   {id:'mezzo_bollo',nome:'Bollo',ambito:'mezzo',validitaMesi:12,obbligatorio:'si',bloccaIdoneita:false,categoria:'mezzo',sinonimi:['bollo','tassa automobilistica']},
   {id:'mezzo_libretto',nome:'Libretto di circolazione',ambito:'mezzo',validitaMesi:null,obbligatorio:'si',bloccaIdoneita:false,categoria:'mezzo',sinonimi:['libretto','carta di circolazione']},
   {id:'mezzo_verbale',nome:'Verbale / multa',ambito:'mezzo',validitaMesi:null,obbligatorio:'no',bloccaIdoneita:false,categoria:'mezzo',sinonimi:['verbale','multa','contravvenzione','sanzione']},
+  {id:'mezzo_tachigrafo',nome:'Tachigrafo',ambito:'mezzo',validitaMesi:null,obbligatorio:'no',bloccaIdoneita:false,categoria:'mezzo',annuale:true,note:'File .DDD scaricati dal tachigrafo e dalle carte dei conducenti: un documento per anno.',sinonimi:['tachigrafo','cronotachigrafo']},
   {id:'mezzo_ce',nome:'Dichiarazione CE di conformità',ambito:'mezzo',validitaMesi:null,obbligatorio:'si',bloccaIdoneita:false,categoria:'mezzo',sinonimi:['dichiarazione ce','conformità ce','marcatura ce']},
   {id:'mezzo_manuale',nome:'Libretto o manuale d’uso',ambito:'mezzo',validitaMesi:null,obbligatorio:'si',bloccaIdoneita:false,categoria:'mezzo',sinonimi:['manuale','libretto uso e manutenzione','istruzioni']},
   {id:'mezzo_verifica',nome:'Verifica periodica',ambito:'mezzo',validitaMesi:null,obbligatorio:'si',bloccaIdoneita:false,categoria:'mezzo',sinonimi:['verifica periodica','verifica inail','verifica asl']},
@@ -11880,6 +11995,7 @@ async function avvia(){
   avviaControlloAggiornamenti();
   // Cestino: i file orfani da più di 30 giorni si eliminano davvero
   svuotaCestinoScaduto(30).catch(()=>{});
+  leggiDescrizioniFatture().catch(()=>{});
   // Promemoria discreto se manca il backup da tempo
   const imp=stato.impostazioni;
   if(!imp.ultimoBackup&&(imp.modificheDopoBackup||0)>20) avviso('Non hai ancora fatto un backup: fallo da Impostazioni.',{durata:7000,azione:{testo:'Vai',fn:()=>vai('impostazioni?backup=1')}});
