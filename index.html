@@ -29,6 +29,7 @@ MAPPA DELLE SEZIONI
   JS    STATO ................ stato applicativo, persistenza IndexedDB, esegui/annulla/ripristina, migrazioni
   JS    ARCHIVIO ............. documenti: impronta, deduplica, compressione immagini, anteprime, peso, cestino
   JS    BACKUP ............... ZIP (scrittura/lettura), backup, ripristino, fusione, condivisione
+  JS    DITTE ................ più ditte, un archivio ciascuna: scelta, nuova, archivia, colori
   JS    UI ................... dialoghi, avvisi, tabelle, moduli, pillole, pannello laterale, grafici SVG
   JS    NAVIGAZIONE .......... router #/, menu, ricerca globale, tema, scorciatoie da tastiera
   JS    DASHBOARD ............ semaforo, idoneità, cantieri attivi, mese, clienti, margini, azioni consigliate
@@ -82,6 +83,7 @@ CONVENZIONI
   --ink:#16161A; --ink-2:#55545A; --ink-3:#8B8A8F; --ink-4:#B5B4B8;
   --line:rgba(22,22,26,.07); --line-2:rgba(22,22,26,.13); --line-3:rgba(22,22,26,.22);
   --accent:#3A34D2; --accent-ink:#2D28B0; --accent-soft:#ECEBFC; --accent-glow:rgba(58,52,210,.18);
+  --pieno:var(--ink); --pieno-ink:var(--foglio); /* pulsanti principali, voce attiva del menu, barre: col colore della ditta se c'è un logo */
   --ok:#1E8A5A; --ok-soft:#E3F3EA; --warn:#A66A00; --warn-soft:#FCF1D2; --hi:#F6D774;
   --bad:#D23B3E; --bad-soft:#FBE6E6; --arancio:#B4471A; --arancio-chiaro:#FCE9DC;
   /* colori dei cantieri: tenui, distinguibili fra loro, leggibili anche in scuro */
@@ -134,6 +136,14 @@ CONVENZIONI
     --ombra-pop:0 30px 80px -20px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.07);
   }
 }
+/* colori della ditta (valori calcolati da applicaColoriDitta): --c* per lo schermo, dal logo; --m* per le stampe, solo se
+   scelti a mano, e si usano come var(--m,colore di sempre). --due e --tre, gli altri colori del logo, sono solo ornamento. */
+:root[data-marchio]{--accent:var(--c);--accent-ink:var(--c-ink);--accent-soft:var(--c-soft);--accent-glow:var(--c-glow);--pieno:var(--c);--pieno-ink:#fff;--due:var(--c2);--tre:var(--c3);
+  --bg:color-mix(in srgb,#F3F2F0 91%,var(--c-velo));--foglio:color-mix(in srgb,#FDFDFC 98%,var(--c-velo));--sunk:color-mix(in srgb,#F6F6F4 95%,var(--c-velo));--sunk-2:color-mix(in srgb,#EEEDEB 92%,var(--c-velo));--sunk-3:color-mix(in srgb,#E5E4E1 88%,var(--c-velo))}
+:root[data-marchio][data-tema="scuro"]{--accent:var(--c-notte);--accent-ink:var(--c-notte-ink);--accent-soft:var(--c-notte-soft);--accent-glow:var(--c-notte-glow);--pieno:var(--c-notte-pieno);--due:var(--c2-notte);--tre:var(--c3-notte);
+  --bg:color-mix(in srgb,#0A0A0C 88%,var(--c));--foglio:color-mix(in srgb,#111114 94%,var(--c));--card:color-mix(in srgb,#18181C 94%,var(--c));--sunk:color-mix(in srgb,#1D1D22 92%,var(--c));--sunk-2:color-mix(in srgb,#26262C 90%,var(--c));--sunk-3:color-mix(in srgb,#303038 88%,var(--c))}
+@media (prefers-color-scheme: dark){:root[data-marchio]:not([data-tema="chiaro"]){--accent:var(--c-notte);--accent-ink:var(--c-notte-ink);--accent-soft:var(--c-notte-soft);--accent-glow:var(--c-notte-glow);--pieno:var(--c-notte-pieno);--due:var(--c2-notte);--tre:var(--c3-notte);
+  --bg:color-mix(in srgb,#0A0A0C 88%,var(--c));--foglio:color-mix(in srgb,#111114 94%,var(--c));--card:color-mix(in srgb,#18181C 94%,var(--c));--sunk:color-mix(in srgb,#1D1D22 92%,var(--c));--sunk-2:color-mix(in srgb,#26262C 90%,var(--c));--sunk-3:color-mix(in srgb,#303038 88%,var(--c))}}
 [data-densita="compatta"]{ --sp-3:8px; --sp-4:12px; --sp-5:16px; --t-base:13px; --tocco:36px; }
 
 /* ---- reset e base ---- */
@@ -176,6 +186,24 @@ svg.ic.piccola{width:15px;height:15px} svg.ic.grande{width:24px;height:24px}
 .marchio{display:block;padding:6px 8px 2px;min-width:0}
 .marchio:hover{text-decoration:none}
 .marchio img{width:100%;max-width:190px;height:auto;max-height:110px;object-fit:contain;object-position:left center}
+.scelta-ditta{position:relative;margin:-6px 0 -2px}
+.ditta-attuale{display:flex;align-items:center;gap:6px;width:100%;padding:7px 10px;border:0;border-radius:10px;background:none;cursor:pointer;font-weight:560;font-size:13px;text-align:left}
+.ditta-attuale:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)} .ditta-attuale span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ditte-menu{position:absolute;z-index:60;left:0;right:0;top:calc(100% + 4px);background:var(--card);border-radius:12px;box-shadow:var(--ombra-pop);padding:5px;animation:comparsa .18s var(--ease)}
+.ditte-menu button,.ditte-menu a{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:7px 10px;border:0;border-radius:8px;background:none;cursor:pointer;text-align:left;font-size:13px;color:var(--ink)}
+.ditte-menu button span{flex:1} .ditte-menu button.attiva{font-weight:560} .ditte-menu button svg{color:var(--accent)}
+.ditte-menu button:hover,.ditte-menu a:hover{background:var(--sunk);text-decoration:none} .ditte-menu a{color:var(--ink-3);border-top:1px solid var(--line);border-radius:0 0 8px 8px;margin-top:4px}
+.campo-colore{display:flex;align-items:center;gap:10px;cursor:pointer;margin-right:12px} .campo-colore input{width:40px;height:40px;padding:3px;border:0;border-radius:10px;background:var(--sunk-2);cursor:pointer} .campo-colore small{display:block;color:var(--ink-3);font-family:var(--mono)}
+/* sul tema scuro il logo nella versione chiara (logoPerTemaScuro); se non si può fare, l'originale su un riquadro bianco */
+#marchio-notte{display:none}
+[data-tema="scuro"][data-logo-notte] #marchio-logo{display:none} [data-tema="scuro"] #marchio-notte{display:block}
+:root[data-marchio]:not([data-logo-notte])[data-tema="scuro"] .marchio img{background:#fff;border-radius:10px;padding:7px 9px}
+@media (prefers-color-scheme: dark){
+  :root[data-logo-notte]:not([data-tema="chiaro"]) #marchio-logo{display:none} :root:not([data-tema="chiaro"]) #marchio-notte{display:block}
+  :root[data-marchio]:not([data-logo-notte]):not([data-tema="chiaro"]) .marchio img{background:#fff;border-radius:10px;padding:7px 9px}
+}
+.marchio img[hidden],.marchio b[hidden]{display:none!important}
+.marchio:has(#marchio-logo[hidden]):has(+ .scelta-ditta:not(.nascosto)){display:none} /* senza logo basta il nome nella scelta della ditta */
 .marchio b{display:block;font-weight:620;letter-spacing:-.02em;font-size:15px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .marchio small{display:block;color:var(--ink-3);font-size:11.5px}
 .comando{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--card);box-shadow:var(--ombra-s),0 0 0 1px var(--line);color:var(--ink-3);cursor:pointer;border:0;width:100%;text-align:left;transition:transform .3s var(--ease),color .2s}
@@ -224,11 +252,23 @@ svg.ic.piccola{width:15px;height:15px} svg.ic.grande{width:24px;height:24px}
 .briciole a{color:var(--ink-2)}
 @media (min-width:901px){.briciole{display:none}} /* sul computer il percorso è già nella barra in alto */
 
+/* ---- i colori del logo nei dettagli: filo sotto il marchio, voce attiva, quadratini sopra i titoli ---- */
+[data-marchio] .marchio::after{content:"";display:block;height:3px;margin-top:12px;border-radius:3px;background:linear-gradient(90deg,var(--accent) 0 60%,var(--due) 60% 85%,var(--tre) 85%)}
+[data-marchio] .scelta-ditta{margin-top:-4px}
+[data-marchio] .menu a{position:relative}
+[data-marchio] .menu a.attivo{background:var(--pieno);color:var(--pieno-ink);box-shadow:0 6px 16px -8px var(--pieno)}
+[data-marchio] .menu a.attivo svg{color:inherit}
+[data-marchio] .menu a.attivo .contatore{background:#fff;color:#C0282C} [data-marchio] .menu a.attivo .contatore.giallo{color:#8A5800} [data-marchio] .menu a.attivo .contatore.neutro{color:#44434A}
+[data-marchio] .menu a.attivo::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--c2-notte)}
+[data-marchio] :is(.testata .occhiello,.testata-persona .occhiello,.occhiello-prev)::before{box-shadow:9px 0 0 var(--due),var(--c-terzo) 0 0 var(--tre);margin-right:var(--c-terzo)} /* senza un terzo colore i quadratini sono due */
+[data-marchio] .linguette :is(a,button).attiva{color:var(--accent-ink)}
+[data-marchio] .scheda h3>svg.ic{color:var(--accent)}
+
 /* ---- pulsanti ---- */
 .pulsante{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:0 14px;border-radius:999px;border:0;background:var(--card);box-shadow:var(--ombra-s),0 0 0 1px var(--line-2);color:var(--ink);font-weight:500;font-size:13.5px;cursor:pointer;white-space:nowrap;transition:transform .35s var(--molla),box-shadow .25s var(--ease),background .25s var(--ease),color .2s;user-select:none;-webkit-user-select:none;text-decoration:none!important}
 .pulsante:hover{box-shadow:var(--ombra-m),0 0 0 1px var(--line-3)} .pulsante:active{transform:scale(.97)}
-.pulsante.primario{background:var(--ink);color:var(--foglio);box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 6px 16px -6px rgba(22,22,26,.5)}
-.pulsante.primario:hover{background:color-mix(in srgb,var(--ink) 88%,var(--accent))}
+.pulsante.primario{background:var(--pieno);color:var(--pieno-ink);box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 6px 16px -6px color-mix(in srgb,var(--pieno) 55%,transparent)}
+.pulsante.primario:hover{background:color-mix(in srgb,var(--pieno) 88%,var(--accent))}
 .pulsante.accento{background:var(--accent);color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 8px 20px -8px var(--accent)}
 .pulsante.pericolo{color:var(--bad)} .pulsante.pericolo:hover{background:var(--bad-soft);box-shadow:0 0 0 1px color-mix(in srgb,var(--bad) 35%,transparent)}
 .pulsante.pericolo.pieno{background:var(--bad);color:#fff;box-shadow:0 8px 20px -10px var(--bad)}
@@ -240,8 +280,8 @@ svg.ic.piccola{width:15px;height:15px} svg.ic.grande{width:24px;height:24px}
 .pulsante.tocco{min-height:var(--tocco)}
 .pulsante .manopola{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.15);display:grid;place-items:center;margin-right:-9px;transition:transform .45s var(--molla)}
 .pulsante.primario:hover .manopola{transform:translateX(2px) rotate(90deg)}
-[data-tema="scuro"] .pulsante.primario{color:#111}
-@media (prefers-color-scheme:dark){:root:not([data-tema="chiaro"]) .pulsante.primario{color:#111}}
+:root:not([data-marchio])[data-tema="scuro"] .pulsante.primario{color:#111}
+@media (prefers-color-scheme:dark){:root:not([data-marchio]):not([data-tema="chiaro"]) .pulsante.primario{color:#111}}
 .gruppo-pulsanti{display:inline-flex;padding:3px;border-radius:11px;background:var(--sunk-2);gap:2px}
 .gruppo-pulsanti .pulsante{border-radius:8px;box-shadow:none;background:transparent;min-height:30px;padding:0 12px;font-size:13px;color:var(--ink-2);font-weight:480}
 .gruppo-pulsanti .pulsante:hover{color:var(--ink);box-shadow:none}
@@ -309,7 +349,7 @@ tr.riga-valido>td:first-child{box-shadow:none}
 .cantiere-tag::before{content:"";width:8px;height:8px;border-radius:3px;background:var(--kc,var(--ink-3))}
 .k1{--kc:var(--k1);--ks:var(--k1s)}.k2{--kc:var(--k2);--ks:var(--k2s)}.k3{--kc:var(--k3);--ks:var(--k3s)}.k4{--kc:var(--k4);--ks:var(--k4s)}.k5{--kc:var(--k5);--ks:var(--k5s)}.k6{--kc:var(--k6);--ks:var(--k6s)}.k7{--kc:var(--k7);--ks:var(--k7s)}.k8{--kc:var(--k8);--ks:var(--k8s)}
 .traccia{height:6px;border-radius:99px;background:var(--sunk-2);position:relative;overflow:hidden}
-.traccia i{position:absolute;inset:0 auto 0 0;border-radius:99px;background:var(--ink)}
+.traccia i{position:absolute;inset:0 auto 0 0;border-radius:99px;background:var(--pieno)}
 .traccia i.tardi{background:var(--bad)} .traccia i.presto{background:var(--warn)} .traccia i.bene{background:var(--ok)}
 [data-tema="scuro"] .traccia i:not([class]){background:var(--accent)}
 
@@ -417,7 +457,7 @@ input[type=checkbox],input[type=radio]{width:17px;height:17px;accent-color:var(-
 .linguette button{background:none;border:0;padding:10px 14px;color:var(--ink-3);font-weight:480;font-size:13.5px;cursor:pointer;white-space:nowrap;min-height:var(--tocco);display:inline-flex;align-items:center;gap:7px;position:relative;transition:color .2s}
 .linguette button svg.ic{width:16px;height:16px}
 .linguette button:hover{color:var(--ink-2)} .linguette button.attiva{color:var(--ink)}
-.linguette button.attiva::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px;background:var(--ink)}
+.linguette button.attiva::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px;background:var(--pieno)}
 .linguette button .contatore{font-size:11px;background:var(--sunk-2);border-radius:5px;padding:0 5px;color:var(--ink-3);font-variant-numeric:tabular-nums;line-height:17px}
 .linguette button .contatore.critico{background:var(--bad-soft);color:var(--bad)}
 
@@ -481,7 +521,7 @@ input[type=checkbox],input[type=radio]{width:17px;height:17px;accent-color:var(-
 .grafico text{fill:var(--ink-3);font-size:11px}
 .grafico .asse{stroke:var(--line-2);stroke-width:1}
 .grafico .griglia-linea{stroke:var(--line);stroke-width:1;stroke-dasharray:2 3}
-.grafico .barra{fill:var(--ink)} .grafico .barra.negativa{fill:var(--bad)} .grafico .barra.tenue{fill:var(--sunk-3)}
+.grafico .barra{fill:var(--pieno)} .grafico .barra.negativa{fill:var(--bad)} .grafico .barra.tenue{fill:var(--sunk-3)}
 [data-tema="scuro"] .grafico .barra{fill:var(--accent)}
 .grafico .barra.s1{fill:var(--k1)} .grafico .barra.s2{fill:var(--k3)} .grafico .barra.s3{fill:var(--k2)} .grafico .barra.s4{fill:var(--k4)} .grafico .barra.s5{fill:var(--k5)} .grafico .barra.s6{fill:var(--k6)}
 .grafico .linea{fill:none;stroke:var(--accent);stroke-width:2} .grafico .area{fill:var(--accent);opacity:.12}
@@ -507,7 +547,7 @@ input[type=checkbox],input[type=radio]{width:17px;height:17px;accent-color:var(-
 .presenze-griglia thead th{position:sticky;top:0;background:var(--card);z-index:3;font-size:13px;font-weight:540;color:var(--ink);padding:8px 2px 7px;height:auto;line-height:1.15;border-bottom:1px solid var(--line-2)}
 .presenze-griglia thead th .gs{display:block;font-weight:450;font-size:10.5px;color:var(--ink-3);margin-bottom:2px}
 .presenze-griglia thead th .gn{display:inline-block;min-width:26px;height:21px;line-height:21px;border-radius:7px}
-.presenze-griglia thead th.oggi-col .gn{background:var(--ink);color:var(--foglio)}
+.presenze-griglia thead th.oggi-col .gn{background:var(--pieno);color:var(--pieno-ink)}
 .presenze-griglia th.lun,.presenze-griglia td.lun{box-shadow:inset 1px 0 0 var(--line-2)}
 .presenze-griglia th.fisso,.presenze-griglia td.fisso{position:sticky;left:0;background:var(--card);z-index:2;text-align:left;padding:0 10px 0 16px;min-width:190px;max-width:220px;overflow:hidden;text-overflow:ellipsis}
 .presenze-griglia th.fisso2,.presenze-griglia td.fisso2{position:sticky;left:190px;background:var(--card);z-index:2;text-align:right;padding:0 10px 0 4px;min-width:80px;font-size:10.5px;color:var(--ink-4);box-shadow:inset -1px 0 0 var(--line-2)}
@@ -662,11 +702,11 @@ input[type=checkbox],input[type=radio]{width:17px;height:17px;accent-color:var(-
 .mesi-budget{display:flex;align-items:flex-end;gap:10px;height:180px;padding-top:10px}
 .mesi-budget>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
 .coppia-barre{display:flex;gap:3px;align-items:flex-end;height:100%;width:100%;justify-content:center}
-.coppia-barre i{width:38%;max-width:16px;border-radius:5px 5px 2px 2px;background:var(--ink);min-height:2px}
+.coppia-barre i{width:38%;max-width:16px;border-radius:5px 5px 2px 2px;background:var(--pieno);min-height:2px}
 .coppia-barre i.u{background:var(--sunk-3)}
 [data-tema="scuro"] .coppia-barre i{background:var(--accent)} [data-tema="scuro"] .coppia-barre i.u{background:var(--sunk-3)}
 .mesi-budget small{font-size:11px;color:var(--ink-3)}
-.legenda i{background:var(--ink)}
+.legenda i{background:var(--pieno)}
 
 /* ---- clienti ---- */
 .griglia-clienti{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
@@ -709,7 +749,7 @@ tr.riga-segnata>td{background:color-mix(in srgb,var(--warn-soft) 55%,transparent
 .persone-chip{display:flex;gap:6px;flex-wrap:wrap}
 .persona-chip{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 10px 0 4px;border-radius:10px;background:var(--sunk);font-size:13px;color:var(--ink);text-decoration:none!important;transition:background .2s}
 .persona-chip:hover{background:var(--sunk-2)}
-.persona-chip.attiva{background:var(--ink);color:var(--foglio)}
+.persona-chip.attiva{background:var(--pieno);color:var(--pieno-ink)}
 .persona-chip small{color:var(--ink-3);font-size:11px} .persona-chip.attiva small{color:inherit;opacity:.6}
 .mesi-12.sei{grid-template-columns:repeat(6,minmax(0,1fr))}
 
@@ -790,7 +830,7 @@ tr.riga-segnata>td{background:color-mix(in srgb,var(--warn-soft) 55%,transparent
 .sei-mesi{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
 .mese-col{display:flex;flex-direction:column;gap:8px;color:var(--ink);text-decoration:none!important;font-size:12.5px}
 .colonna-ore{height:110px;display:flex;align-items:flex-end;justify-content:center}
-.colonna-ore i{width:38%;max-width:44px;border-radius:10px;background:var(--ink);opacity:.88;transition:opacity .2s}
+.colonna-ore i{width:38%;max-width:44px;border-radius:10px;background:var(--pieno);opacity:.88;transition:opacity .2s}
 [data-tema="scuro"] .colonna-ore i{background:var(--accent)}
 .mese-col:hover .colonna-ore i{opacity:1}
 .mesi-12{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
@@ -831,7 +871,7 @@ tr.riga-segnata>td{background:color-mix(in srgb,var(--warn-soft) 55%,transparent
 .zona-drop.piccola b{color:var(--ink);font-weight:540}
 .linguette a{display:inline-flex;align-items:center;gap:7px;padding:10px 14px;color:var(--ink-3);font-weight:480;font-size:13.5px;white-space:nowrap;min-height:var(--tocco);position:relative;text-decoration:none!important;transition:color .2s}
 .linguette a:hover{color:var(--ink-2)} .linguette a.attiva{color:var(--ink)}
-.linguette a.attiva::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px;background:var(--ink)}
+.linguette a.attiva::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px;background:var(--pieno)}
 .linguette a .contatore{font-size:11px;background:var(--sunk-2);border-radius:5px;padding:0 5px;color:var(--ink-3);line-height:17px}
 @media (max-width:760px){.griglia-versamenti{grid-template-columns:64px repeat(4,minmax(0,1fr))}.casella-v{padding:6px}.casella-v b{font-size:11.5px}}
 
@@ -994,7 +1034,7 @@ input.proposto,select.proposto{box-shadow:0 0 0 1.5px var(--accent) inset;backgr
 .legenda-anello b{margin-left:auto;font-weight:520;font-variant-numeric:tabular-nums}
 .barrette{display:flex;align-items:flex-end;gap:3px;height:64px;margin-top:18px}
 .barrette i{flex:1;border-radius:3px 3px 1px 1px;background:var(--sunk-2);min-height:3px}
-.barrette i.pieno{background:var(--ink)} .barrette i.we{background:transparent;box-shadow:0 0 0 1px var(--line) inset}
+.barrette i.pieno{background:var(--pieno)} .barrette i.we{background:transparent;box-shadow:0 0 0 1px var(--line) inset}
 [data-tema="scuro"] .barrette i.pieno{background:var(--accent)}
 .barrette-asse{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-4);margin-top:6px;font-variant-numeric:tabular-nums}
 .riga-cantiere{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.2fr) 112px 56px;gap:20px;align-items:center;padding:13px 10px;margin:0 -10px;border-radius:12px;cursor:pointer;transition:background .2s}
@@ -1060,6 +1100,11 @@ input.proposto,select.proposto{box-shadow:0 0 0 1.5px var(--accent) inset;backgr
 .carta-intestata img{height:22mm;width:auto;flex:none}
 .carta-intestata .dati{font-size:7.5pt;line-height:1.35;color:#333;padding-top:2mm}
 .carta-intestata .dati b{display:block;font-size:8pt;color:#111}
+/* carta intestata con i colori della ditta: fascia in testa al foglio, logo a sinistra e dati a destra */
+.carta-intestata.con-fascia{justify-content:space-between;padding-top:4mm} .carta-intestata.con-fascia .dati{text-align:right;padding-top:0;color:#4a4a52} .carta-intestata.con-fascia .dati b{color:var(--m);font-size:9pt;margin-bottom:.6mm}
+.carta-intestata .fascia{position:absolute;left:-14mm;top:-8mm;width:210mm;height:4.2mm;background:var(--m)} .carta-intestata .fascia.due{top:-3.8mm;width:80mm;height:1.3mm;background:var(--m2)}
+.pagina.orizzontale .carta-intestata .fascia{left:-12mm;width:297mm} .pagina.orizzontale .carta-intestata .fascia.due{width:110mm}
+.foglio-modulo .carta-intestata .fascia{display:none}
 .testa-pagina.semplice{border-bottom:.5pt solid #999;font-size:8pt;color:#444;display:flex;justify-content:space-between;align-items:flex-end;height:auto;padding-bottom:2mm}
 /* blocchi del documento */
 .doc h1{font-size:16pt;margin:0 0 4mm;letter-spacing:0;font-weight:700}
@@ -1087,7 +1132,7 @@ input.proposto,select.proposto{box-shadow:0 0 0 1.5px var(--accent) inset;backgr
 .doc .pagina-titolo{text-align:center;padding-top:30mm}
 /* POS: stile fedele al modello (Verdana per i titoli, tabelle grigie) */
 /* POS (disegno del 23/10/2026): Geist, colori del logo (blu e, per i rischi alti, rosso), tabelle leggere */
-.doc.pos{font-family:"Geist","Helvetica Neue",Arial,sans-serif;font-size:9.6pt;line-height:1.45;color:#1d1d1f;--v:#2B23C9;--v-scuro:#15125E;--v-chiaro:#EFEEFD;--filo:#D9D8EF;--grigio:#6e6e73;--rosso:#D93636}
+.doc.pos{font-family:"Geist","Helvetica Neue",Arial,sans-serif;font-size:9.6pt;line-height:1.45;color:#1d1d1f;--v:var(--m,#2B23C9);--v-scuro:var(--m-scuro,#15125E);--v-chiaro:var(--m-chiaro,#EFEEFD);--filo:var(--m-filo,#D9D8EF);--grigio:#6e6e73;--rosso:#D93636}
 .doc.pos p{margin:0 0 2mm}
 .doc.pos h2{font-size:14pt;font-weight:600;color:var(--v-scuro);margin:7mm 0 3mm;padding:0 0 2mm;border-bottom:.8pt solid var(--v);display:flex;align-items:baseline;gap:3mm;letter-spacing:-.01em}
 .doc.pos h2 .num{font-size:10pt;color:#fff;background:var(--v);border-radius:2mm;padding:.6mm 2.2mm;font-weight:600}
@@ -1133,8 +1178,8 @@ input.proposto,select.proposto{box-shadow:0 0 0 1.5px var(--accent) inset;backgr
 .doc.pos .cop-chip{display:flex;flex-wrap:wrap;gap:1.6mm;margin-top:4mm}.doc.pos .cop-chip span{background:var(--v-chiaro);color:var(--v-scuro);border-radius:3mm;padding:1mm 3mm;font-size:9pt;font-weight:500}
 .doc.pos .cop-griglia{display:grid;grid-template-columns:1fr 1fr;gap:5mm 8mm;margin-top:9mm}.doc.pos .cop-griglia b{font-size:11pt}
 .doc.pos .cop-firma{margin-top:auto;border-top:.5pt solid var(--filo);padding-top:3mm}.doc.pos .cop-firma .firme-pos{margin:2mm 0 0}.doc.pos .cop-timbro{text-align:right}.doc.pos .cop-timbro img{height:24mm}
-.pagina .testata-pos{display:flex;justify-content:space-between;align-items:center;border-bottom:.5pt solid #D9D8EF;padding-bottom:2mm;font-size:8pt;color:#6e6e73;height:100%;font-family:"Geist",Arial,sans-serif}.pagina .testata-pos img{height:12mm;width:auto}.pagina .testata-pos .tp-dx{text-align:right;display:flex;flex-direction:column}.pagina .testata-pos .tp-dx b{color:#15125E;font-size:9pt;font-weight:600}
-.pagina:has(.doc.pos) .testa-pagina{height:20mm}.pagina:has(.doc.pos) .corpo-pagina{top:32mm}.pagina:has(.doc.pos) .pie-pagina{border-top-color:#D9D8EF;color:#6e6e73;font-family:"Geist",Arial,sans-serif}
+.pagina .testata-pos{display:flex;justify-content:space-between;align-items:center;border-bottom:.5pt solid var(--m-filo,#D9D8EF);padding-bottom:2mm;font-size:8pt;color:#6e6e73;height:100%;font-family:"Geist",Arial,sans-serif}.pagina .testata-pos img{height:12mm;width:auto}.pagina .testata-pos .tp-dx{text-align:right;display:flex;flex-direction:column}.pagina .testata-pos .tp-dx b{color:var(--m-scuro,#15125E);font-size:9pt;font-weight:600}
+.pagina:has(.doc.pos) .testa-pagina{height:20mm}.pagina:has(.doc.pos) .corpo-pagina{top:32mm}.pagina:has(.doc.pos) .pie-pagina{border-top-color:var(--m-filo,#D9D8EF);color:#6e6e73;font-family:"Geist",Arial,sans-serif}
 .pagina.copertina-pagina .testa-pagina,.pagina.copertina-pagina .pie-pagina{display:none} .pagina.copertina-pagina .corpo-pagina{top:12mm;bottom:12mm}
 .doc .cornice-modulo{border:.6pt solid #111;padding:3mm}
 .doc .caselle{display:inline-flex;gap:.6mm;vertical-align:middle} .doc .caselle span{display:inline-block;width:5.2mm;height:6.5mm;border:.5pt solid #111;text-align:center;font-family:"Courier New",monospace;font-size:10.5pt;line-height:6.5mm;text-transform:uppercase}
@@ -1145,35 +1190,35 @@ input.proposto,select.proposto{box-shadow:0 0 0 1.5px var(--accent) inset;backgr
 .doc.prev .prev-mittente{width:82mm;flex:none}
 .doc.prev .prev-mittente img{height:26mm;width:auto;display:block;margin:0 0 2mm}
 .doc.prev .prev-mittente .ind{font-style:italic;font-size:9.5pt;line-height:1.45;color:#111;margin:0 0 3mm}
-.doc.prev .prev-numero .barra{background:#1F4E9C;color:#fff;font-size:10pt;padding:1.2mm 2.5mm;border-radius:1.5mm 1.5mm 0 0}
-.doc.prev .prev-numero .celle{display:flex;flex-wrap:wrap;background:#DCE7F6;border-radius:0 0 1.5mm 1.5mm;padding:1mm 0}
+.doc.prev .prev-numero .barra{background:var(--m,#1F4E9C);color:#fff;font-size:10pt;padding:1.2mm 2.5mm;border-radius:1.5mm 1.5mm 0 0}
+.doc.prev .prev-numero .celle{display:flex;flex-wrap:wrap;background:var(--m-chiaro,#DCE7F6);border-radius:0 0 1.5mm 1.5mm;padding:1mm 0}
 .doc.prev .prev-numero .celle>div{width:50%;padding:.8mm 2.5mm}
-.doc.prev .prev-numero .celle .et{display:block;font-size:6.5pt;color:#1F4E9C;font-weight:700}
+.doc.prev .prev-numero .celle .et{display:block;font-size:6.5pt;color:var(--m,#1F4E9C);font-weight:700}
 .doc.prev .prev-numero .celle .vl{font-size:10pt;font-weight:700;display:block;text-align:right}
 .doc.prev .prev-destinatario{flex:1;display:flex;flex-direction:column;gap:3mm}
 .doc.prev .prev-condizioni{display:flex;gap:4mm;margin:0 0 2.5mm}
 .doc.prev .prev-condizioni .riq-prev{flex:1}
 .doc.prev .prev-condizioni .riq-prev:first-child{width:82mm;flex:none}
-.doc.prev .riq-prev{background:#DCE7F6;border-radius:2mm;padding:1.2mm 3mm}
-.doc.prev .riq-prev .et{display:block;font-size:6.5pt;font-weight:700;color:#1F4E9C}
+.doc.prev .riq-prev{background:var(--m-chiaro,#DCE7F6);border-radius:2mm;padding:1.2mm 3mm}
+.doc.prev .riq-prev .et{display:block;font-size:6.5pt;font-weight:700;color:var(--m,#1F4E9C)}
 .doc.prev .riq-prev .vl{font-size:10pt;line-height:1.4}
 .doc.prev .riq-prev.alto .vl{min-height:16mm}
 .doc.prev .riq-prev.note .vl{min-height:12mm;font-size:8.5pt}
 .doc.prev table.prev-voci{font-size:9.5pt;margin:0 0 2.5mm;border-collapse:separate;border-spacing:0}
-.doc.prev table.prev-voci th{background:#1F4E9C;color:#fff;border:0;font-size:7.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.04em;text-align:center;padding:1.4mm 2mm}
+.doc.prev table.prev-voci th{background:var(--m,#1F4E9C);color:#fff;border:0;font-size:7.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.04em;text-align:center;padding:1.4mm 2mm}
 .doc.prev table.prev-voci th:first-child{border-radius:2mm 0 0 0} .doc.prev table.prev-voci th:last-child{border-radius:0 2mm 0 0}
-.doc.prev table.prev-voci td{background:#EAF1FA;border:0;border-right:.5pt solid #C3D5EC;padding:1.2mm 2.5mm;vertical-align:top}
+.doc.prev table.prev-voci td{background:var(--m-chiaro,#EAF1FA);border:0;border-right:.5pt solid var(--m-filo,#C3D5EC);padding:1.2mm 2.5mm;vertical-align:top}
 .doc.prev table.prev-voci td:last-child{border-right:0}
 .doc.prev table.prev-voci th.q,.doc.prev table.prev-voci td.num{text-align:right}
 .doc.prev table.prev-voci th.um,.doc.prev table.prev-voci td.um,.doc.prev table.prev-voci th.civa,.doc.prev table.prev-voci td.civa{text-align:center}
 .doc.prev table.prev-voci th.q{width:18mm} .doc.prev table.prev-voci th.um{width:14mm} .doc.prev table.prev-voci th.pz{width:22mm} .doc.prev table.prev-voci th.imp{width:26mm} .doc.prev table.prev-voci th.civa{width:14mm}
 .doc.prev .prev-piede{page-break-inside:avoid}
-.doc.prev .prev-fascia{background:#DCE7F6;border-radius:2mm;padding:1.2mm 3mm;margin:0 0 2mm;display:flex;gap:6mm;font-size:9.5pt}
+.doc.prev .prev-fascia{background:var(--m-chiaro,#DCE7F6);border-radius:2mm;padding:1.2mm 3mm;margin:0 0 2mm;display:flex;gap:6mm;font-size:9.5pt}
 .doc.prev .prev-totali{display:flex;gap:1mm;margin:0 0 1mm}
-.doc.prev .prev-totali .col{flex:1;background:#DCE7F6;border-radius:1.5mm;padding:1mm 2.5mm}
-.doc.prev .prev-totali .col .et{display:block;font-size:6.5pt;font-weight:700;color:#1F4E9C;text-transform:uppercase}
+.doc.prev .prev-totali .col{flex:1;background:var(--m-chiaro,#DCE7F6);border-radius:1.5mm;padding:1mm 2.5mm}
+.doc.prev .prev-totali .col .et{display:block;font-size:6.5pt;font-weight:700;color:var(--m,#1F4E9C);text-transform:uppercase}
 .doc.prev .prev-totali .col .vl{display:block;font-size:11pt;font-weight:700;text-align:right}
-.doc.prev .prev-totali .col.tot{background:#1F4E9C;color:#fff;flex:1.4}
+.doc.prev .prev-totali .col.tot{background:var(--m,#1F4E9C);color:#fff;flex:1.4}
 .doc.prev .prev-totali .col.tot .et{color:#fff} .doc.prev .prev-totali .col.tot .vl{font-size:14pt;margin-top:2mm}
 .doc.prev .prev-totali.sotto{margin:0 0 2.5mm} .doc.prev .prev-totali.sotto .col{flex:1} .doc.prev .prev-totali.sotto .col .vl{font-size:10pt}
 .doc.prev .prev-fondo{display:flex;gap:4mm;align-items:stretch}
@@ -1182,24 +1227,24 @@ input.proposto,select.proposto{box-shadow:0 0 0 1.5px var(--accent) inset;backgr
 .doc.prev .prev-fondo .firma-acc .linea{border-bottom:.6pt solid #111;height:14mm}
 .doc.prev .prev-privacy{font-size:6.5pt;color:#444;margin:3mm 0 0;text-align:justify}
 .doc.fatt{font-size:9pt}
-.doc.fatt .fatt-testa{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1.2pt solid #1F4E9C;padding:0 0 2.5mm;margin:0 0 3mm}
+.doc.fatt .fatt-testa{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1.2pt solid var(--m,#1F4E9C);padding:0 0 2.5mm;margin:0 0 3mm}
 .doc.fatt .fatt-testa.nuova{margin-top:8mm}
-.doc.fatt .fatt-tipo{font-size:17pt;font-weight:700;color:#1F4E9C;line-height:1.1}
+.doc.fatt .fatt-tipo{font-size:17pt;font-weight:700;color:var(--m,#1F4E9C);line-height:1.1}
 .doc.fatt .fatt-num{font-size:10.5pt;margin-top:1mm}
 .doc.fatt .fatt-totale{text-align:right}
 .doc.fatt .fatt-totale b{display:block;font-size:15pt}
-.doc.fatt .et{display:block;font-size:6.5pt;color:#1F4E9C;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:.8mm}
+.doc.fatt .et{display:block;font-size:6.5pt;color:var(--m,#1F4E9C);font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:.8mm}
 .doc.fatt .fatt-soggetti{display:flex;gap:4mm;margin:0 0 3mm}
 .doc.fatt .fatt-sogg{flex:1;background:#EEF3FA;border-radius:1.5mm;padding:2.5mm 3mm;line-height:1.45}
 .doc.fatt .fatt-rif{font-size:8.5pt;color:#333;margin:0 0 3mm;text-align:left}
-.doc.fatt table th{background:#DCE7F6;color:#10306B;border-color:#9DB3D6}
+.doc.fatt table th{background:var(--m-chiaro,#DCE7F6);color:var(--m-scuro,#10306B);border-color:var(--m-filo,#9DB3D6)}
 .doc.fatt table td{border-color:#C9D3E3}
 .doc.fatt .mini{font-size:7.5pt;color:#555}
 .doc.fatt .fatt-fondo{display:flex;gap:4mm;align-items:flex-start}
 .doc.fatt .fatt-fondo .fatt-iva{flex:1.4}
 .doc.fatt .fatt-fondo .fatt-tot{flex:1}
 .doc.fatt .fatt-tot td{border:0;border-bottom:.4pt solid #C9D3E3;padding:1.2mm 2mm}
-.doc.fatt .fatt-tot tr.totale td{background:#1F4E9C;color:#fff;font-size:10pt}
+.doc.fatt .fatt-tot tr.totale td{background:var(--m,#1F4E9C);color:#fff;font-size:10pt}
 .doc.fatt .fatt-nota{font-size:7.5pt;color:#555;text-align:left;margin-top:2mm}
 /* Scheda ore mensile: fedele al modello aziendale (testata con titolo, riquadri, tabella a 4 colonne) */
 .carta-intestata.ore-testa{align-items:flex-start;border-bottom:1.2pt solid #111;padding-bottom:1.5mm}
@@ -1207,11 +1252,11 @@ input.proposto,select.proposto{box-shadow:0 0 0 1.5px var(--accent) inset;backgr
 .carta-intestata.ore-testa .dati{font-size:6.5pt;line-height:1.25;padding-top:0}
 .carta-intestata.ore-testa .titolo-scheda{margin-left:auto;text-align:right;line-height:1.25}
 .carta-intestata.ore-testa .titolo-scheda b{display:block;font-size:14pt;letter-spacing:.02em;color:#111;white-space:nowrap}
-.carta-intestata.ore-testa .titolo-scheda span{font-size:13pt;font-weight:700;color:#3426F2}
+.carta-intestata.ore-testa .titolo-scheda span{font-size:13pt;font-weight:700;color:var(--m,#3426F2)}
 .doc .ore-anagrafica,.doc .ore-piede{display:flex;gap:3mm;margin:0 0 2.5mm}
 .doc .ore-piede{margin:2.5mm 0 0;page-break-inside:avoid}
 .doc .riq{border:.6pt solid #CFCBC2;background:#FAF8F4;padding:1.2mm 3mm;flex:1}
-.doc .riq .et{display:block;font-size:7pt;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#3426F2}
+.doc .riq .et{display:block;font-size:7pt;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--m,#3426F2)}
 .doc .riq .vl{font-size:10.5pt;font-weight:700;min-height:4.5mm}
 .doc .ore-anagrafica .riq .vl{font-size:18pt;line-height:1.2}.doc .ore-anagrafica .riq:last-child{flex:.6}
 .doc .riq.note.con-nota{border:1.2pt solid #C62828;background:#FDECEC}.doc .riq.note.con-nota .et{color:#C62828}.doc .riq.note .testo-nota{color:#C62828;font-weight:700;font-size:12pt;line-height:1.25}.doc .riq.note .mini{font-size:9pt}.doc .riq.note.lunga .testo-nota{font-size:9pt;line-height:1.15}
@@ -1303,7 +1348,7 @@ select.stato-rapido.inviato{background:var(--giallo-chiaro);border-color:var(--g
 .doc .nota-persona{background:#FBF2CF;padding:1.5mm 2mm;margin:1.5mm 0 0;border-left:1.5mm solid #B4471A}
 .doc .checklist td.si{color:#2A1FB8;font-weight:700} .doc .checklist td.no{color:#C8262A;font-weight:700}
 .doc .titolo-tabella{font-weight:700;margin:3mm 0 1mm}
-.doc .scadenzario-gruppo{font-weight:700;background:#E4E4E4;padding:1.5mm 2mm;margin:3mm 0 1mm;border-left:2mm solid #3426F2}
+.doc .scadenzario-gruppo{font-weight:700;background:#E4E4E4;padding:1.5mm 2mm;margin:3mm 0 1mm;border-left:2mm solid var(--m,#3426F2)}
 .doc .mini{font-size:8pt}
 
 @media print{
@@ -1452,7 +1497,8 @@ img.firma-mod{height:24mm;max-width:70mm;object-fit:contain;vertical-align:middl
 
 <div id="app">
   <aside class="lato" aria-label="Menu">
-    <a class="marchio" href="#/dashboard" aria-label="Vai a Oggi"><img id="marchio-logo" alt="Logo"></a>
+    <a class="marchio" href="#/dashboard" aria-label="Vai a Oggi"><img id="marchio-logo" alt="Logo" hidden><img id="marchio-notte" alt="Logo" hidden><b id="marchio-nome"></b></a>
+    <div class="scelta-ditta nascosto" id="scelta-ditta"></div>
     <button class="comando" data-azione="apri-ricerca"><svg class="ic piccola"><use href="#i-cerca"/></svg>Cerca o fai qualcosa<kbd id="ricerca-kbd">⌘K</kbd></button>
     <nav class="menu" id="menu" aria-label="Sezioni"></nav>
     <button class="spia-backup" id="spia-backup" title="Stato del backup"><span class="punto"></span><span><span class="testo-spia">Backup</span><span class="sotto-spia"></span></span></button>
@@ -1519,7 +1565,7 @@ function html(parti,...valori){
   return new Grezzo(out);
 }
 // Nome dell’impresa configurata, per le frasi e i nomi di file che la nominano.
-function nomeImpresa(corto){const r=(stato&&stato.azienda&&stato.azienda.ragioneSociale)||'';return corto?r.replace(/\s*(S\.?R\.?L\.?|S\.?P\.?A\.?|S\.?N\.?C\.?|S\.?A\.?S\.?)\s*$/i,'').trim()||r:r}
+function nomeImpresa(corto){const r=(stato&&stato.azienda&&stato.azienda.ragioneSociale)||'';return corto?r.replace(/\s*(S\.?R\.?L\.?|S\.?P\.?A\.?|S\.?N\.?C\.?|S\.?A\.?S\.?|S\.?\s?C\.?\s?A\.?\s?R\.?\s?L\.?)\s*$/i,'').trim()||r:r}
 function icona(nome,classe){return grezzo(`<svg class="ic ${classe||''}" aria-hidden="true"><use href="#i-${nome}"/></svg>`)}
 function daCompilare(testo){return grezzo(`<span class="da-compilare">[${h(testo||'DA COMPILARE')}]</span>`)}
 function valoreODaCompilare(v,formatta){
@@ -1915,6 +1961,12 @@ function autoverifica(){
   t('CF errato',!validaCodiceFiscale('RSSMRA85M01H501X').ok);
   t('PIVA valida',validaPartitaIva('01234567897').ok);
   t('PIVA errata',!validaPartitaIva('01234567898').ok);
+  const dd=[{id:'a',nome:'Alfa S.r.l.',piva:'1'},{id:'b',nome:'Beta S.r.l.',piva:null}];
+  t('ditte: il backup va alla ditta giusta',dittaDelBackup({piva:'1',ragioneSociale:'Altro nome'},dd).id==='a'&&dittaDelBackup({piva:'9',ragioneSociale:'beta srl'},[{...dd[1],nome:'beta srl'}]).piva===null);
+  t('ditte: stesso nome ma partita IVA diversa non si confonde',dittaDelBackup({piva:'2',ragioneSociale:'Alfa S.r.l.'},dd)===null&&dittaDelBackup({},dd)===null);
+  t('ditte: un colore chiaro diventa leggibile',contrastoColBianco(coloreLeggibile('#ffee00'))>=4.5&&coloreLeggibile('#001464')==='#001464');
+  {const px=[];const metti=(n,...c)=>{for(let i=0;i<n;i++)px.push(...c,255)};metti(400,255,255,255);metti(60,200,30,30);metti(50,20,30,120);metti(40,70,70,70);metti(20,250,218,122);
+   t('colori dal logo: blu, rosso, giallo; niente grigi',coloriDaPixel(px)+''==='#141e78,#c81e1e,#fada7a'&&coloriDaPixel([255,255,255,255]).length===0&&tonoColore('#141e78',.5).length===7)}
   t('fEuro',fEuro(1234.5)==='1.234,50 €');
   t('fNum negativo',fNum(-1234.567)==='-1.234,57');
   t('leggiNumero it',leggiNumero('1.234,50')===1234.5);
@@ -1947,9 +1999,9 @@ function autoverifica(){
    t('PSC: CIG, CUP, importo e inizio',o.cig==='Z1A2B3C4D5'&&o.cup==='J12F34000560001'&&o.importoLavori===450000&&o.dataInizio==='2026-08-10')}
   t('apertura: 15 giorni la richiede, 14 no',motiviApertura({dataInizio:'2026-08-01',dataFine:'2026-08-15',denuncia:{}}).length===1&&!motiviApertura({dataInizio:'2026-08-01',dataFine:'2026-08-14',denuncia:{}}).length);
   t('apertura: oltre 70.000 € la richiede',motiviApertura({denuncia:{importoComplessivo:70001}}).length===1&&!motiviApertura({denuncia:{importoComplessivo:70000}}).length);
-  {const x=leggiFatturaXml('<?xml version="1.0"?><p:FatturaElettronica xmlns:p="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2"><FatturaElettronicaHeader><CedentePrestatore><DatiAnagrafici><IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>01234567897</IdCodice></IdFiscaleIVA><Anagrafica><Denominazione>Fornitore Srl</Denominazione></Anagrafica></DatiAnagrafici></CedentePrestatore><CessionarioCommittente><DatiAnagrafici><IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>02188850511</IdCodice></IdFiscaleIVA></DatiAnagrafici></CessionarioCommittente></FatturaElettronicaHeader><FatturaElettronicaBody><DatiGenerali><DatiGeneraliDocumento><TipoDocumento>TD01</TipoDocumento><Data>2026-09-30</Data><Numero>12</Numero></DatiGeneraliDocumento><DatiDDT><NumeroDDT>5</NumeroDDT><DataDDT>2026-09-01</DataDDT></DatiDDT></DatiGenerali><DatiBeniServizi><DettaglioLinee><Descrizione>Colla</Descrizione><PrezzoTotale>100.00</PrezzoTotale><AliquotaIVA>22.00</AliquotaIVA></DettaglioLinee><DatiRiepilogo><AliquotaIVA>22.00</AliquotaIVA><ImponibileImporto>100.00</ImponibileImporto><Imposta>22.00</Imposta></DatiRiepilogo></DatiBeniServizi></FatturaElettronicaBody></p:FatturaElettronica>');const d=x.documenti[0];
+  {const x=leggiFatturaXml('<?xml version="1.0"?><p:FatturaElettronica xmlns:p="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2"><FatturaElettronicaHeader><CedentePrestatore><DatiAnagrafici><IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>01234567897</IdCodice></IdFiscaleIVA><Anagrafica><Denominazione>Fornitore Srl</Denominazione></Anagrafica></DatiAnagrafici></CedentePrestatore><CessionarioCommittente><DatiAnagrafici><IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>12345678903</IdCodice></IdFiscaleIVA></DatiAnagrafici></CessionarioCommittente></FatturaElettronicaHeader><FatturaElettronicaBody><DatiGenerali><DatiGeneraliDocumento><TipoDocumento>TD01</TipoDocumento><Data>2026-09-30</Data><Numero>12</Numero></DatiGeneraliDocumento><DatiDDT><NumeroDDT>5</NumeroDDT><DataDDT>2026-09-01</DataDDT></DatiDDT></DatiGenerali><DatiBeniServizi><DettaglioLinee><Descrizione>Colla</Descrizione><PrezzoTotale>100.00</PrezzoTotale><AliquotaIVA>22.00</AliquotaIVA></DettaglioLinee><DatiRiepilogo><AliquotaIVA>22.00</AliquotaIVA><ImponibileImporto>100.00</ImponibileImporto><Imposta>22.00</Imposta></DatiRiepilogo></DatiBeniServizi></FatturaElettronicaBody></p:FatturaElettronica>');const d=x.documenti[0];
    t('fattura XML: numero, data (non quella del DDT), totale',d.numero==='12'&&d.data==='2026-09-30'&&d.totale===122&&d.ddt[0].numero==='5');
-   t('fattura XML: ricevuta = passiva',versoFattura(x,'02188850511')==='passiva'&&versoFattura(x,'01234567897')==='attiva'&&versoFattura(x,'999')===null)}
+   t('fattura XML: ricevuta = passiva',versoFattura(x,'12345678903')==='passiva'&&versoFattura(x,'01234567897')==='attiva'&&versoFattura(x,'999')===null)}
   t('cartella fatture come in azienda',cartellaFatture('2026-09','attiva',4)==='9 fatture attive n 4');
   t('numerazione fatture: buchi',numeriMancanti(['10','11/2026','14'])+''==='12,13');
   t('banca: date dal nome',dataBancaDaNome('2° trim.pdf','estratto conto/2025/2° trim.pdf',2026)==='2025-06-30'&&dataBancaDaNome('0715 danilo.pdf','assegni/2025/0715 danilo.pdf',2026)==='2025-07-15'&&dataBancaDaNome('150430.pdf','',2026)==='2015-04-30'&&dataBancaDaNome('7 luglio.pdf','riba/pagate/2024/7 luglio.pdf',2026)==='2024-07-31');
@@ -1986,23 +2038,27 @@ let stato=null;
 const ui={vista:null,parametri:{},pannello:null,filtri:{},selezione:{},tema:'sistema',ricercaAperta:false,ultimoSalvataggio:null,erroreSalvataggio:null};
 const storia={annulla:[],ripristina:[],max:40};
 
-function apriDb(){
+// apre il database di una ditta (vedi DITTE); `db` è quello della ditta aperta
+async function apriDb(){db=await apriArchivio(nomeDbDitta(dittaAttiva));return db}
+function apriArchivio(nome){
   return new Promise((ok,ko)=>{
-    const rq=indexedDB.open(NOME_DB,2);
+    const rq=indexedDB.open(nome,2);
     rq.onupgradeneeded=e=>{
       const d=rq.result;
       if(!d.objectStoreNames.contains('dati')) d.createObjectStore('dati');
       if(!d.objectStoreNames.contains('file')) d.createObjectStore('file');
     };
-    rq.onsuccess=()=>{db=rq.result;db.onversionchange=()=>{db.close();};ok(db)};
+    rq.onsuccess=()=>{const d=rq.result;d.onversionchange=()=>{d.close();};ok(d)};
     rq.onerror=()=>ko(rq.error||new Error('IndexedDB non disponibile'));
     rq.onblocked=()=>ko(new Error('Database bloccato da un\'altra finestra'));
   });
 }
-function idbGet(store,chiave){return new Promise((ok,ko)=>{const t=db.transaction(store,'readonly');const r=t.objectStore(store).get(chiave);r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)})}
-function idbPut(store,chiave,valore){return new Promise((ok,ko)=>{const t=db.transaction(store,'readwrite');const r=t.objectStore(store).put(valore,chiave);t.oncomplete=()=>ok();t.onerror=()=>ko(t.error||r.error);t.onabort=()=>ko(t.error||new Error('Transazione annullata'))})}
-function idbDel(store,chiave){return new Promise((ok,ko)=>{const t=db.transaction(store,'readwrite');t.objectStore(store).delete(chiave);t.oncomplete=()=>ok();t.onerror=()=>ko(t.error)})}
-function idbChiavi(store){return new Promise((ok,ko)=>{const t=db.transaction(store,'readonly');const r=t.objectStore(store).getAllKeys();r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)})}
+function idbGet(store,chiave,d=db){return new Promise((ok,ko)=>{const t=d.transaction(store,'readonly');const r=t.objectStore(store).get(chiave);r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)})}
+// legge, trasforma e riscrive in un'unica transazione
+function idbModifica(store,chiave,fn,d=db){return new Promise((ok,ko)=>{const t=d.transaction(store,'readwrite');const s=t.objectStore(store);let v;s.get(chiave).onsuccess=e=>{try{v=fn(e.target.result);if(v!==undefined)s.put(v,chiave)}catch(err){t.abort();ko(err)}};t.oncomplete=()=>ok(v);t.onerror=()=>ko(t.error);t.onabort=()=>ko(t.error||new Error('Transazione annullata'))})}
+function idbPut(store,chiave,valore,d=db){return new Promise((ok,ko)=>{const t=d.transaction(store,'readwrite');const r=t.objectStore(store).put(valore,chiave);t.oncomplete=()=>ok();t.onerror=()=>ko(t.error||r.error);t.onabort=()=>ko(t.error||new Error('Transazione annullata'))})}
+function idbDel(store,chiave,d=db){return new Promise((ok,ko)=>{const t=d.transaction(store,'readwrite');t.objectStore(store).delete(chiave);t.oncomplete=()=>ok();t.onerror=()=>ko(t.error)})}
+function idbChiavi(store,d=db){return new Promise((ok,ko)=>{const t=d.transaction(store,'readonly');const r=t.objectStore(store).getAllKeys();r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)})}
 function idbSvuota(store){return new Promise((ok,ko)=>{const t=db.transaction(store,'readwrite');t.objectStore(store).clear();t.oncomplete=()=>ok();t.onerror=()=>ko(t.error)})}
 
 // ---- caricamento e salvataggio ----
@@ -2091,16 +2147,16 @@ function aggiornaSpiaBackup(){
 }
 
 // ---- istantanee recuperabili prima delle operazioni rischiose ----
-async function istantanea(nome){
-  if(!stato||!db) return;
+async function istantanea(nome,st=stato,d=db){
+  if(!st||!d) return;
   const chiave='istantanea:'+nome;
-  await idbPut('dati',chiave,{quando:new Date().toISOString(),stato:clona(stato)});
+  await idbPut('dati',chiave,{quando:new Date().toISOString(),stato:clona(st)},d);
   // tieni al massimo 5 istantanee
-  const chiavi=(await idbChiavi('dati')).filter(k=>String(k).startsWith('istantanea:'));
+  const chiavi=(await idbChiavi('dati',d)).filter(k=>String(k).startsWith('istantanea:'));
   if(chiavi.length>5){
-    const tutte=[];for(const k of chiavi){const v=await idbGet('dati',k);tutte.push({k,quando:v&&v.quando||''})}
+    const tutte=[];for(const k of chiavi){const v=await idbGet('dati',k,d);tutte.push({k,quando:v&&v.quando||''})}
     tutte.sort((a,b)=>a.quando<b.quando?-1:1);
-    for(const x of tutte.slice(0,tutte.length-5)) await idbDel('dati',x.k);
+    for(const x of tutte.slice(0,tutte.length-5)) await idbDel('dati',x.k,d);
   }
 }
 async function elencoIstantanee(){
@@ -2534,11 +2590,12 @@ async function creaZip(voci,avanzamento){
     const crc=crc32(bytes);
     const loc=new DataView(new ArrayBuffer(30));
     loc.setUint32(0,0x04034b50,true);loc.setUint16(4,20,true);loc.setUint16(6,0x0800,true);loc.setUint16(8,0,true);loc.setUint16(10,t,true);loc.setUint16(12,g,true);loc.setUint32(14,crc,true);loc.setUint32(18,bytes.length,true);loc.setUint32(22,bytes.length,true);loc.setUint16(26,nome.length,true);loc.setUint16(28,0,true);
-    parti.push(loc.buffer,nome,bytes);
+    parti.push(loc.buffer,nome,v.dati instanceof Blob?v.dati:bytes);
     const cen=new DataView(new ArrayBuffer(46));
     cen.setUint32(0,0x02014b50,true);cen.setUint16(4,20,true);cen.setUint16(6,20,true);cen.setUint16(8,0x0800,true);cen.setUint16(10,0,true);cen.setUint16(12,t,true);cen.setUint16(14,g,true);cen.setUint32(16,crc,true);cen.setUint32(20,bytes.length,true);cen.setUint32(24,bytes.length,true);cen.setUint16(28,nome.length,true);cen.setUint16(30,0,true);cen.setUint16(32,0,true);cen.setUint16(34,0,true);cen.setUint16(36,0,true);cen.setUint32(38,0,true);cen.setUint32(42,offset,true);
     centrale.push(cen.buffer,nome);
     offset+=30+nome.length+bytes.length;
+    if(offset>0xFFFFFFFF) throw new Error('Il file supererebbe i 4 GB, il massimo per uno ZIP: alleggerisci l\'archivio da Impostazioni → Peso archivio');
     if(avanzamento) await avanzamento(i+1,voci.length,v.nome);
   }
   const dimCentrale=centrale.reduce((s,x)=>s+(x.byteLength||x.length),0);
@@ -2578,67 +2635,83 @@ async function inflate(dati,dimAttesa){
 }
 
 // ---------------------------------------------------------------------
-// Backup: uno ZIP con dati.json + documenti/<impronta>.<est>
+// Backup: uno ZIP con dati.json + documenti/<impronta>.<est>.
+// Con più ditte ognuna sta nella sua cartella, ditte/<id>/, con dentro la stessa struttura.
 // ---------------------------------------------------------------------
-async function eseguiBackup(opz){
-  opz=opz||{};
-  const soloDati=!!opz.soloDati;
-  await salvaSubito();
-  const dati=clona(stato);
-  const manifesto={applicazione:'Gestionale',versioneSchema:VERSIONE_SCHEMA,quando:new Date().toISOString(),soloDati,numeroFile:0,dispositivo:stato.impostazioni.dispositivo||''};
-  const voci=[];
-  const fileVivi=soloDati?[]:stato.file.filter(f=>!f.cestinato);
-  manifesto.numeroFile=fileVivi.length;
-  voci.push({nome:'manifesto.json',dati:JSON.stringify(manifesto,null,1)});
-  voci.push({nome:'dati.json',dati:JSON.stringify(dati)});
-  voci.push({nome:'LEGGIMI.txt',dati:'Backup del gestionale del '+fDataOra(manifesto.quando)+'.\nPer ripristinarlo: apri il file del gestionale → Impostazioni → Ripristina backup.\nLa cartella documenti/ contiene i file originali, nominati con la loro impronta; l\'elenco con i nomi veri è in indice documenti.txt.\n'});
-  let indice='';
-  for(const f of fileVivi){
-    const b=await leggiFile(f.hash);
+async function vociBackupDitta(dati,d,soloDati,pre){
+  const voci=[{nome:pre+'dati.json',dati:JSON.stringify(dati)}];
+  let indice='',n=0;
+  for(const f of soloDati?[]:(dati.file||[]).filter(f=>!f.cestinato)){
+    n++;
+    const b=await idbGet('file',f.hash,d);
     if(!b) continue;
     const est=estensioneDi(f.nome)||'bin';
-    voci.push({nome:'documenti/'+f.hash+'.'+est,dati:b});
+    voci.push({nome:pre+'documenti/'+f.hash+'.'+est,dati:b});
     indice+=f.hash+'.'+est+'\t'+f.nome+'\t'+fPeso(f.dimensione)+'\n';
   }
-  voci.push({nome:'indice documenti.txt',dati:indice});
-  const blob=await creaZip(voci,opz.avanzamento);
-  const nome=nomeFileData(soloDati?'Backup dati '+(stato.azienda.ragioneSociale||'gestionale'):'Backup '+(stato.azienda.ragioneSociale||'gestionale'),'zip');
-  return {blob,nome,manifesto};
+  voci.push({nome:pre+'indice documenti.txt',dati:indice});
+  return {voci,n};
 }
-function registraBackupFatto(){
-  esegui('Backup eseguito',s=>{s.impostazioni.ultimoBackup=new Date().toISOString();s.impostazioni.modificheDopoBackup=0},{silenzioso:true,senzaRender:true});
+async function eseguiBackup(opz){
+  opz=opz||{};
+  const soloDati=!!opz.soloDati,piu=ditte.length>1;
+  await salvaSubito();
+  const manifesto={applicazione:'Gestionale',versioneSchema:VERSIONE_SCHEMA,quando:new Date().toISOString(),soloDati,numeroFile:0,dispositivo:stato.impostazioni.dispositivo||''};
+  const voci=[];
+  if(piu) manifesto.ditte=[];
+  for(const x of ditte) await conArchivio(x.id,async d=>{
+    const dati=x.id===dittaAttiva?clona(stato):await idbGet('dati','stato',d);
+    if(!dati) return; // ditta mai aperta: non c'è niente da salvare
+    const b=await vociBackupDitta(dati,d,soloDati,piu?'ditte/'+x.id+'/':'');
+    voci.push(...b.voci);manifesto.numeroFile+=b.n;
+    if(piu) manifesto.ditte.push({id:x.id,nome:(dati.azienda||{}).ragioneSociale||'',archiviata:!!x.archiviata});
+  });
+  voci.unshift({nome:'manifesto.json',dati:JSON.stringify(manifesto,null,1)},
+    {nome:'LEGGIMI.txt',dati:'Backup del gestionale del '+fDataOra(manifesto.quando)+'.\nPer ripristinarlo: apri il file del gestionale → Impostazioni → Ripristina backup.\n'+(piu?'Ogni ditta ha la sua cartella in ditte/:\n'+manifesto.ditte.map(x=>'- '+x.id+': '+(x.nome||'senza nome')).join('\n')+'\n':'')+'La cartella documenti/ contiene i file originali, nominati con la loro impronta; l\'elenco con i nomi veri è in indice documenti.txt.\n'});
+  const blob=await creaZip(voci,opz.avanzamento);
+  const di=piu?'tutte le ditte':(stato.azienda.ragioneSociale||'gestionale');
+  return {blob,nome:nomeFileData((soloDati?'Backup dati ':'Backup ')+di,'zip'),manifesto};
+}
+async function registraBackupFatto(){
+  const quando=new Date().toISOString();
+  esegui('Backup eseguito',s=>{s.impostazioni.ultimoBackup=quando;s.impostazioni.modificheDopoBackup=0},{silenzioso:true,senzaRender:true});
   // il backup stesso non è una modifica: azzera il contatore appena incrementato
   stato.impostazioni.modificheDopoBackup=0; salvaStato(); aggiornaSpie();
+  for(const x of ditte) if(x.id!==dittaAttiva) await conArchivio(x.id,d=>idbModifica('dati','stato',s=>{if(s)s.impostazioni=Object.assign({},s.impostazioni,{ultimoBackup:quando,modificheDopoBackup:0});return s},d));
 }
-// Legge un backup e restituisce {dati, manifesto, zip, voci documenti} senza applicare nulla
+// Legge un backup senza applicare nulla: una voce {dati, manifesto, zip, documenti} per ogni ditta che contiene
 async function leggiBackup(file){
   const zip=await leggiZip(file);
-  const vDati=zip.voci.find(v=>v.nome==='dati.json'); if(!vDati) throw new Error('Nel file non c\'è dati.json: non è un backup del gestionale');
-  const dati=JSON.parse(await zip.testo(vDati));
   const vMan=zip.voci.find(v=>v.nome==='manifesto.json');
-  const manifesto=vMan?JSON.parse(await zip.testo(vMan)):{versioneSchema:dati.versioneSchema||0};
-  const documenti=zip.voci.filter(v=>v.nome.startsWith('documenti/')&&v.dim>0);
-  return {dati,manifesto,zip,documenti};
-}
-// Ripristino completo: sostituisce tutto. Chi chiama ha già chiesto conferma e fatto un'istantanea.
-async function ripristinaBackup(letto,avanzamento){
-  const {dati,zip,documenti}=letto;
-  const nuovo=migraStato(clona(dati));
-  // documenti: si scrivono per impronta (chiave = nome file senza estensione)
-  let i=0;
-  for(const v of documenti){
-    const hash=v.nome.slice(10).split('.')[0];
-    const gia=await idbGet('file',hash);
-    if(!gia){ const bytes=await zip.estrai(v); const meta=(nuovo.file||[]).find(f=>f.hash===hash); await idbPut('file',hash,new Blob([bytes],{type:meta?meta.mime:mimeDaNome(v.nome)})); }
-    i++; if(avanzamento) await avanzamento(i,documenti.length);
+  const man=vMan?JSON.parse(await zip.testo(vMan)):{};
+  const letti=[];
+  for(const v of zip.voci){
+    const m=/^((?:ditte\/[^/]+\/)?)dati\.json$/.exec(v.nome);if(!m)continue;
+    const dati=JSON.parse(await zip.testo(v));
+    const x=(man.ditte||[]).find(y=>m[1]==='ditte/'+y.id+'/')||{};
+    letti.push({dati,zip,archiviata:!!x.archiviata,manifesto:Object.assign({},man,{versioneSchema:dati.versioneSchema||man.versioneSchema||0}),documenti:zip.voci.filter(w=>w.nome.startsWith(m[1]+'documenti/')&&w.dim>0)});
   }
-  delete nuovo.__migrato;
-  storia.annulla.length=0;storia.ripristina.length=0;
-  stato=nuovo;
-  stato.impostazioni.ultimoRipristino=new Date().toISOString();
-  await salvaSubito();
-  liberaUrl();
-  return stato;
+  if(!letti.length) throw new Error('Nel file non c\'è dati.json: non è un backup del gestionale');
+  return letti;
+}
+const improntaDaNome=n=>n.split('/').pop().split('.')[0];
+// Ripristino di una ditta nel suo archivio: prima i file, poi un'istantanea, e solo alla fine i dati, così un errore
+// a metà lascia tutto com'era. Chi chiama ha già chiesto conferma e poi ricarica la pagina.
+// Le migrazioni e i campi mancanti li sistema caricaStato quando la ditta si apre.
+async function ripristinaDitta(letto,id,avanzamento){
+  const {zip,documenti}=letto;const dati=clona(letto.dati);
+  dati.impostazioni=Object.assign({},dati.impostazioni,{ultimoRipristino:new Date().toISOString()});
+  await conArchivio(id,async d=>{
+    let i=0;
+    for(const v of documenti){
+      const hash=improntaDaNome(v.nome);
+      if(!(await idbGet('file',hash,d))){ const meta=(dati.file||[]).find(f=>f.hash===hash); await idbPut('file',hash,new Blob([await zip.estrai(v)],{type:meta?meta.mime:mimeDaNome(v.nome)}),d); }
+      i++; if(avanzamento) await avanzamento(i,documenti.length);
+    }
+    const prima=await idbGet('dati','stato',d);
+    if(prima) await istantanea('prima del ripristino',prima,d);
+    await idbPut('dati','stato',dati,d);
+  });
 }
 // Fusione: confronta il backup del collaboratore con lo stato attuale e propone le differenze.
 // Ogni elemento con id: nuovo (non esiste qui), modificato (esiste, ultimaModifica diversa), uguale.
@@ -2685,7 +2758,7 @@ async function applicaFusione(letto,scelte,avanzamento){
   const fileNecessari=new Set(scelte.filter(d=>d.coll==='file').map(d=>d.loro.hash));
   let i=0;
   for(const v of documenti){
-    const hash=v.nome.slice(10).split('.')[0];
+    const hash=improntaDaNome(v.nome);
     if(!fileNecessari.has(hash)) continue;
     if(!(await idbGet('file',hash))){ const bytes=await zip.estrai(v); await idbPut('file',hash,new Blob([bytes],{type:mimeDaNome(v.nome)})); }
     i++; if(avanzamento) await avanzamento(i,fileNecessari.size);
@@ -2708,7 +2781,7 @@ function documentazioneSchema(st){
   return `# Schema dati — Gestionale
 *Versione schema: ${VERSIONE_SCHEMA} · generato il ${fData(oggi())}*
 
-Il backup è uno ZIP con:
+Il backup è uno ZIP con (se le ditte sono più di una, ognuna ha questa struttura nella sua cartella \`ditte/<id>/\` e l'elenco è in \`manifesto.json → ditte\`):
 - \`manifesto.json\`: versione dello schema, data, numero di documenti.
 - \`dati.json\`: l'intero stato applicativo (questo documento ne descrive la forma).
 - \`documenti/<impronta>.<estensione>\`: i file veri. L'impronta è lo SHA-256 del contenuto ed è la chiave in \`dati.json → file[].hash\`.
@@ -3235,8 +3308,9 @@ const VISTE={};
 function render(){
   if(!stato) return;
   const r=leggiRotta(); ui.rotta=r;
+  applicaColoriDitta();allineaElencoDitte();disegnaSceltaDitta();
   disegnaMenu();
-  el('#marchio-logo').src=immagineAzienda('logo'); // il logo dell'azienda, non quello generico dell'app
+  disegnaMarchio(immagineAzienda('logo')); // il logo dell'azienda, non quello generico dell'app
   const bi=el('#btn-indietro'); if(bi){ if(r.id){bi.classList.remove('nascosto');bi.dataset.genitore=r.sezione}else bi.classList.add('nascosto') }
   const cont=el('#contenuto');
   const fn=VISTE[r.sezione];
@@ -3471,8 +3545,8 @@ function scegliFile(opz){
 // L'app lo controlla all'avvio, ogni mezz'ora e quando torna in primo piano: se è diversa avvisa,
 // e «Aggiorna ora» scarica la pagina nuova scavalcando le copie del browser. I dati non si toccano.
 // ---------------------------------------------------------------------
-const VERSIONE_APP='92784aee57';   // impronta del contenuto: dice se è cambiato qualcosa
-const NUMERO_VERSIONE='1.31'; // il numero per le persone: 1.0, 1.1…
+const VERSIONE_APP='8a7193f6dc';   // impronta del contenuto: dice se è cambiato qualcosa
+const NUMERO_VERSIONE='1.32'; // il numero per le persone: 1.0, 1.1…
 function appPubblicata(){return location.protocol==='https:'}
 async function controllaAggiornamento(manuale){
   if(!appPubblicata()){if(manuale)avviso('Il controllo funziona sull\'app pubblicata, non su questa copia locale');return null}
@@ -3512,6 +3586,184 @@ function impAggiornamenti(){
     <p class="piccolo silenzioso mt">L'app controlla da sola all'apertura, ogni mezz'ora e quando torni sulla finestra; se c'è una novità compare un avviso e un pallino su Impostazioni.</p></div></div>
   <div class="guscio c-5"><div class="scheda"><div class="intesta"><h2>Novità</h2></div>${(p&&p.storico||[]).length?p.storico.map(v=>html`<div class="sezione-titolo">Versione ${v.versione}${v.data?' · '+fData(v.data.slice(0,10)):''}${v.versione===NUMERO_VERSIONE?html` <span class="pillola valido">in uso</span>`:''}</div><ul class="piccolo">${(v.novita||[]).map(n=>html`<li>${n}</li>`)}</ul>`):html`<p class="piccolo silenzioso">Le novità di ogni versione compaiono qui dopo il primo controllo.</p>`}</div></div></div>`;
 }
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   SEZIONE JS · DITTE
+   ═══════════════════════════════════════════════════════════════════ */
+// ---------------------------------------------------------------------
+// DITTE: ogni ditta ha il suo database nel browser, con i suoi dati e i suoi file, e non vede le altre.
+// La prima («principale») tiene il nome di sempre, NOME_DB, così i dati già salvati restano dove sono.
+// L'elenco (nome, partita IVA, archiviata) sta in un database piccolo a parte; se si perdesse, le ditte
+// si ritrovano dai nomi dei database. Cambiare ditta ricarica la pagina: nessun dato resta in memoria.
+// ---------------------------------------------------------------------
+const DB_DITTE='GestionaleDitte',PREFISSO_DITTA='Gestionale-';
+let dittaAttiva='principale',ditte=[{id:'principale',nome:''}];
+function nomeDbDitta(id){return id==='principale'?NOME_DB:PREFISSO_DITTA+id}
+function dittaCorrente(){return ditte.find(d=>d.id===dittaAttiva)}
+function nomeDitta(d){return (d&&d.nome)||'Ditta senza nome'}
+// lavora sul database di una ditta: quella aperta usa la connessione già aperta
+async function conArchivio(id,fn){
+  if(id===dittaAttiva&&db) return fn(db);
+  const d=await apriArchivio(nomeDbDitta(id));try{return await fn(d)}finally{d.close()}
+}
+async function caricaElencoDitte(){
+  try{
+    const d=await apriArchivio(DB_DITTE);
+    let e;try{e=await idbGet('dati','elenco',d)}finally{d.close()}
+    if(e&&e.length) ditte=e;
+    if(indexedDB.databases) for(const x of await indexedDB.databases()){const id=(x.name||'').startsWith(PREFISSO_DITTA)&&x.name.slice(PREFISSO_DITTA.length);if(id&&!ditte.some(y=>y.id===id))ditte.push({id,nome:''})}
+  }catch(err){console.error('Elenco delle ditte non letto: si apre la principale',err)}
+  let scelta=null;try{scelta=sessionStorage.getItem('ditta')||localStorage.getItem('ditta')}catch(err){}
+  dittaAttiva=ditte.some(x=>x.id===scelta)?scelta:'principale';
+  // logo e firme incorporati nel file sono della principale: le altre hanno solo i propri
+  if(dittaAttiva!=='principale'){IMMAGINI.logo=LOGO_APP;for(const k of ['firmaTimbro','timbro','firmaLegale','firmaRls','firmaRspp'])delete IMMAGINI[k]}
+}
+// Legge, modifica e riscrive in una sola transazione: due finestre aperte non si cancellano l'elenco a vicenda
+async function modificaElencoDitte(fn){
+  const d=await apriArchivio(DB_DITTE);
+  try{ditte=await idbModifica('dati','elenco',e=>{const x=e&&e.length?e:clona(ditte);for(const y of ditte)if(!x.some(z=>z.id===y.id))x.push(clona(y));fn(x);return x},d)}finally{d.close()}
+}
+// nome e partita IVA nell'elenco seguono i dati aziendali
+function allineaElencoDitte(){
+  const c=dittaCorrente(),a=stato.azienda;if(!c||(c.nome===(a.ragioneSociale||'')&&(c.piva||null)===(a.piva||null)))return;
+  Object.assign(c,{nome:a.ragioneSociale||'',piva:a.piva||null});const v=clona(c);
+  modificaElencoDitte(x=>{const y=x.find(z=>z.id===v.id);if(y)Object.assign(y,{nome:v.nome,piva:v.piva})}).then(disegnaSceltaDitta).catch(e=>console.error(e));
+}
+async function apriDitta(id){
+  await salvaSubito();
+  if(ui.erroreSalvataggio) return avviso('Le ultime modifiche non sono state salvate: non cambio ditta per non perderle.',{tipo:'errore',durata:8000});
+  ricaricaSuDitta(id);
+}
+function ricaricaSuDitta(id){
+  try{sessionStorage.setItem('ditta',id);localStorage.setItem('ditta',id)}catch(e){}
+  history.replaceState(null,'','#/dashboard');location.reload();
+}
+// Nuova ditta: si scrive solo il minimo, il resto lo integra normalizzaStato alla prima apertura
+async function creaDitta(dati){
+  const id=nuovoId('ditta');
+  await conArchivio(id,d=>idbPut('dati','stato',dati,d));
+  await modificaElencoDitte(x=>x.push({id,nome:(dati.azienda||{}).ragioneSociale||'',piva:(dati.azienda||{}).piva||null}));
+  return id;
+}
+// A quale ditta appartiene un backup: stessa partita IVA, oppure stesso nome se una delle due non ce l'ha
+function dittaDelBackup(azienda,elenco){
+  const a=azienda||{},n=x=>normalizzaTesto(x||'');
+  return elenco.find(d=>a.piva&&d.piva&&a.piva===d.piva)||elenco.find(d=>n(a.ragioneSociale)&&n(a.ragioneSociale)===n(d.nome)&&!(a.piva&&d.piva))||null;
+}
+
+// il logo in alto a sinistra; finché non se ne carica uno, il nome della ditta
+function disegnaMarchio(src){const i=el('#marchio-logo'),n=el('#marchio-nome');if(src)i.src=src;i.hidden=!src;n.hidden=!!src;n.textContent=src?'':(stato&&nomeImpresa())||'Gestionale'}
+// ---- scelta della ditta, sotto il logo: compare solo se ce n'è più di una ----
+function disegnaSceltaDitta(){
+  const box=el('#scelta-ditta');if(!box)return;
+  const c=dittaCorrente(),altre=ditte.filter(d=>d.id!==dittaAttiva&&!d.archiviata);
+  box.classList.toggle('nascosto',!altre.length);
+  if(!altre.length)return;
+  box.innerHTML=html`<button class="ditta-attuale" data-azione="ditte-menu" aria-haspopup="true" aria-expanded="false"><span>${nomeDitta(c)}${c.archiviata?html` <small class="secondario">archiviata</small>`:''}</span>${icona('giu','piccola')}</button><div class="ditte-menu" hidden>${[c,...altre].map(d=>html`<button data-azione="ditta-apri" data-id="${d.id}" class="${d.id===dittaAttiva?'attiva':''}"><span>${nomeDitta(d)}</span>${d.id===dittaAttiva?icona('ok','piccola'):''}</button>`)}<a href="#/impostazioni/ditte" data-azione="ditte-gestisci">Gestisci le ditte</a></div>`;
+}
+function chiudiMenuDitte(){const m=el('.ditte-menu');if(m&&!m.hidden){m.hidden=true;el('.ditta-attuale').setAttribute('aria-expanded','false')}}
+AZIONI['ditte-menu']=()=>{const m=el('.ditte-menu');m.hidden=!m.hidden;el('.ditta-attuale').setAttribute('aria-expanded',String(!m.hidden))};
+AZIONI['ditte-gestisci']=()=>{chiudiMenuDitte();vai('impostazioni/ditte')};
+document.addEventListener('click',e=>{if(!e.target.closest('#scelta-ditta'))chiudiMenuDitte()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')chiudiMenuDitte()});
+AZIONI['ditta-apri']=d=>d.id===dittaAttiva?chiudiMenuDitte():apriDitta(d.id);
+
+// ---- Impostazioni → Ditte ----
+function impDitte(){
+  const riga=d=>html`<li><span class="spazio"><b>${nomeDitta(d)}</b>${d.piva?html` <span class="secondario mono">${d.piva}</span>`:''}</span>
+    ${d.id===dittaAttiva?html`<span class="pillola valido">aperta</span>`:html`<button class="pulsante piccolo" data-azione="ditta-apri" data-id="${d.id}">Apri</button>`}
+    ${d.archiviata?html`<button class="pulsante piccolo" data-azione="ditta-archivia" data-id="${d.id}">Riattiva</button>`:html`<button class="pulsante piccolo discreto" data-azione="ditta-archivia" data-id="${d.id}">Archivia</button>`}</li>`;
+  const attive=ditte.filter(d=>!d.archiviata),vecchie=ditte.filter(d=>d.archiviata);
+  return html`<div class="bento"><div class="guscio c-7"><div class="scheda"><div class="intesta"><h2>Ditte</h2><button class="pulsante primario piccolo" data-azione="ditta-nuova">${icona('piu','piccola')}Nuova ditta</button></div>
+    <ul class="elenco-piatto">${attive.map(riga)}</ul>
+    ${vecchie.length?html`<div class="sezione-titolo">Archiviate</div><ul class="elenco-piatto">${vecchie.map(riga)}</ul>`:''}</div></div>
+  <div class="guscio c-5"><div class="scheda"><div class="intesta"><h2>Come funziona</h2></div><p class="piccolo">Ogni ditta ha il suo archivio: operai, cantieri, documenti, fatture e listino non si mescolano mai. Si passa da una all'altra dal nome sotto il logo.</p><p class="piccolo">Una ditta archiviata sparisce dalla scelta ma non perde niente: si apre da qui e si può riattivare.</p><p class="piccolo">Il backup salva tutte le ditte insieme. Per aggiungere una ditta da un backup usa «Ripristina da backup»: se non c'è ancora, viene creata.</p><button class="pulsante piccolo" data-azione="backup-ripristina">${icona('carica','piccola')}Ripristina da backup</button></div></div></div>`;
+}
+AZIONI['ditta-nuova']=async()=>{
+  const v=await dialogoModulo('Nuova ditta',[{nome:'ragioneSociale',etichetta:'Ragione sociale',obbligatorio:true,largo:true},{nome:'piva',etichetta:'Partita IVA',valida:validatorePIVA}],{},{ok:'Crea e apri',largo:false,validaTutto:v=>dittaDelBackup(v,ditte)?'Questa ditta c\'è già':null});
+  if(!v)return;
+  try{await apriDitta(await creaDitta({versioneSchema:VERSIONE_SCHEMA,azienda:{ragioneSociale:v.ragioneSociale,piva:v.piva||null,cf:v.piva||null}}))}
+  catch(e){segnalaErrore(e,'Ditta non creata')}
+};
+AZIONI['ditta-archivia']=async d=>{
+  const x=ditte.find(y=>y.id===d.id);if(!x)return;
+  const altra=ditte.find(y=>y.id!==x.id&&!y.archiviata);
+  if(!x.archiviata){
+    if(!altra)return avviso('È l\'unica ditta attiva: non si può archiviare');
+    if(!(await conferma('Archiviare '+nomeDitta(x)+'? I dati restano e puoi riattivarla quando vuoi.',{ok:'Archivia'})))return;
+  }
+  const archivia=!x.archiviata;
+  try{await modificaElencoDitte(e=>{e.find(y=>y.id===x.id).archiviata=archivia})}catch(e){return segnalaErrore(e,'Modifica non salvata')}
+  if(archivia&&x.id===dittaAttiva)return apriDitta(altra.id);
+  render();avviso(nomeDitta(x)+(archivia?' archiviata':' riattivata'));
+};
+
+// ---- colori della ditta ----
+// L'app prende i colori dal logo della ditta aperta; quelli scelti a mano (azienda.colore, colore2) hanno la precedenza.
+// Carta intestata e POS cambiano solo con i colori scelti a mano: sono documenti già approvati.
+function rgbDaHex(x){return [1,3,5].map(i=>parseInt(x.slice(i,i+2),16))}
+function hexDaRgb(v){return '#'+v.map(c=>Math.round(c).toString(16).padStart(2,'0')).join('')}
+function mescolaColore(a,b,q){const x=rgbDaHex(a),y=rgbDaHex(b);return hexDaRgb(x.map((c,i)=>c+(y[i]-c)*q))}
+function contrastoColBianco(x){const l=rgbDaHex(x).map(c=>{c/=255;return c<=.03928?c/12.92:((c+.055)/1.055)**2.4});return 1.05/(.2126*l[0]+.7152*l[1]+.0722*l[2]+.05)}
+// un colore troppo chiaro si scurisce finché il testo bianco sopra si legge
+function coloreLeggibile(x){while(contrastoColBianco(x)<4.5)x=mescolaColore(x,'#000000',.08);return x}
+function hslDaHex(x){const [r,g,b]=rgbDaHex(x).map(c=>c/255),M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m,l=(M+m)/2;return [d?60*(M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4):0,d?d/(1-Math.abs(2*l-1)):0,l]}
+// stessa tinta, altra luminosità (0-1): serve a far vivere un blu notte anche sul tema scuro
+function tonoColore(x,l,satMax){const [h,s0]=hslDaHex(x),s=Math.min(s0,satMax||.85),a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return 255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))};return hexDaRgb([f(0),f(8),f(4)])}
+// Dai pixel del logo: fino a tre tinte diverse, la più adatta per prima. Bianco, nero e grigi non contano; il rosso
+// va in prima fila solo se è solo, perché nell'app vuol dire «scaduto».
+function coloriDaPixel(px){
+  const g={};for(let i=0;i<px.length;i+=4){if(px[i+3]<200)continue;const k=(px[i]>>4)+','+(px[i+1]>>4)+','+(px[i+2]>>4),x=g[k]||(g[k]=[0,0,0,0]);x[0]++;x[1]+=px[i];x[2]+=px[i+1];x[3]+=px[i+2]}
+  const tot=Object.values(g).reduce((a,x)=>a+x[0],0);
+  const c=Object.values(g).map(x=>{const hex=hexDaRgb(x.slice(1).map(v=>v/x[0])),[h,s,l]=hslDaHex(hex);return {hex,h,s,l,n:x[0],peso:x[0]*Math.min(contrastoColBianco(hex),10)*(h<20||h>345?.6:1)}})
+    .filter(x=>x.s>.3&&x.l>.08&&x.l<.9&&x.n>tot*.01).sort((a,b)=>b.peso-a.peso);
+  const out=[];for(const x of c)if(out.length<3&&out.every(y=>{const d=Math.abs(x.h-y.h);return Math.min(d,360-d)>25}))out.push(x);
+  return out.map(x=>x.hex);
+}
+// Il logo per il tema scuro: i colori scuri diventano chiari (il blu notte quasi bianco), gli altri un po' più accesi,
+// la trasparenza resta. Se il logo ha lo sfondo pieno non si può fare: null, e gli si mette sotto un riquadro bianco.
+function logoPerTemaScuro(g,w,hh){
+  const d=g.getImageData(0,0,w,hh),px=d.data,memo={};
+  if([0,w-1,(hh-1)*w,hh*w-1].some(i=>px[i*4+3]>200))return null;
+  for(let i=0;i<px.length;i+=4){if(!px[i+3])continue;const k=px[i]<<16|px[i+1]<<8|px[i+2];
+    if(!memo[k]){const hex=hexDaRgb([px[i],px[i+1],px[i+2]]),[tinta,,l]=hslDaHex(hex);memo[k]=rgbDaHex(tonoColore(hex,l<.32?.9:Math.max(l,tinta>210&&tinta<290?.72:.62)))}
+    [px[i],px[i+1],px[i+2]]=memo[k]}
+  g.putImageData(d,0,0);return g.canvas.toDataURL('image/png');
+}
+let coloriLogo={src:null,colori:[],notte:null};
+async function leggiColoriLogo(){
+  const src=immagineAzienda('logo')||null;if(src===coloriLogo.src)return;
+  coloriLogo={src,colori:[],notte:null};if(!src)return;
+  try{const img=new Image();img.src=src;await img.decode();const c=document.createElement('canvas');c.width=600;c.height=Math.max(1,Math.round(600*img.naturalHeight/img.naturalWidth));
+    const g=c.getContext('2d');g.drawImage(img,0,0,c.width,c.height);const colori=coloriDaPixel(g.getImageData(0,0,c.width,c.height).data),notte=logoPerTemaScuro(g,c.width,c.height);if(coloriLogo.src===src)Object.assign(coloriLogo,{colori,notte})}
+  catch(e){console.warn('Colori del logo non letti',e)}
+}
+function coloriDitta(){
+  const a=stato.azienda,ok=x=>/^#[0-9a-f]{6}$/i.test(x||''),lg=coloriLogo.colori;
+  const primo=ok(a.colore)?a.colore:lg[0];if(!primo)return null;
+  const altri=lg.filter(x=>{const d=Math.abs(hslDaHex(x)[0]-hslDaHex(primo)[0]);return Math.min(d,360-d)>25});
+  return {primo,secondo:ok(a.colore2)?a.colore2:altri[0]||primo,terzo:ok(a.colore2)?null:altri[1]||null,scelto:ok(a.colore)};
+}
+function applicaColoriDitta(){
+  const r=document.documentElement;
+  if((immagineAzienda('logo')||null)!==coloriLogo.src) leggiColoriLogo().then(applicaColoriDitta);
+  for(const k of Array.from(r.style).filter(x=>/^--[mc]\d?(-|$)/.test(x)))r.style.removeProperty(k);
+  const no=el('#marchio-notte'),n=coloriLogo.notte;if(n&&no.src!==n)no.src=n;no.hidden=!n;r.toggleAttribute('data-logo-notte',!!n);
+  const x=coloriDitta();r.toggleAttribute('data-marchio',!!x);if(!x)return;
+  const c=coloreLeggibile(x.primo),N='#000000',B='#ffffff',notte=tonoColore(c,.74),rgba=(h,a)=>`rgba(${rgbDaHex(h).join(',')},${a})`;
+  const v={c,'c-ink':mescolaColore(c,N,.2),'c-soft':mescolaColore(c,B,.92),'c-glow':rgba(c,.18),c2:x.secondo,c3:x.terzo||x.secondo,'c-terzo':x.terzo?'18px':'9px',
+    'c-velo':tonoColore(c,.62),'c-notte':notte,'c-notte-ink':tonoColore(c,.82),'c-notte-soft':rgba(notte,.15),'c-notte-glow':rgba(notte,.25),'c-notte-pieno':coloreLeggibile(tonoColore(c,.56,.72)),
+    'c2-notte':tonoColore(x.secondo,Math.max(.62,hslDaHex(x.secondo)[2])),'c3-notte':x.terzo||tonoColore(x.secondo,Math.max(.62,hslDaHex(x.secondo)[2]))};
+  if(x.scelto) Object.assign(v,{m:c,'m-scuro':mescolaColore(c,N,.25),'m-chiaro':mescolaColore(c,B,.93),'m-filo':mescolaColore(c,B,.8),m2:x.secondo});
+  for(const k in v)r.style.setProperty('--'+k,v[k]);
+}
+function schedaColoriDitta(){
+  const a=stato.azienda,x=coloriDitta();const campo=(k,t,v)=>html`<label class="campo-colore"><input type="color" value="${a[k]||v}" data-cambio="ditta-colore" data-campo="${k}"><span>${t}<small>${a[k]?a[k]:x?'dal logo':'di base'}</small></span></label>`;
+  return html`<div class="mt"><div class="etichetta-campo">Colori</div><p class="secondario piccolo">L’app li prende dal logo. Se li scegli tu valgono anche per la carta intestata, i preventivi e il POS.</p><div class="riga">${campo('colore','Principale',x?x.primo:'#3a34d2')}${x?campo('colore2','Secondario',x.secondo):''}${a.colore||a.colore2?html`<button class="pulsante piccolo discreto" data-azione="ditta-colori-togli">Torna ai colori del logo</button>`:''}</div></div>`;
+}
+AZIONI['ditta-colore']=(d,t)=>esegui('Cambiato colore della ditta',s=>{s.azienda[d.campo]=t.value});
+AZIONI['ditta-colori-togli']=()=>esegui('Tolti i colori della ditta',s=>{delete s.azienda.colore;delete s.azienda.colore2});
 
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -6086,7 +6338,7 @@ function vistaModelli(r){
   ${sotto==='committente'?vistaModuliCommittente():''}
   ${sotto==='pos'?vistaModelloPos():''}
   ${sotto==='carta'?html`<div class="griglia due"><div class="scheda"><h3>Carta intestata</h3><p class="secondario piccolo">Righe di testo accanto al logo, su ogni pagina dei documenti.</p><ol>${(stato.azienda.cartaIntestata.righe||[]).map(x=>html`<li>${x}</li>`)}</ol><button class="pulsante" data-azione="carta-modifica">${icona('modifica')}Modifica righe</button>
-    <div class="mt"><div class="etichetta-campo">Logo</div><div class="mt-s"><img src="${immagineAzienda('logo')}" alt="Logo" style="height:60px"></div><div class="mt-s"><button class="pulsante piccolo" data-azione="immagine-sostituisci" data-chiave="logo">${icona('carica','piccola')}Sostituisci</button>${stato.azienda.img_logo?html` <button class="pulsante piccolo" data-azione="immagine-ripristina" data-chiave="logo">Originale</button>`:''}</div></div></div>
+    <div class="mt"><div class="etichetta-campo">Logo</div><div class="mt-s"><img src="${immagineAzienda('logo')}" alt="Logo" style="height:60px"></div><div class="mt-s"><button class="pulsante piccolo" data-azione="immagine-sostituisci" data-chiave="logo">${icona('carica','piccola')}Sostituisci</button>${stato.azienda.img_logo?html` <button class="pulsante piccolo" data-azione="immagine-ripristina" data-chiave="logo">Originale</button>`:''}</div></div>${schedaColoriDitta()}</div>
     <div class="scheda"><h3>Firme e timbro</h3><div class="griglia tre">${[['firmaTimbro','Timbro e firma (documenti)'],['firmaLegale','Firma Legale Rappresentante'],['firmaRspp','Firma RSPP'],['firmaRls','Firma RLS']].map(([k,t])=>html`<div><div class="etichetta-campo">${t}</div><div class="riquadro-firma"><img src="${immagineAzienda(k)}" alt="${t}"></div><div class="mt-s"><button class="pulsante piccolo" data-azione="immagine-sostituisci" data-chiave="${k}">${icona('carica','piccola')}Sostituisci</button>${stato.azienda['img_'+k]?html` <button class="pulsante piccolo" data-azione="immagine-ripristina" data-chiave="${k}">Originale</button>`:''}</div></div>`)}</div><p class="piccolo secondario mt">La firma grafica non sostituisce la firma digitale: dove un documento la richiede, l'applicazione prepara il PDF e lo segnala.</p></div></div>
     <div class="scheda mt"><h3>Firme delle persone</h3><p class="secondario piccolo">Fotografa la firma su un foglio bianco: l'app toglie lo sfondo. Si usa nelle nomine firmate per accettazione e quando firmi un documento.</p><div class="griglia tre">${stato.persone.filter(p=>p.attivo).map(p=>html`<div><div class="etichetta-campo"><a href="#/operai/${p.id}">${nomePersona(p)}</a></div><div class="riquadro-firma">${p.firmaImg?html`<img src="${p.firmaImg}" alt="Firma di ${nomePersona(p)}">`:html`<span class="piccolo silenzioso">nessuna firma</span>`}</div><div class="mt-s"><button class="pulsante piccolo" data-azione="persona-firma" data-id="${p.id}">${icona('fotocamera','piccola')}${p.firmaImg?'Sostituisci':'Carica'}</button>${p.firmaImg?html` <button class="pulsante piccolo discreto pericolo" data-azione="persona-firma-togli" data-id="${p.id}">Togli</button>`:''}</div></div>`)}</div></div>`:''}`;
 }
@@ -6640,8 +6892,8 @@ AZIONI['budget-stampa']=d=>stampaBudget(d.anno);
 VISTE.impostazioni=function(r){
   const sotto=r.id||(r.query.backup?'backup':'azienda');
   return html`<div class="testata"><div><div class="occhiello">Sistema</div><h1>Impostazioni</h1><p class="sotto">Dati dell'azienda, backup, documenti e preferenze. Versione ${NUMERO_VERSIONE} · dati ${VERSIONE_SCHEMA}${stato.impostazioni.dispositivo?' · '+stato.impostazioni.dispositivo:''}.</p></div></div>
-  ${linguette('impostazioni',[{id:'azienda',testo:'Azienda'},{id:'backup',testo:'Backup'},{id:'peso',testo:'Peso archivio'},{id:'tipi',testo:'Tipi di documento'},{id:'preferenze',testo:'Preferenze'},{id:'esporta',testo:'Esportazioni'},{id:'aggiornamenti',testo:'Aggiornamenti',contatore:ui.aggiornamento?1:null,critico:!!ui.aggiornamento},{id:'sistema',testo:'Sistema'}],sotto)}
-  ${sotto==='azienda'?impAzienda():sotto==='backup'?impBackup():sotto==='peso'?vistaPeso():sotto==='tipi'?impTipi():sotto==='preferenze'?impPreferenze():sotto==='esporta'?impEsporta():sotto==='aggiornamenti'?impAggiornamenti():impSistema()}`;
+  ${linguette('impostazioni',[{id:'azienda',testo:'Azienda'},{id:'ditte',testo:'Ditte'},{id:'backup',testo:'Backup'},{id:'peso',testo:'Peso archivio'},{id:'tipi',testo:'Tipi di documento'},{id:'preferenze',testo:'Preferenze'},{id:'esporta',testo:'Esportazioni'},{id:'aggiornamenti',testo:'Aggiornamenti',contatore:ui.aggiornamento?1:null,critico:!!ui.aggiornamento},{id:'sistema',testo:'Sistema'}],sotto)}
+  ${sotto==='azienda'?impAzienda():sotto==='ditte'?impDitte():sotto==='backup'?impBackup():sotto==='peso'?vistaPeso():sotto==='tipi'?impTipi():sotto==='preferenze'?impPreferenze():sotto==='esporta'?impEsporta():sotto==='aggiornamenti'?impAggiornamenti():impSistema()}`;
 };
 // ---- peso dell'archivio ----
 function vistaPeso(){
@@ -6814,35 +7066,54 @@ function impBackup(){
   const [n,u]=fPeso(peso.totale).split(' ');
   return html`<div class="bento">
   <div class="guscio c-6"><div class="scheda"><div class="intesta"><h2>Backup completo</h2><span class="pillola ${giorni==null||giorni>7?'scadenza':'valido'}">${giorni==null?'mai fatto':giorni===0?'fatto oggi':plurale(giorni,'giorno','giorni')+' fa'}</span></div>
-    <p class="piccolo silenzioso">Dati e documenti in un solo file .zip, basta per ripristinare tutto su un altro computer. ${imp.modificheDopoBackup?plurale(imp.modificheDopoBackup,'modifica','modifiche')+' da allora.':''} Se pesa decine di MB usa AirDrop, iCloud Drive o una chiavetta.</p>
+    <p class="piccolo silenzioso">Dati e documenti${ditte.length>1?' di tutte le ditte':''} in un solo file .zip, basta per ripristinare tutto su un altro computer. ${imp.modificheDopoBackup?plurale(imp.modificheDopoBackup,'modifica','modifiche')+' da allora.':''} Se pesa decine di MB usa AirDrop, iCloud Drive o una chiavetta.</p>
     <div class="grande-numero">${n}<small>${u||''}</small></div>
     <div class="riga mt"><button class="pulsante primario" data-azione="backup-esegui">${icona('scarica','piccola')}Fai il backup ora</button><button class="pulsante" data-azione="backup-esegui" data-solo-dati="1">Solo dati</button></div></div></div>
   <div class="guscio c-6"><div class="scheda"><div class="intesta"><h2>Ripristina o unisci</h2></div>
-    <p class="piccolo silenzioso"><b>Ripristina</b> sostituisce tutto con il backup (un backup di una versione precedente viene aggiornato da solo). <b>Unisci</b> carica il backup di un collaboratore: vedi cosa cambierebbe e scegli tu cosa tenere. Prima viene sempre salvata un'istantanea.</p>
+    <p class="piccolo silenzioso"><b>Ripristina</b> sostituisce i dati con quelli del backup, ditta per ditta (un backup di una versione precedente viene aggiornato da solo). <b>Unisci</b> carica il backup di un collaboratore: vedi cosa cambierebbe e scegli tu cosa tenere. Prima viene sempre salvata un'istantanea.</p>
     <div class="riga mt"><button class="pulsante" data-azione="backup-fondi">${icona('fusione','piccola')}Unisci un backup</button><button class="pulsante pericolo" data-azione="backup-ripristina">${icona('carica','piccola')}Ripristina da backup</button></div></div></div>
   <div class="guscio c-7"><div class="scheda"><div class="intesta"><h2>Istantanee recuperabili</h2></div><div id="istantanee"></div><p class="piccolo silenzioso" id="quota-info-imp"></p></div></div>
   <div class="guscio c-5"><div class="scheda"><div class="intesta"><h2>Lavorare con un collaboratore</h2></div><ol class="piccolo"><li>Fai un backup completo e passaglielo.</li><li>Lui apre lo stesso gestionale e usa «Ripristina da backup».</li><li>Lavora, poi fa a sua volta un backup e te lo rimanda.</li><li>Tu usi «Unisci un backup» e accetti solo le sue modifiche.</li></ol></div></div></div>`;
 }
 AZIONI['backup-esegui']=async d=>{
   const prog=dialogoAvanzamento('Preparazione del backup',{testo:'Raccolgo dati e documenti…'});
-  try{const {blob,nome}=await eseguiBackup({soloDati:!!d.soloDati,avanzamento:(i,n,nomeV)=>prog.aggiorna(i,n,nomeV)});prog.chiudi();const esito=await condividiOScarica(blob,nome);if(esito!=='annullato'){registraBackupFatto();render();informa('Backup pronto',html`<p><b>${nome}</b> · ${fPeso(blob.size)}</p>${blob.size>25*1024*1024?html`<p class="da-compilare">Pesa più di 25 MB: non passa via mail. Usa AirDrop, iCloud Drive, WhatsApp o una chiavetta.</p>`:''}<p class="piccolo secondario">Conserva il file fuori da questo computer: è l'unica copia dei dati oltre a quella nel browser.</p>`)}}
+  try{const {blob,nome}=await eseguiBackup({soloDati:!!d.soloDati,avanzamento:(i,n,nomeV)=>prog.aggiorna(i,n,nomeV)});prog.chiudi();const esito=await condividiOScarica(blob,nome);if(esito!=='annullato'){await registraBackupFatto();render();informa('Backup pronto',html`<p><b>${nome}</b> · ${fPeso(blob.size)}</p>${blob.size>25*1024*1024?html`<p class="da-compilare">Pesa più di 25 MB: non passa via mail. Usa AirDrop, iCloud Drive, WhatsApp o una chiavetta.</p>`:''}<p class="piccolo secondario">Conserva il file fuori da questo computer: è l'unica copia dei dati oltre a quella nel browser.</p>`)}}
   catch(e){prog.chiudi();segnalaErrore(e,'Backup non riuscito')}
 };
+// Ogni ditta del backup torna nel suo archivio (riconosciuta da partita IVA o nome); se qui non c'è, si crea
 AZIONI['backup-ripristina']=async()=>{
   const fs=await scegliFile({multipli:false,accetta:'.zip'});if(!fs.length)return;
   const prog=dialogoAvanzamento('Lettura del backup');
-  let letto;try{letto=await leggiBackup(fs[0])}catch(e){prog.chiudi();return segnalaErrore(e,'Backup non leggibile')}
+  let letti;try{letti=await leggiBackup(fs[0])}catch(e){prog.chiudi();return segnalaErrore(e,'Backup non leggibile')}
   prog.chiudi();
-  const d=letto.dati;const man=letto.manifesto;
-  const ok=await dialogo({titolo:'Ripristinare questo backup?',corpo:html`<div class="avviso-inline critico">${icona('attenzione')}<div class="corpo"><b>Sostituisce tutto quello che c'è adesso.</b> Prima verrà salvata un'istantanea dell'archivio attuale, recuperabile da questa pagina.</div></div><table class="tabella densa"><tbody><tr><td>Fatto il</td><td>${man.quando?fDataOra(man.quando):'—'}</td></tr><tr><td>Versione schema</td><td>${man.versioneSchema||d.versioneSchema||'?'} ${(man.versioneSchema||d.versioneSchema||0)<VERSIONE_SCHEMA?html`<span class="pillola pianificare">verrà migrato alla ${VERSIONE_SCHEMA}</span>`:''}</td></tr><tr><td>Persone / cantieri / documenti</td><td>${(d.persone||[]).length} / ${(d.cantieri||[]).length} / ${(d.documenti||[]).length}</td></tr><tr><td>File nel backup</td><td>${letto.documenti.length}${man.soloDati?' (solo dati: i documenti non sono inclusi)':''}</td></tr><tr><td>Dispositivo</td><td>${man.dispositivo||'—'}</td></tr></tbody></table>`,valoreEscape:false,pulsanti:[{testo:'Annulla',valore:false},{testo:'Ripristina tutto',classe:'pericolo pieno',primario:true,valore:true}]});
-  if(!ok) return;
-  await istantanea('prima del ripristino');
+  const man=letti[0].manifesto;
+  // archivio ancora vuoto (prima apertura su un altro computer): la prima ditta del backup va qui
+  const vuoto=!stato.azienda.ragioneSociale&&!stato.persone.length&&!stato.documenti.length;
+  const piano=letti.map((l,i)=>{const qui=dittaDelBackup(l.dati.azienda,ditte);return {l,id:qui?qui.id:vuoto&&i===0&&ditte.length===1?dittaAttiva:null,nome:(l.dati.azienda||{}).ragioneSociale||'Ditta senza nome'}});
+  const scelte=await dialogo({titolo:'Ripristinare questo backup?',largo:true,corpo:html`${piano.some(p=>p.id)?html`<div class="avviso-inline critico">${icona('attenzione')}<div class="corpo"><b>Le ditte segnate «sostituisce» perdono quello che c'è adesso.</b> Prima viene salvata un'istantanea dei dati di ognuna, recuperabile da questa pagina. Le ditte non elencate non si toccano.</div></div>`:html`<p>Si aggiunge con il suo archivio: le ditte che hai già non si toccano.</p>`}
+    <table class="tabella densa"><tbody>${piano.map((p,i)=>{const d=p.l.dati;return html`<tr><td><input type="checkbox" data-ditta="${i}" checked aria-label="${p.nome}"></td><td><b>${p.nome}</b><br><span class="piccolo secondario">${plurale((d.persone||[]).length,'persona','persone')}, ${plurale((d.cantieri||[]).length,'cantiere','cantieri')}, ${plurale((d.documenti||[]).length,'documento','documenti')}, ${p.l.documenti.length} file</span></td><td>${p.id?html`<span class="pillola scadenza">sostituisce</span>`:html`<span class="pillola valido">nuova ditta</span>`}</td></tr>`})}</tbody></table>
+    <p class="piccolo secondario mt-s">Fatto ${man.quando?'il '+fDataOra(man.quando):'in data sconosciuta'}${man.dispositivo?' su '+man.dispositivo:''}.${man.soloDati?' Solo dati: i documenti non sono inclusi.':''}${man.versioneSchema<VERSIONE_SCHEMA?' Viene da una versione precedente e verrà aggiornato da solo.':''}</p>`,valoreEscape:null,pulsanti:[{testo:'Annulla',valore:null},{testo:'Ripristina',classe:'pericolo pieno',primario:true,fn:v=>tutti('[data-ditta]:checked',v).map(x=>piano[+x.dataset.ditta])}]});
+  if(!scelte||!scelte.length) return;
+  await salvaSubito();
   const p2=dialogoAvanzamento('Ripristino in corso');
-  try{await ripristinaBackup(letto,(i,n)=>p2.aggiorna(i,n,'documento '+i+' di '+n));p2.chiudi();avviso('Backup ripristinato');render()}catch(e){p2.chiudi();segnalaErrore(e,'Ripristino non riuscito: l\'archivio precedente è ancora al suo posto')}
+  let ultima=null;
+  try{
+    for(const p of scelte){
+      const id=p.id||nuovoId('ditta');
+      await ripristinaDitta(p.l,id,(i,n)=>p2.aggiorna(i,n,p.nome+': documento '+i+' di '+n));
+      if(!p.id) await modificaElencoDitte(e=>e.push({id,nome:p.nome,piva:(p.l.dati.azienda||{}).piva||null,archiviata:p.l.archiviata}));
+      if(!ultima||id===dittaAttiva) ultima=id;
+    }
+  }catch(e){p2.chiudi();segnalaErrore(e,'Ripristino non riuscito');if(!ultima)return}
+  // si ricarica sempre: in memoria ci sono ancora i dati di prima
+  p2.chiudi();ricaricaSuDitta(ultima);
 };
 AZIONI['backup-fondi']=async()=>{
   const fs=await scegliFile({multipli:false,accetta:'.zip'});if(!fs.length)return;
-  let letto;try{letto=await leggiBackup(fs[0])}catch(e){return segnalaErrore(e,'Backup non leggibile')}
+  let letti;try{letti=await leggiBackup(fs[0])}catch(e){return segnalaErrore(e,'Backup non leggibile')}
+  // si unisce solo la stessa ditta: mai i dati di una nell'archivio di un'altra
+  const letto=letti.find(l=>dittaDelBackup(l.dati.azienda,[{nome:nomeImpresa(),piva:stato.azienda.piva}]));
+  if(!letto) return informa('È di un\'altra ditta','In questo backup non c\'è '+(nomeImpresa()||'la ditta aperta')+': apri la ditta giusta e riprova, oppure usa «Ripristina da backup».');
   const altro=migraStato(clona(letto.dati));
   const diff=confrontaPerFusione(altro);
   if(!diff.length) return informa('Niente da fondere','Il backup non contiene elementi nuovi o diversi rispetto al tuo archivio.');
@@ -6903,9 +7174,9 @@ AZIONI['esporta-checklist-sel']=()=>{const c=cantiere(el('#esp-cantiere-ck').val
 AZIONI['esporta-presenze-xlsx-sel']=()=>esportaPresenzeXlsx(+el('#esp-anno').value);
 function impSistema(){
   dopoRender(async()=>{const q=await stimaQuota();const e=el('#sys-quota');if(e)e.textContent=q?`Spazio usato dal browser: ${fPeso(q.usato)} su circa ${fPeso(q.quota)}.`:'Stima dello spazio non disponibile su questo browser.';const v=await verificaArchivio();const e2=el('#sys-verifica');if(e2)e2.innerHTML=v.senzaBlob.length||v.orfani.length?html`<span class="pillola scadenza">${icona('attenzione')}${v.senzaBlob.length} documenti senza contenuto, ${v.orfani.length} contenuti orfani</span> ${v.orfani.length?html`<button class="pulsante piccolo" data-azione="sys-pulisci-orfani">Elimina orfani</button>`:''}`:html`<span class="pillola valido">${icona('ok')}Archivio coerente</span>`});
-  return html`<div class="bento"><div class="guscio c-7"><div class="scheda"><div class="intesta"><h2>Verifica delle regole</h2></div><div class="avviso-inline">${icona('info')}<div class="corpo">Versione dati ${VERSIONE_SCHEMA} · l'archivio si chiama sempre <span class="mono">${NOME_DB}</span>: aggiornare l'app non tocca i dati.</div></div><p class="secondario piccolo">Esegue i controlli sulle funzioni pure: arrotondamento aziendale, Pasquetta, codice fiscale, stati dei documenti, calcolo presenze.</p><button class="pulsante" data-azione="sys-autoverifica">${icona('scudo')}Esegui verifica</button><div id="sys-esiti" class="mt"></div>
+  return html`<div class="bento"><div class="guscio c-7"><div class="scheda"><div class="intesta"><h2>Verifica delle regole</h2></div><div class="avviso-inline">${icona('info')}<div class="corpo">Versione dati ${VERSIONE_SCHEMA} · l'archivio di questa ditta si chiama sempre <span class="mono">${nomeDbDitta(dittaAttiva)}</span>: aggiornare l'app non tocca i dati.</div></div><p class="secondario piccolo">Esegue i controlli sulle funzioni pure: arrotondamento aziendale, Pasquetta, codice fiscale, stati dei documenti, calcolo presenze.</p><button class="pulsante" data-azione="sys-autoverifica">${icona('scudo')}Esegui verifica</button><div id="sys-esiti" class="mt"></div>
     <div class="sezione-titolo">Archivio</div><p class="piccolo" id="sys-quota"></p><p id="sys-verifica"></p><p class="piccolo secondario">Origine: <span class="mono">${location.protocol==='file:'?'file:// (locale)':location.origin}</span>. In Chrome tutti i file locali condividono lo stesso archivio; in Safari l'archivio è per file.</p></div></div>
-  <div class="guscio c-5"><div class="scheda"><div class="intesta"><h2 class="bad-t">Azzeramento</h2></div><p>Cancella tutti i dati e tutti i documenti da questo browser e riparte dai dati iniziali dell'azienda. Fai prima un backup. Prima dell'azzeramento viene salvata un'istantanea, ma i documenti (file) vengono eliminati davvero.</p><button class="pulsante pericolo pieno" data-azione="sys-azzera">${icona('elimina')}Azzera tutto</button></div></div></div>`;
+  <div class="guscio c-5"><div class="scheda"><div class="intesta"><h2 class="bad-t">Azzeramento</h2></div><p>Cancella tutti i dati e tutti i documenti di ${nomeImpresa()||'questa ditta'} da questo browser e riparte dai dati iniziali. Le altre ditte non si toccano. Fai prima un backup. Prima dell'azzeramento viene salvata un'istantanea, ma i documenti (file) vengono eliminati davvero.</p><button class="pulsante pericolo pieno" data-azione="sys-azzera">${icona('elimina')}Azzera tutto</button></div></div></div>`;
 }
 AZIONI['sys-autoverifica']=()=>{const es=autoverifica();const ok=es.filter(e=>e.ok).length;el('#sys-esiti').innerHTML=html`<p><b>${ok}/${es.length} controlli superati</b></p><ul class="elenco-piatto piccolo">${es.map(e=>html`<li>${e.ok?icona('ok','piccola'):icona('errore','piccola')}${e.nome}</li>`)}</ul>`};
 AZIONI['sys-pulisci-orfani']=async()=>{const v=await verificaArchivio();for(const k of v.orfani)await idbDel('file',k);avviso('Eliminati '+v.orfani.length+' contenuti orfani');render()};
@@ -7075,7 +7346,7 @@ AZIONI['tachigrafo-zip']=async d=>{
 const MM=96/25.4;
 function intestazioneCartaIntestata(){
   const a=stato.azienda;const righe=(a.cartaIntestata&&a.cartaIntestata.righe)||[];
-  return html`<div class="carta-intestata"><img src="{{IMG:logo}}" alt=""><div class="dati"><b>${a.ragioneSociale}</b>${righe.map(r=>html`${r}<br>`)}</div></div>`;
+  return html`<div class="carta-intestata ${a.colore?'con-fascia':''}">${a.colore?html`<i class="fascia"></i><i class="fascia due"></i>`:''}${immagineAzienda('logo')?html`<img src="{{IMG:logo}}" alt="">`:''}<div class="dati"><b>${a.ragioneSociale}</b>${righe.map(r=>html`${r}<br>`)}</div></div>`;
 }
 function pieStandard(titolo){return html`<span>${titolo||''}</span><span class="numero-pagina">Pagina <span data-n></span> di <span data-m></span></span>`}
 // Sostituisce i segnaposto immagine nelle pagine (le immagini non si salvano nello storico dei generati)
@@ -11535,7 +11806,8 @@ function datiIniziali(soloStruttura){
   // I dati veri dell'azienda stanno fuori dall'applicazione, in azienda/ (vedi README): se quel file
   // è stato incluso nella costruzione, la prima apertura parte già compilata; altrimenti
   // l'applicazione parte vuota e i dati si inseriscono a mano o si ripristinano da un backup.
-  if(typeof datiAzienda==='function') datiAzienda(s);
+  // Valgono solo per la ditta principale: le altre nascono vuote.
+  if(typeof datiAzienda==='function'&&dittaAttiva==='principale') datiAzienda(s);
   return s;
 }
 
@@ -11966,16 +12238,20 @@ const POS_TESTO={"origine": "il modello aziendale", "intestazione": [], "pie": [
 // ---------------------------------------------------------------------
 // Avvio: apre il database, carica (o crea) lo stato, applica tema e preferenze, disegna.
 // ---------------------------------------------------------------------
+// il logo generico dell'app: letto qui, prima che i dati di una ditta (inclusi dopo questo file) lo sostituiscano
+const LOGO_APP=IMMAGINI.logo;
 async function avvia(){
   try{ applicaTema(localStorage.getItem('pavimass-tema')||'sistema'); }catch(e){ applicaTema('sistema'); }
-  el('#marchio-logo').src=IMMAGINI.logo;
   el('#btn-tema').addEventListener('click',cicloTema);
   el('#btn-annulla').addEventListener('click',annulla);
   el('#btn-ripristina').addEventListener('click',ripristina);
   el('#spia-backup').addEventListener('click',()=>vai('impostazioni?backup=1'));
   try{
+    await caricaElencoDitte();
+    disegnaMarchio(IMMAGINI.logo);
     await apriDb();
     await caricaStato();
+    await leggiColoriLogo(); // prima di disegnare, così i colori non cambiano sotto gli occhi
   }catch(e){
     el('#contenuto').innerHTML=html`<div class="avviso-inline critico">${icona('errore')}<div class="corpo"><b>Non riesco ad aprire l'archivio del browser.</b><br>${(e&&e.message)||e}<br><br>Se stai usando una finestra privata, aprilo in una finestra normale: la navigazione privata non conserva i dati. Se il problema resta, prova un altro browser (Safari o Chrome).</div></div>`;
     return;
