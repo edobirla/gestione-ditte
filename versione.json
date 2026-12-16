@@ -1,8 +1,15 @@
 {
- "versione": "1.33",
- "impronta": "e33af5a668",
- "data": "2026-12-16T18:26:17+01:00",
+ "versione": "1.34",
+ "impronta": "3cc1377327",
+ "data": "2026-12-16T19:09:06+01:00",
  "storico": [
+  {
+   "versione": "1.34",
+   "data": "2026-12-16T19:09:06+01:00",
+   "novita": [
+    "Nel consorzio i cantieri con le consorziate: per ogni ditta le sue lavorazioni, gli operai, il preposto e le date; il cantiere si può creare anche nell'archivio della consorziata; documenti delle consorziate nel pacchetto per la committenza; logo di ogni consorziata. Corretto un errore: modificando un cantiere si perdeva il collegamento al PDF del PSC"
+   ]
+  },
   {
    "versione": "1.33",
    "data": "2026-12-16T18:26:17+01:00",
@@ -100,13 +107,6 @@
    "data": "2026-10-23T17:35:33+02:00",
    "novita": [
     "Documenti firmati con la stessa qualità dell'originale"
-   ]
-  },
-  {
-   "versione": "1.19",
-   "data": "2026-10-23T17:23:21+02:00",
-   "novita": [
-    "Firma leggibile e documenti firmati, pacchetto ordinato"
    ]
   }
  ]

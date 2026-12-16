@@ -697,6 +697,13 @@ input[type=checkbox],input[type=radio]{width:17px;height:17px;accent-color:var(-
 .foto-mezzo-bottone{padding:0;border:0;background:none;cursor:pointer;width:200px;border-radius:var(--r-lg);overflow:hidden;box-shadow:0 0 0 1px var(--line)}
 .da-sistemare .righe-doc li{grid-template-columns:8px minmax(0,1fr) auto 18px}
 .da-sistemare summary{cursor:pointer;padding:10px 0 4px}
+.sigla-piccola.con-logo{width:46px;height:30px;background:none;border-radius:0} .sigla-piccola.con-logo img{width:100%;height:100%;object-fit:contain;display:block;min-width:0;min-height:0}
+.sigla-piccola.grande{width:64px;height:64px;border-radius:16px;font-size:20px} .sigla-piccola.con-logo.grande{width:120px;height:64px;border-radius:0} .sigla-piccola.con-logo.enorme{width:min(340px,70vw);height:180px}
+.sigla-piccola.ditta:not(.grande){margin:0 8px}
+.sigla-piccola .logo-notte{display:none!important}
+[data-tema="scuro"] .sigla-piccola.due .logo-giorno{display:none!important} [data-tema="scuro"] .sigla-piccola.due .logo-notte{display:block!important}
+@media (prefers-color-scheme:dark){:root:not([data-tema="chiaro"]) .sigla-piccola.due .logo-giorno{display:none!important} :root:not([data-tema="chiaro"]) .sigla-piccola.due .logo-notte{display:block!important}}
+.testa-ditta{display:flex;align-items:center;gap:18px} .logo-ditta-bottone{background:none;border:0;padding:0;cursor:pointer;flex:none;display:grid;justify-items:center;gap:4px;color:var(--ink-3)}
 .sigla-piccola{width:30px;height:30px;border-radius:9px;background:var(--ks);color:var(--kc);display:grid;place-items:center;font-weight:600;font-size:11px;flex:none}
 
 /* ---- budget ---- */
@@ -1993,6 +2000,11 @@ function autoverifica(){
   t('idoneità: RLS mancante blocca',idon.idonea===false&&idon.motivi[0].includes('RLS'));
   {const tt=[{id:'rischio_alto_16',ambito:'persona',obbligatorio:'si',bloccaIdoneita:true,nome:'Corso'},{id:'aggiornamento_rischio_alto',ambito:'persona',obbligatorio:'no',nome:'Agg.'}],c={tipoId:'rischio_alto_16',soggettoId:'p',dataEmissione:'2020-01-01',dataScadenza:'2025-01-01'},a={tipoId:'aggiornamento_rischio_alto',soggettoId:'p',dataEmissione:'2025-01-01',dataScadenza:'2030-01-01'};
    t('aggiornamento vale al posto del corso',idoneitaPersona({},[c,a],tipiBloccanti(tt),'2026-01-01').idonea&&!idoneitaPersona({},[c],tipiBloccanti(tt),'2026-01-01').idonea&&corsoAggiornato(c,[c,a])&&!corsoAggiornato(c,[c]))}
+  {const s={cantieri:[{id:'k',nome:'Prova',tipi:['p_gres'],indirizzo:{},operai:['mio','a1','b1'],affidamenti:[{consorziataId:'b',tipi:['p_gres']}]}],persone:[{id:'mio'},{id:'a1',consorziataId:'a'},{id:'a_x',consorziataId:'a'},{id:'b1',consorziataId:'b'}]};
+   salvaAffidamento(s,'k','a',{t:{c1:['m_premiscelato']},operai:['a_x'],prepostoId:'a_x'});const k=s.cantieri[0];
+   t('affidamento: cambia solo i suoi operai e aggiunge la lavorazione',k.operai.join()==='mio,b1,a_x'&&k.tipi.join()==='p_gres,m_premiscelato'&&k.affidamenti.length===2&&k.lavorazioni.join()==='1,2');
+   const d={persone:[{id:'x'}]},n=cantierePerConsorziata(d,{azienda:{ragioneSociale:'Consorzio Prova',piva:'1'}},Object.assign({importoContratto:9},k),k.affidamenti[1],null);
+   t('cantiere nella consorziata: solo i suoi lavori e operai, senza importi',n.tipi.join()==='m_premiscelato'&&n.operai.join()==='x'&&n.prepostoId==='x'&&!('importoContratto' in n)&&d.clienti.length===1&&n.affidatariaId===d.clienti[0].id)}
   t('extraUE applicabile',tipoApplicabile({ambito:'persona',obbligatorio:'extraUE'},persona)===true);
   t('extraUE non applicabile a Romania',tipoApplicabile({ambito:'persona',obbligatorio:'extraUE'},{nazionalita:'Romania'})===false);
   const mese={giorni:{'1':{ore:8},'2':{ore:8},'3':{codice:'FE'},'4':{ore:8}},aggiustamenti:[{sigla:'brc',importo:15}]};
@@ -2278,6 +2290,7 @@ function documentiDi(tipoSoggetto,id){return stato.documenti.filter(d=>d.soggett
 // Le persone delle consorziate stanno nello stesso elenco (stessa scheda, stessi documenti) ma con consorziataId:
 // squadra, presenze, buste e dichiarazioni della ditta contano solo le proprie
 function personeProprie(){return stato.persone.filter(p=>!p.consorziataId)}
+function operaiPropri(c){return (c.operai||[]).map(id=>persona(id)).filter(p=>p&&!p.consorziataId)}
 function personeAttive(){return personeProprie().filter(p=>p.attivo)}
 function nomeCliente(id){const c=cliente(id);return c?c.ragioneSociale:''}
 function nomeCantiere(id){const c=cantiere(id);return c?c.nome:''}
@@ -3570,8 +3583,8 @@ function scegliFile(opz){
 // L'app lo controlla all'avvio, ogni mezz'ora e quando torna in primo piano: se è diversa avvisa,
 // e «Aggiorna ora» scarica la pagina nuova scavalcando le copie del browser. I dati non si toccano.
 // ---------------------------------------------------------------------
-const VERSIONE_APP='e33af5a668';   // impronta del contenuto: dice se è cambiato qualcosa
-const NUMERO_VERSIONE='1.33'; // il numero per le persone: 1.0, 1.1…
+const VERSIONE_APP='3cc1377327';   // impronta del contenuto: dice se è cambiato qualcosa
+const NUMERO_VERSIONE='1.34'; // il numero per le persone: 1.0, 1.1…
 function appPubblicata(){return location.protocol==='https:'}
 async function controllaAggiornamento(manuale){
   if(!appPubblicata()){if(manuale)avviso('Il controllo funziona sull\'app pubblicata, non su questa copia locale');return null}
@@ -4560,12 +4573,13 @@ function checklistCantiere(c,opz){
   };
   const aggiungi=(v)=>{if(chiesto(v))voci.push(v)};
   // documenti d'impresa obbligatori
-  for(const t of stato.tipiDocumento.filter(t=>t.ambito==='azienda'&&t.obbligatorio==='si')){
-    const docs=documentiAzienda().filter(d=>d.tipoId===t.id);
+  const ditteQui=[{gruppo:'Impresa',soggetto:stato.azienda.ragioneSociale,soggettoTipo:'azienda',docs:documentiAzienda()},...affidamenti(c).map(a=>({gruppo:'Consorziate',soggetto:nomeConsorziata(a.consorziataId),soggettoTipo:'consorziata',consorziataId:a.consorziataId,docs:documentiDi('consorziata',a.consorziataId)}))];
+  for(const {docs:suoi,...ditta} of ditteQui) for(const t of stato.tipiDocumento.filter(t=>t.ambito==='azienda'&&t.obbligatorio==='si')){
+    const docs=suoi.filter(d=>d.tipoId===t.id);
     const m=migliorDocumento(docs,t,oggiIso,s);
     let stato_='richiedere',motivo='';
     if(m){ if(m.info.stato==='scaduto'){stato_='scaduto';motivo='scaduto il '+fData(m.info.data)} else if(!(m.doc.file||[]).length){stato_='senzafile';motivo='registrato ma senza file'} else {stato_='ok'} if(t.recenteMesi&&m.doc.dataEmissione&&giorniTra(m.doc.dataEmissione,oggiIso)>t.recenteMesi*31){stato_='scaduto';motivo='più vecchia di '+t.recenteMesi+' mesi'} }
-    aggiungi({gruppo:'Impresa',nome:t.nome,tipo:t,soggetto:stato.azienda.ragioneSociale,soggettoTipo:'azienda',doc:m?m.doc:null,info:m?m.info:null,stato:stato_,motivo});
+    aggiungi({...ditta,nome:t.nome,tipo:t,doc:m?m.doc:null,info:m?m.info:null,stato:stato_,motivo});
   }
   // per ogni operaio assegnato
   const operai=(c.operai||[]).map(id=>persona(id)).filter(Boolean);
@@ -4574,14 +4588,15 @@ function checklistCantiere(c,opz){
     for(const t of stato.tipiDocumento.filter(t=>t.ambito==='persona'&&t.obbligatorio!=='no')){
       if(!tipoApplicabile(t,p)) continue;
       // nel cantiere il corso preposto si chiede solo al preposto nominato per quel cantiere
-      if(t.obbligatorio==='preposto'&&c.prepostoId!==p.id) continue;
+      if(t.obbligatorio==='preposto'&&c.prepostoId!==p.id&&!affidamenti(c).some(a=>a.prepostoId===p.id)) continue;
       // le nomine di preposto e addetti sono documenti del cantiere (preparate con il POS), non della persona
-      if(t.id==='nomina_persona'){const q=p.qualifiche||[];
+      if(t.id==='nomina_persona'){if(p.consorziataId) continue; // le nomine dei suoi le fa la sua ditta
+        const q=p.qualifiche||[];
         const servono=[['nomina_preposto_cantiere','preposto',c.prepostoId===p.id],['nomina_antincendio_cantiere','antincendio',q.includes('antincendio')],['nomina_primo_soccorso_cantiere','primo soccorso',q.includes('primoSoccorso')]].filter(x=>x[2]);
         if(!servono.length) continue;
         const trovate=servono.map(([id,r])=>({r,d:(c.documentiProdotti||[]).filter(d=>d.modelloId===id&&d.generatoId).pop()}));
         const mancano=trovate.filter(x=>!x.d);
-        aggiungi({gruppo:'Operai',nome:'Nomina '+servono.map(x=>x[1]).join(', '),tipo:t,soggetto:nomePersona(p),soggettoTipo:'persona',persona:p,stato:mancano.length?'preparare':'ok',motivo:mancano.length?'manca: '+mancano.map(x=>x.r).join(', '):'',nomine:trovate.filter(x=>x.d).map(x=>({r:x.r,g:x.d.generatoId})),azione:mancano.length?'nomine':null});
+        aggiungi({gruppo:'Operai',nome:'Nomina '+servono.map(x=>x[1]).join(', '),tipo:t,soggetto:nomePersonaDitta(p),soggettoTipo:'persona',persona:p,stato:mancano.length?'preparare':'ok',motivo:mancano.length?'manca: '+mancano.map(x=>x.r).join(', '):'',nomine:trovate.filter(x=>x.d).map(x=>({r:x.r,g:x.d.generatoId})),azione:mancano.length?'nomine':null});
         continue}
       const gruppo=gruppoAlternativo(t.id);const k=gruppo?gruppo.join('|'):t.id; if(visti.has(k)) continue; visti.add(k);
       const tipi=gruppo?stato.tipiDocumento.filter(x=>gruppo.includes(x.id)):[t];
@@ -4590,7 +4605,7 @@ function checklistCantiere(c,opz){
       let stato_='richiedere',motivo='';
       if(best){ if(best.info.stato==='scaduto'){stato_='scaduto';motivo='scaduto il '+fData(best.info.data)} else if(!(best.doc.file||[]).length){stato_='senzafile';motivo='registrato ma senza file'} else stato_='ok' }
       else if(t.obbligatorio==='ruolo'&&!(p.qualifiche||[]).length){stato_='na';motivo='nessun ruolo'}
-      aggiungi({gruppo:'Operai',nome,tipo:best?best.tipo:t,soggetto:nomePersona(p),soggettoTipo:'persona',persona:p,doc:best?best.doc:null,info:best?best.info:null,stato:stato_,motivo,bloccante:!!(t.bloccaIdoneita)});
+      aggiungi({gruppo:'Operai',nome,tipo:best?best.tipo:t,soggetto:nomePersonaDitta(p),soggettoTipo:'persona',persona:p,doc:best?best.doc:null,info:best?best.info:null,stato:stato_,motivo,bloccante:!!(t.bloccaIdoneita)});
     }
   }
   // sicurezza del cantiere
@@ -4635,11 +4650,11 @@ VISTE.cantieri=function(r){
   const righe=cantieriF.map(c=>({c,ck:checklistCantiere(c),eco:economiaCantiere(c.id,stato.movimenti),av:avanzamentoCantiere(c)}));
   const ordineStato={attivo:0,sospeso:1,preventivo:2,chiuso:3,archiviato:4};
   righe.sort((a,b)=>(ordineStato[a.c.stato]??9)-(ordineStato[b.c.stato]??9)||(b.c.dataInizio||'').localeCompare(a.c.dataInizio||''));
-  return html`${testa}${barra}<div class="guscio"><div class="scheda scheda-tabella"><table class="tabella"><thead><tr><th>Cantiere</th><th class="nascondi-telefono">Committente</th><th>Avanzamento</th><th class="nascondi-telefono">Squadra</th><th class="num nascondi-telefono">Documenti</th><th class="num">Margine</th></tr></thead><tbody>
+  return html`${testa}${barra}<div class="guscio"><div class="scheda scheda-tabella"><table class="tabella"><thead><tr><th>Cantiere</th><th class="nascondi-telefono">Committente</th><th>Avanzamento</th><th class="nascondi-telefono">${eConsorzio()?'Consorziate':'Squadra'}</th><th class="num nascondi-telefono">Documenti</th><th class="num">Margine</th></tr></thead><tbody>
   ${righe.map(x=>{const c=x.c;return html`<tr class="cliccabile" data-azione="vai" data-href="cantieri/${c.id}"><td><span class="chi ${coloreCantiere(c)}"><span class="puntino"></span><span><b>${c.nome}</b><span>${[c.indirizzo&&c.indirizzo.comune,(c.lavorazioni||[]).map(id=>(stato.lavorazioni.find(l=>l.id===id)||{}).breve).filter(Boolean).slice(0,2).join(', ')].filter(Boolean).join(' · ')}</span></span></span></td>
     <td class="nascondi-telefono">${nomeCliente(c.committenteId)||nomeCliente(c.affidatariaId)||html`<span class="silenzioso">—</span>`}</td>
     <td style="min-width:170px">${CHIUSI.includes(c.stato)?html`<span class="pillola">${STATI_CANTIERE[c.stato]}${fineCantiere(c)?' il '+fDataBreve(fineCantiere(c)):''}</span>`:x.av?html`<div class="scad-cella"><div class="traccia"><i class="${x.av.ritardo?'tardi':''}" style="width:${Math.min(100,Math.max(3,x.av.fr*100))}%"></i></div><span class="piccolo ${x.av.ritardo?'bad-t':'silenzioso'}">${x.av.ritardo?'in ritardo di '+plurale(x.av.ritardo,'giorno','giorni'):'fine '+fData(c.dataFine)}</span></div>`:html`<span class="piccolo silenzioso">${c.stato==='sospeso'?'sospeso · ':''}${c.periodoTesto||'date da scrivere'}</span>`}</td>
-    <td class="nascondi-telefono"><span class="pila">${(c.operai||[]).slice(0,6).map(id=>persona(id)?avatar(persona(id),'mini'):'')}</span></td>
+    <td class="nascondi-telefono">${eConsorzio()?html`<span class="riga stretta">${affidamenti(c).map(a=>siglaDitta(a.consorziataId))}</span>`:html`<span class="pila">${(c.operai||[]).slice(0,6).map(id=>persona(id)?avatar(persona(id),'mini'):'')}</span>`}</td>
     <td class="num nascondi-telefono"><b>${x.ck.pronti}</b><span class="silenzioso">/${x.ck.totale}</span>${x.ck.urgenti.length?html` <span class="pillola scaduto">${x.ck.urgenti.length}</span>`:''}</td>
     <td class="num">${x.eco.entrate||x.eco.uscite?html`<b class="${x.eco.margine<0?'bad-t':''}">${fEuro(x.eco.margine,0)}</b>`:html`<span class="silenzioso">—</span>`}</td></tr>`})}</tbody></table></div></div>`;
 };
@@ -4706,8 +4721,8 @@ function vistaCantiere(id,r){
   ${av&&av.ritardo?html`<div class="avviso-inline attenzione">${icona('calendario')}<div class="corpo"><b>La fine era prevista il ${fData(c.dataFine)}.</b> Se i lavori sono finiti chiudi il cantiere, altrimenti sposta la fine lavori.</div><button class="pulsante piccolo primario" data-azione="cantiere-chiudi" data-id="${c.id}">Chiudi cantiere</button><button class="pulsante piccolo" data-azione="cantiere-sposta-fine" data-id="${c.id}">Sposta la fine</button></div>`:''}
   ${ck.urgenti.length&&!cantiereChiuso(c)?html`<div class="avviso-inline critico">${icona('errore')}<div class="corpo"><b>Prima dell'ingresso in cantiere:</b> ${ck.urgenti.map(v=>html`${v.soggetto}: ${v.nome}${v.motivo?' ('+v.motivo+')':''}`).reduce((a,b)=>html`${a} · ${b}`)}</div></div>`:''}
   ${(()=>{const m=motiviApertura(c);return m.length&&!c.denuncia.data&&!cantiereChiuso(c)?html`<div class="avviso-inline attenzione">${icona('attenzione')}<div class="corpo"><b>Serve la denuncia di apertura cantiere:</b> ${m.join(' e ')}.</div><button class="pulsante piccolo" data-azione="apertura-stampa" data-id="${c.id}">${icona('stampa','piccola')}Prepara il foglio</button></div>`:''})()}
-  ${linguette('cantiere:'+c.id,[{id:'panoramica',testo:'Panoramica'},{id:'checklist',testo:'Documenti per la committenza',contatore:ck.pronti+'/'+ck.totale,critico:ck.urgenti.length>0},{id:'pagamenti',testo:'Pagamenti del mese'},{id:'squadra',testo:'Squadra',contatore:(c.operai||[]).length||null},{id:'scheda',testo:'Dati e figure'},{id:'documenti',testo:'Sicurezza e documenti'},{id:'economia',testo:'Economia'},{id:'diario',testo:'Diario e invii'}],ling)}
-  ${ling==='panoramica'?schedaCantierePanoramica(c,ck):ling==='scheda'?schedaCantiereAnagrafica(c):ling==='squadra'?schedaCantiereSquadra(c):ling==='documenti'?schedaCantiereDocumenti(c):ling==='checklist'?schedaCantiereChecklist(c,ck):ling==='pagamenti'?schedaCantierePagamenti(c):ling==='economia'?schedaCantiereEconomia(c):schedaCantiereDiario(c)}`;
+  ${linguette('cantiere:'+c.id,[{id:'panoramica',testo:'Panoramica'},{id:'checklist',testo:'Documenti per la committenza',contatore:ck.pronti+'/'+ck.totale,critico:ck.urgenti.length>0},{id:'pagamenti',testo:'Pagamenti del mese'},...(eConsorzio()?[{id:'consorziate',testo:'Consorziate',contatore:affidamenti(c).length||null}]:[]),{id:'squadra',testo:eConsorzio()?'Squadra nostra':'Squadra',contatore:operaiPropri(c).length||null},{id:'scheda',testo:'Dati e figure'},{id:'documenti',testo:'Sicurezza e documenti'},{id:'economia',testo:'Economia'},{id:'diario',testo:'Diario e invii'}],ling)}
+  ${ling==='panoramica'?schedaCantierePanoramica(c,ck):ling==='scheda'?schedaCantiereAnagrafica(c):ling==='consorziate'?schedaCantiereConsorziate(c):ling==='squadra'?schedaCantiereSquadra(c):ling==='documenti'?schedaCantiereDocumenti(c):ling==='checklist'?schedaCantiereChecklist(c,ck):ling==='pagamenti'?schedaCantierePagamenti(c):ling==='economia'?schedaCantiereEconomia(c):schedaCantiereDiario(c)}`;
 }
 function schedaCantierePanoramica(c,ck){
   // documenti pronti persona per persona (dalla checklist), più l'impresa
@@ -4721,8 +4736,9 @@ function schedaCantierePanoramica(c,ck){
   return html`<div class="bento">
     <div class="guscio c-7"><div class="scheda"><div class="intesta"><h2>Documenti pronti per persona</h2><a class="vai" data-azione="linguetta-cantiere" data-id="${c.id}" data-valore="checklist">Checklist ${icona('destra','piccola')}</a></div>
       ${impresa.length?html`<div class="riga-ck"><span class="icona-tipo">${icona('azienda','piccola')}</span><div><b>${nomeImpresa(true)||'Impresa'}</b><span class="${impresa.some(v=>v.stato!=='ok')?'warn-t':''}">${impresa.filter(v=>v.stato!=='ok').map(v=>v.nome).join(', ')||'tutto pronto'}</span></div>${pips(impresa)}</div>`:''}
-      ${Array.from(perPersona.values()).map(({p,voci})=>{const male=voci.filter(v=>v.stato!=='ok');return html`<a class="riga-ck" href="#/operai/${p.id}">${avatar(p,'medio')}<div><b>${nomePersona(p)}</b><span class="${male.some(v=>v.stato==='scaduto'||v.bloccante)?'bad-t':male.length?'warn-t':''}">${male.length?'Manca: '+male.map(v=>v.nome+(v.motivo?' ('+v.motivo+')':'')).join(', '):'Tutto pronto'}</span></div>${pips(voci)}</a>`})}
-      ${perPersona.size?'':html`<p class="secondario piccolo">Nessun operaio assegnato: aggiungilo nella linguetta Squadra.</p>`}
+      ${affidamenti(c).map(a=>{const voci=ck.voci.filter(v=>v.consorziataId===a.consorziataId&&v.stato!=='na'),male=voci.filter(v=>v.stato!=='ok');return html`<a class="riga-ck" href="#/consorziate/${a.consorziataId}">${siglaDitta(a.consorziataId)}<div><b>${nomeConsorziata(a.consorziataId)}</b><span class="${male.length?'warn-t':''}">${male.map(v=>v.nome+(v.motivo?' ('+v.motivo+')':'')).join(', ')||'tutto pronto'}</span></div>${pips(voci)}</a>`})}
+      ${Array.from(perPersona.values()).map(({p,voci})=>{const male=voci.filter(v=>v.stato!=='ok');return html`<a class="riga-ck" href="#/operai/${p.id}">${avatar(p,'medio')}<div><b>${nomePersonaDitta(p)}</b><span class="${male.some(v=>v.stato==='scaduto'||v.bloccante)?'bad-t':male.length?'warn-t':''}">${male.length?'Manca: '+male.map(v=>v.nome+(v.motivo?' ('+v.motivo+')':'')).join(', '):'Tutto pronto'}</span></div>${pips(voci)}</a>`})}
+      ${perPersona.size?'':html`<p class="secondario piccolo">Nessun operaio assegnato: aggiungilo nella linguetta ${eConsorzio()?'Consorziate':'Squadra'}.</p>`}
       <div class="riga mt"><a class="pulsante" href="#/cantieri/${c.id}/pacchetto">${icona('pacchetto','piccola')}Pacchetto per entrare in cantiere</a><button class="pulsante discreto" data-azione="linguetta-cantiere" data-id="${c.id}" data-valore="pagamenti">Pagamenti del mese</button></div></div></div>
     <div class="guscio c-5"><div class="scheda"><div class="intesta"><h2>Economia</h2><span class="piccolo silenzioso">imponibile</span><a class="vai" data-azione="linguetta-cantiere" data-id="${c.id}" data-valore="economia">Movimenti ${icona('destra','piccola')}</a></div>
       ${eco.entrate||eco.uscite?html`<div class="grande-numero ${eco.margine<0?'bad-t':''}">${eco.margine>=0?'+':''}${fEuro(eco.margine,0).replace(' €','')}<small>€ margine</small></div><div class="coppia"><div><div class="k">Fatturato</div><div class="v">${fEuro(eco.entrate,0)}</div></div><div><div class="k">Costi</div><div class="v">${fEuro(eco.uscite,0)}</div></div></div>`:html`<p class="secondario piccolo">Ancora nessun movimento collegato. Le fatture e le spese assegnate a questo cantiere in Budget compaiono qui.</p><button class="pulsante piccolo" data-azione="movimento-nuovo" data-cantiere="${c.id}">${icona('piu','piccola')}Nuovo movimento</button>`}</div></div>
@@ -4744,7 +4760,7 @@ function schedaCantiereAnagrafica(c){
   </div>`;
 }
 function schedaCantiereSquadra(c){
-  const operai=(c.operai||[]).map(id=>persona(id)).filter(Boolean);
+  const operai=operaiPropri(c);
   const qualificati=personeQualificatePreposto();
   return html`<div class="griglia due"><div class="scheda"><h3>Lavorazioni previste</h3>${tipiCantiere(c).length?html`<ol>${tipiCantiere(c).map(t=>html`<li>${t.nome}</li>`)}</ol>`:html`<p>${daCompilare('lavorazioni da scegliere')}</p>`}
     <div class="campi mt"><div class="campo"><span class="etichetta-campo">Uomini/giorno</span><div>${valoreODaCompilare(c.uominiGiorno)}</div></div><div class="campo"><span class="etichetta-campo">Orari</span><div>${valoreODaCompilare(c.orari)}</div></div></div></div>
@@ -4825,7 +4841,7 @@ function rendiGruppoChecklist(gruppo,voci,c){
   // un operaio per riga: si apre solo chi ha qualcosa da sistemare
   const perPersona=raggruppa(voci,v=>v.persona?v.persona.id:v.soggetto);
   const parti=riassuntoChecklist(voci);
-  return html`<details class="ck-sezione grande" ${parti.length?'open':''}><summary><span class="freccia">${icona('destra','piccola')}</span><b class="spazio">Operai</b>${parti.length?parti.map(x=>html`<span class="pillola ${x.cl} piccolo">${x.t}</span> `):html`<span class="pillola valido piccolo">${icona('ok','piccola')}tutti in regola</span>`}<span class="conteggio">${perPersona.size} person${perPersona.size===1?'a':'e'}</span></summary><div class="ck-corpo">${Array.from(perPersona.entries()).map(([k,vv])=>{const p=vv[0].persona;return sezioneChecklist(p?nomePersona(p):String(k),vv,c,p?avatar(p):'')})}</div></details>`;
+  return html`<details class="ck-sezione grande" ${parti.length?'open':''}><summary><span class="freccia">${icona('destra','piccola')}</span><b class="spazio">Operai</b>${parti.length?parti.map(x=>html`<span class="pillola ${x.cl} piccolo">${x.t}</span> `):html`<span class="pillola valido piccolo">${icona('ok','piccola')}tutti in regola</span>`}<span class="conteggio">${perPersona.size} person${perPersona.size===1?'a':'e'}</span></summary><div class="ck-corpo">${Array.from(perPersona.entries()).map(([k,vv])=>{const p=vv[0].persona;return sezioneChecklist(p?nomePersonaDitta(p):String(k),vv,c,p?avatar(p):'')})}</div></details>`;
 }
 function schedaCantiereChecklist(c,ck){
   const gruppi=raggruppa(ck.voci,v=>v.gruppo);
@@ -4971,11 +4987,11 @@ function dialogoCantiere(c){
     for(const f of FIGURE_CANTIERE.filter(f=>f.tipo==='professionista')){const i=v.querySelector(`[name="${f.chiave}"]`);i.addEventListener('change',()=>riempi('fig_'+f.chiave,datiProfessionista(stato.professionisti.find(p=>normalizzaTesto([p.titolo,p.nome].filter(Boolean).join(' '))===normalizzaTesto(i.value)))))}};
   return dialogoModulo(nuovo?'Nuovo cantiere':'Modifica '+c.nome,campi,val,{alMontaggio,pulsantiExtra:[{testo:'Compila dal PSC',sinistra:true,fn:v=>compilaDalPsc(v).then(id=>{if(id)pscFileId=id;return false})}],validaTutto:v=>{if(v.dataInizio&&v.dataFine&&v.dataFine<v.dataInizio)return 'La fine lavori precede l\'inizio';if(v.denuncia.dal&&v.denuncia.al&&v.denuncia.al<v.denuncia.dal)return 'Il periodo della denuncia è incoerente';if(v.prepostoId&&!(v.operai||[]).includes(v.prepostoId))return 'Il preposto deve essere fra gli operai assegnati';return null}}).then(v=>{
     if(!v) return;
-    v.tipi=Object.values(v.tipiSel||{}).flat();delete v.tipiSel;v.lavorazioni=unici(TIPI_LAVORAZIONE.filter(t=>v.tipi.includes(t.id)).map(t=>t.cat));v.anno=+v.anno;
+    v.tipi=Object.values(v.tipiSel||{}).flat();delete v.tipiSel;v.lavorazioni=unici(TIPI_LAVORAZIONE.filter(t=>v.tipi.includes(t.id)).map(t=>t.cat));v.anno=+v.anno;v.operai=[...(v.operai||[]),...(c.operai||[]).filter(id=>(persona(id)||{}).consorziataId)];
     const {comm,aff}=v;delete v.comm;delete v.aff;const fig={};for(const f of FIGURE_CANTIERE){fig[f.chiave]=v['fig_'+f.chiave];delete v['fig_'+f.chiave]}
     const risolvi=(s,x)=>{x.committenteId=clienteDaNome(s,v.committenteId,'committente',comm);x.affidatariaId=clienteDaNome(s,v.affidatariaId,'affidataria',aff);for(const f of FIGURE_CANTIERE.filter(f=>f.tipo==='professionista'))x[f.chiave]=professionistaDaNome(s,v[f.chiave],f.ruoloProf,fig[f.chiave]);if(pscFileId)x.psc.fileId=pscFileId};
     if(nuovo){const id=nuovoId('ca');esegui('Nuovo cantiere '+v.nome,s=>{const x=Object.assign({id,documentiProdotti:[],checklistExtra:[],invii:[],diario:[],creato:new Date().toISOString()},v);s.cantieri.push(x);risolvi(s,x);assegnaFattureAiCantieri(s)});vai('cantieri/'+id)}
-    else esegui('Modificato cantiere '+v.nome,s=>{const x=s.cantieri.find(x=>x.id===c.id);Object.assign(x,v);x.psc=Object.assign({},c.psc,v.psc);x.denuncia=Object.assign({},c.denuncia,v.denuncia);risolvi(s,x);assegnaFattureAiCantieri(s)});
+    else esegui('Modificato cantiere '+v.nome,s=>{const x=s.cantieri.find(x=>x.id===c.id),psc=Object.assign({},x.psc,v.psc),denuncia=Object.assign({},x.denuncia,v.denuncia);Object.assign(x,v,{psc,denuncia});for(const a of x.affidamenti||[])a.tipi=a.tipi.filter(t=>v.tipi.includes(t));risolvi(s,x);assegnaFattureAiCantieri(s)});
   });
 }
 
@@ -7603,7 +7619,7 @@ function organicoMedio(anno){
 function contestoDichiarazione(c,opz){
   opz=opz||{};
   const a=stato.azienda;const leg=legaleRappresentante();const comm=c?cliente(c.committenteId):null;const aff=c?cliente(c.affidatariaId):null;const cse=c?professionista(c.cseId):null;
-  const operai=c?(c.operai||[]).map(id=>persona(id)).filter(Boolean):[];
+  const operai=c?operaiPropri(c):[];
   const prep=c&&c.prepostoId?persona(c.prepostoId):null;
   const rls=persona(a.rlsId),rspp=persona(a.rsppId);
   // ogni segnaposto dice cosa manca e dove si scrive, non il nome tecnico del campo
@@ -7729,7 +7745,7 @@ function salvaDichiarazione(m,c,st,pagine){
 // Usa #stampa per impaginare: va chiamata prima di aprire un'anteprima, non durante.
 const NOMINE_CANTIERE=[['nomina_preposto_cantiere',null],['nomina_antincendio_cantiere','antincendio'],['nomina_primo_soccorso_cantiere','primoSoccorso']];
 function generaNomineCantiere(cId,data){
-  const c=cantiere(cId);const operai=(c.operai||[]).map(id=>persona(id)).filter(Boolean);
+  const c=cantiere(cId);const operai=operaiPropri(c);
   const fatte=[],saltate=[],nuove=[];
   for(const [id,qualifica] of NOMINE_CANTIERE){
     const m=stato.modelli.dichiarazioni.find(x=>x.id===id);if(!m)continue;
@@ -8075,7 +8091,7 @@ function righePacchetto(c){
   const oggiIso=oggi(),s=soglie();
   const facoltativo=(gruppo,t,docs,sogg,persona)=>{const m=migliorDocumento(docs,t,oggiIso,s);if(!m||!(m.doc.file||[]).length)return;righe.push({v:{gruppo,nome:t.nome,tipo:t,soggetto:sogg,persona,doc:m.doc,info:m.info,stato:m.info.stato==='scaduto'?'scaduto':'ok'},file:m.doc.file,generati:[],facoltativo:true})};
   for(const t of stato.tipiDocumento.filter(t=>t.ambito==='azienda'&&(t.obbligatorio==='richiesta'||t.obbligatorio==='attrezzatura')))facoltativo('Impresa',t,documentiAzienda().filter(d=>d.tipoId===t.id),nomeImpresa()||'Impresa');
-  for(const p of (c.operai||[]).map(id=>persona(id)).filter(Boolean))for(const t of stato.tipiDocumento.filter(t=>t.ambito==='persona'&&t.obbligatorio==='richiesta'))facoltativo('Operai',t,documentiPersona(p.id).filter(d=>d.tipoId===t.id),nomePersona(p),p);
+  for(const p of (c.operai||[]).map(id=>persona(id)).filter(Boolean))for(const t of stato.tipiDocumento.filter(t=>t.ambito==='persona'&&t.obbligatorio==='richiesta'))facoltativo('Operai',t,documentiPersona(p.id).filter(d=>d.tipoId===t.id),nomePersonaDitta(p),p);
   righe.forEach((x,i)=>{x.i=i});
   return righe;
 }
@@ -8085,7 +8101,7 @@ const entraPacchetto=(x,sc)=>possibilePacchetto(x,sc)&&(x.facoltativo?!!sc.scelt
 // sezioni nell'ordine in cui si controllano (e in cui finiscono nello ZIP)
 function sezioniPacchetto(c,righe){
   const operai=(c.operai||[]).map(id=>persona(id)).filter(Boolean);
-  const sez=[['Impresa',x=>x.v.gruppo==='Impresa'],...operai.map(p=>[nomePersona(p),x=>x.v.gruppo==='Operai'&&x.v.persona&&x.v.persona.id===p.id,p]),['Sicurezza del cantiere',x=>x.v.gruppo==='Sicurezza cantiere'],['Dichiarazioni',x=>x.v.gruppo==='Dichiarazioni'],['Altri documenti richiesti',x=>x.v.gruppo==='Richieste dalla committenza']];
+  const sez=[['Impresa',x=>x.v.gruppo==='Impresa'],...affidamenti(c).map(a=>[nomeConsorziata(a.consorziataId),x=>x.v.consorziataId===a.consorziataId]),...operai.map(p=>[nomePersonaDitta(p),x=>x.v.gruppo==='Operai'&&x.v.persona&&x.v.persona.id===p.id,p]),['Sicurezza del cantiere',x=>x.v.gruppo==='Sicurezza cantiere'],['Dichiarazioni',x=>x.v.gruppo==='Dichiarazioni'],['Altri documenti richiesti',x=>x.v.gruppo==='Richieste dalla committenza']];
   const usate=new Set();const out=sez.map(([t,f,p])=>{const r=righe.filter(x=>!usate.has(x.i)&&f(x));r.forEach(x=>usate.add(x.i));return {titolo:t,persona:p,righe:r}});
   const resto=righe.filter(x=>!usate.has(x.i));if(resto.length)out.push({titolo:'Altro',righe:resto});
   return out.filter(s=>s.righe.length);
@@ -8112,9 +8128,9 @@ function vistaPacchetto(c,r){
       <td class="piccolo">${cellaFile(x)}</td><td class="piccolo">${v.info&&v.info.data?html`<span class="${v.info.stato==='scaduto'?'da-compilare':''}">${fData(v.info.data)}${v.info.stimata?' ~':''}</span>`:''}</td><td><span class="pillola ${st.cl}">${icona(st.ic,'piccola')}${st.t}</span></td></tr>`};
   return html`<div class="briciole"><a href="#/cantieri">Cantieri</a> › <a href="#/cantieri/${c.id}">${c.nome}</a> › Pacchetto committenza</div>
   <div class="testata"><div><h1>Pacchetto per la committenza</h1><div class="sotto">${c.nome} · ${nomeCliente(c.committenteId)||daCompilare('committente')} · affidataria ${nomeCliente(c.affidatariaId)||daCompilare()}</div></div><div class="azioni"><button class="pulsante" data-azione="checklist-copia" data-id="${c.id}">${icona('copia')}Copia checklist</button><button class="pulsante primario" data-azione="pacchetto-genera" data-id="${c.id}" ${blocchi.length?'disabled':''}>${icona('pacchetto')}Genera lo ZIP (${n} documenti)</button></div></div>
-  ${blocchi.length?html`<div class="avviso-inline critico">${icona('blocco')}<div class="corpo"><b>Blocco di conformità.</b> ${blocchi.map(b=>html`${nomePersona(b.p)}: ${b.tipo.nome} ${b.motivo}`).reduce((a,b)=>html`${a} · ${b}`)}. Mandare questi operai alla committenza è un rischio: togli le persone dal cantiere o regolarizza i documenti prima di generare il pacchetto.</div></div>`:''}
+  ${blocchi.length?html`<div class="avviso-inline critico">${icona('blocco')}<div class="corpo"><b>Blocco di conformità.</b> ${blocchi.map(b=>html`${nomePersonaDitta(b.p)}: ${b.tipo.nome} ${b.motivo}`).reduce((a,b)=>html`${a} · ${b}`)}. Mandare questi operai alla committenza è un rischio: togli le persone dal cantiere o regolarizza i documenti prima di generare il pacchetto.</div></div>`:''}
   <p class="secondario piccolo">Ogni riquadro dice cosa entra nello ZIP. I documenti scaduti entrano solo forzandoli con una motivazione; quelli «a richiesta» entrano solo se li spunti. Se un documento ha più file (per esempio fronte e retro) diventa un unico PDF.</p>
-  ${sezioniPacchetto(c,righe).map(s=>{const dentro=s.righe.filter(x=>entraPacchetto(x,sc)).length;return html`<div class="scheda pacchetto-sezione"><div class="intesta">${s.persona?avatar(s.persona,'mini'):html`<span class="icona-tipo">${icona(s.titolo==='Impresa'?'azienda':s.titolo==='Dichiarazioni'?'firma':'scudo','piccola')}</span>`}<h2>${s.titolo}</h2><span class="piccolo silenzioso">${dentro} di ${s.righe.length} nello ZIP</span></div>
+  ${sezioniPacchetto(c,righe).map(s=>{const dentro=s.righe.filter(x=>entraPacchetto(x,sc)).length;return html`<div class="scheda pacchetto-sezione"><div class="intesta">${s.persona?avatar(s.persona,'mini'):html`<span class="icona-tipo">${icona(s.titolo==='Impresa'||s.righe[0].v.gruppo==='Consorziate'?'azienda':s.titolo==='Dichiarazioni'?'firma':'scudo','piccola')}</span>`}<h2>${s.titolo}</h2><span class="piccolo silenzioso">${dentro} di ${s.righe.length} nello ZIP</span></div>
     <div class="tabella-scorri"><table class="tabella densa tabella-pacchetto"><thead><tr><th>Entra</th><th>Documento</th><th>File</th><th>Scadenza</th><th>Stato</th></tr></thead><tbody>${s.righe.map(riga)}</tbody></table></div></div>`})}`;
 }
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!ui.pacchetto)return;if(t.dataset.pacchettoEscludi!==undefined){ui.pacchetto.esclusi[+t.dataset.pacchettoEscludi]=!t.checked;render()}else if(t.dataset.pacchettoScegli!==undefined){ui.pacchetto.scelti[+t.dataset.pacchettoScegli]=t.checked;render()}});
@@ -8651,7 +8667,7 @@ function vistaPosWizard(c,r){
   let w=ui.posWizard;
   if(!w||w.cantiereId!==c.id){
     const ultimo=stato.pos.filter(p=>p.cantiereId===c.id).sort((a,b)=>b.revisione-a.revisione)[0];
-    w=ui.posWizard={cantiereId:c.id,passo:1,dati:{operai:ultimo?ultimo.operai.slice():(c.operai||[]).slice(),prepostoId:ultimo?ultimo.prepostoId:c.prepostoId,lavorazioni:[],tipi:ultimo&&ultimo.tipi?ultimo.tipi.slice():(c.tipi||(ultimo?TIPI_LAVORAZIONE.filter(t=>ultimo.lavorazioni.includes(t.cat)).map(t=>t.id):tipiCantiere(c).map(t=>t.id))).slice(),uominiGiorno:c.uominiGiorno,dataInizio:c.dataInizio,dataFine:c.dataFine,orari:c.orari,importo:c.importoContratto,tipoAppalto:ultimo?ultimo.tipoAppalto:'esecutrice',organizzazione:ultimo?ultimo.organizzazione:'nonRealizzata',revisione:ultimo?ultimo.revisione+1:0,dataEmissione:ultimo?ultimo.dataEmissione:oggi(),dataRevisione:oggi(),descrizioneRevisione:ultimo?'':'Emissione iniziale',revisioniPrecedenti:ultimo?[...(ultimo.revisioni||[])]:[],aggiunte:ultimo&&ultimo.aggiunte?clona(ultimo.aggiunte):[],psc:{}}};
+    w=ui.posWizard={cantiereId:c.id,passo:1,dati:{operai:ultimo?ultimo.operai.slice():operaiPropri(c).map(p=>p.id),prepostoId:ultimo?ultimo.prepostoId:c.prepostoId,lavorazioni:[],tipi:ultimo&&ultimo.tipi?ultimo.tipi.slice():(c.tipi||(ultimo?TIPI_LAVORAZIONE.filter(t=>ultimo.lavorazioni.includes(t.cat)).map(t=>t.id):tipiCantiere(c).map(t=>t.id))).slice(),uominiGiorno:c.uominiGiorno,dataInizio:c.dataInizio,dataFine:c.dataFine,orari:c.orari,importo:c.importoContratto,tipoAppalto:ultimo?ultimo.tipoAppalto:'esecutrice',organizzazione:ultimo?ultimo.organizzazione:'nonRealizzata',revisione:ultimo?ultimo.revisione+1:0,dataEmissione:ultimo?ultimo.dataEmissione:oggi(),dataRevisione:oggi(),descrizioneRevisione:ultimo?'':'Emissione iniziale',revisioniPrecedenti:ultimo?[...(ultimo.revisioni||[])]:[],aggiunte:ultimo&&ultimo.aggiunte?clona(ultimo.aggiunte):[],psc:{}}};
     if(r.query.da){const p=perId('pos',r.query.da);if(p){w.dati.revisione=p.revisione+1;w.dati.revisioniPrecedenti=[...(p.revisioni||[]),{n:p.revisione,data:p.dataRevisione||p.dataEmissione,descrizione:p.descrizioneRevisione}];w.dati.dataEmissione=p.dataEmissione}}
   }
   const passi=['PSC','Dati del cantiere','Operai','Preposto','Lavorazioni','Figure','Anteprima'];
@@ -8986,7 +9002,7 @@ VISTE.consorziate=function(r){
   return html`<div class="testata"><div><div class="occhiello">Lavori</div><h1>Consorziate</h1><p class="sotto">${plurale(consorziateAttive().length,'ditta','ditte')} · ${plurale(somma(righe,x=>x.squadra.length),'operaio','operai')}, ${somma(righe,x=>x.idonei)} idonei al cantiere</p></div>
     <div class="azioni">${stato.consorziate.length?html`<button class="pulsante" data-azione="scadenzario-di" data-valore="*">${icona('scudo','piccola')}Scadenzario</button>`:''}<button class="pulsante primario" data-azione="consorziata-nuova">Nuova consorziata<span class="manopola">${icona('piu','piccola')}</span></button></div></div>
   ${vecchie.length?html`<div class="strumenti-tabella"><label class="spunta piccolo"><input type="checkbox" data-cambio="consorziate-vecchie" ${ui.filtri.consorziateVecchie?'checked':''}> Mostra quelle uscite (${vecchie.length})</label></div>`:''}
-  ${righe.length?html`<div class="guscio"><div class="scheda scheda-tabella"><table class="tabella"><thead><tr><th>Ditta</th><th>Operai idonei</th><th class="nascondi-telefono">DURC</th><th>Documenti</th></tr></thead><tbody>${righe.map(x=>html`<tr class="cliccabile" data-azione="vai" data-href="consorziate/${x.c.id}"><td><span class="chi"><span class="sigla-piccola ${coloreDa(x.c.id)}">${iniziali(x.c.ragioneSociale)}</span><span><b>${x.c.ragioneSociale}</b><span>${x.c.attiva===false?'uscita dal consorzio':x.c.attivita||''}</span></span></span></td><td class="num">${x.squadra.length?html`${x.idonei} su ${x.squadra.length}`:html`<span class="silenzioso">—</span>`}</td><td class="nascondi-telefono">${durc(x)}</td><td>${stat(x)}</td></tr>`)}</tbody></table></div></div>`
+  ${righe.length?html`<div class="guscio"><div class="scheda scheda-tabella"><table class="tabella"><thead><tr><th>Ditta</th><th>Operai idonei</th><th class="nascondi-telefono">DURC</th><th>Documenti</th></tr></thead><tbody>${righe.map(x=>html`<tr class="cliccabile" data-azione="vai" data-href="consorziate/${x.c.id}"><td><span class="chi">${siglaDitta(x.c.id)}<span><b>${x.c.ragioneSociale}</b><span>${x.c.attiva===false?'uscita dal consorzio':x.c.attivita||''}</span></span></span></td><td class="num">${x.squadra.length?html`${x.idonei} su ${x.squadra.length}`:html`<span class="silenzioso">—</span>`}</td><td class="nascondi-telefono">${durc(x)}</td><td>${stat(x)}</td></tr>`)}</tbody></table></div></div>`
   :vuoto({icona:'azienda',titolo:'Nessuna consorziata',testo:'Aggiungi le ditte del consorzio per seguire i loro documenti e quelli dei loro operai.',azione:{testo:'Nuova consorziata',azione:'consorziata-nuova'}})}`;
 };
 AZIONI['consorziate-vecchie']=(d,t)=>{ui.filtri.consorziateVecchie=t.checked;render()};
@@ -9000,10 +9016,10 @@ function vistaConsorziata(id){
   const arch=archivioDiConsorziata(c);
   const ling=linguettaAttiva('consorziata:'+c.id,'documenti');
   return html`<div class="briciole"><a href="#/consorziate">Consorziate</a> › ${c.ragioneSociale}</div>
-  <div class="testata"><div><h1>${c.ragioneSociale}</h1><p class="sotto">${[c.attivita,c.attiva===false?'uscita dal consorzio':''].filter(Boolean).join(' · ')}${c.copiatoIl?html`${c.attivita?' · ':''}copiata dal suo archivio il ${fData(c.copiatoIl.slice(0,10))}`:''}</p></div>
+  <div class="testata"><div class="testa-ditta"><button class="logo-ditta-bottone" data-azione="consorziata-logo" data-id="${c.id}" title="${c.logoImg?'Cambia il logo':'Aggiungi il logo'}" aria-label="${c.logoImg?'Cambia il logo':'Aggiungi il logo'} di ${c.ragioneSociale}">${siglaDitta(c.id,'grande')}${c.logoImg?'':html`<span class="piccolo">logo</span>`}</button><div><h1>${c.ragioneSociale}</h1><p class="sotto">${[c.attivita,c.attiva===false?'uscita dal consorzio':''].filter(Boolean).join(' · ')}${c.copiatoIl?html`${c.attivita?' · ':''}copiata dal suo archivio il ${fData(c.copiatoIl.slice(0,10))}`:''}</p></div></div>
     <div class="azioni">${arch?html`<button class="pulsante" data-azione="consorziata-copia" data-id="${c.id}" title="Copia qui operai e documenti validi dall'archivio di ${nomeDitta(arch)}">${icona('aggiorna','piccola')}${c.copiatoIl?'Aggiorna dal suo archivio':'Copia dal suo archivio'}</button>`:''}<button class="pulsante" data-azione="scadenzario-di" data-valore="${c.id}">${icona('scudo','piccola')}Scadenzario</button><button class="pulsante" data-azione="consorziata-modifica" data-id="${c.id}">${icona('modifica','piccola')}Modifica</button></div></div>
-  ${linguette('consorziata:'+c.id,[{id:'documenti',testo:'Documenti',contatore:n(suoi)||null,critico:true},{id:'operai',testo:'Operai',contatore:n(loro)||operaiConsorziata(c.id).filter(p=>p.attivo).length||null,critico:n(loro)>0},{id:'dati',testo:'Dati'}],ling)}
-  ${ling==='operai'?schedaOperaiConsorziata(c):ling==='dati'?schedaDatiConsorziata(c):schedaDocumentiConsorziata(c)}`;
+  ${linguette('consorziata:'+c.id,[{id:'documenti',testo:'Documenti',contatore:n(suoi)||null,critico:true},{id:'operai',testo:'Operai',contatore:n(loro)||operaiConsorziata(c.id).filter(p=>p.attivo).length||null,critico:n(loro)>0},{id:'cantieri',testo:'Cantieri',contatore:stato.cantieri.filter(x=>!cantiereChiuso(x)&&affidamenti(x).some(a=>a.consorziataId===c.id)).length||null},{id:'dati',testo:'Dati'}],ling)}
+  ${ling==='operai'?schedaOperaiConsorziata(c):ling==='cantieri'?schedaCantieriConsorziata(c):ling==='dati'?schedaDatiConsorziata(c):schedaDocumentiConsorziata(c)}`;
 }
 function schedaDocumentiConsorziata(c){
   const tutti=documentiDi('consorziata',c.id),vecchi=tutti.filter(documentoSuperato).length,mostra=!!ui.filtri.docPersonaArchiviati;
@@ -9047,7 +9063,7 @@ async function dialogoConsorziata(c){
         const via=new Set(s.persone.filter(p=>p.consorziataId===c.id).map(p=>p.id));
         s.persone=s.persone.filter(p=>!via.has(p.id));s.consorziate=s.consorziate.filter(x=>x.id!==c.id);
         s.documenti=s.documenti.filter(d=>!(d.soggettoTipo==='consorziata'&&d.soggettoId===c.id)&&!(d.soggettoTipo==='persona'&&via.has(d.soggettoId)));
-        for(const x of s.cantieri)x.operai=(x.operai||[]).filter(id=>!via.has(id));
+        for(const x of s.cantieri){x.operai=(x.operai||[]).filter(id=>!via.has(id));if(x.affidamenti)x.affidamenti=x.affidamenti.filter(a=>a.consorziataId!==c.id)}
         cestinaFileOrfani(s);
       });
       vai('consorziate');return null;
@@ -9087,7 +9103,7 @@ function applicaCopia(s,cid,x){
   for(const d of x.documenti) metti('documenti',Object.assign(d,{file:(d.file||[]).map(f=>idFile[cid+'_'+f]).filter(Boolean)}));
   const qui=new Set(x.persone.map(p=>p.id));
   for(const p of s.persone) if(p.consorziataId===cid&&p.attivo&&p.id.startsWith(cid+'_')&&!qui.has(p.id)){p.attivo=false;p.dataCessazione=oggi()}
-  Object.assign(s.consorziate.find(c=>c.id===cid),x.dati,{copiatoIl:new Date().toISOString()});
+  const c=s.consorziate.find(c=>c.id===cid);Object.assign(c,x.dati,c.logoImg?{}:x.logo,{copiatoIl:new Date().toISOString()});
 }
 AZIONI['consorziata-copia']=async d=>{
   const c=perId('consorziate',d.id),arch=archivioDiConsorziata(c);if(!arch)return;
@@ -9100,13 +9116,149 @@ AZIONI['consorziata-copia']=async d=>{
         if(!(await idbGet('file',f.hash))){const blob=await idbGet('file',f.hash,b);if(blob)await idbPut('file',f.hash,blob);else f.manca=true}
         await prog.aggiorna(++i,copia.file.length,'Documento '+i+' di '+copia.file.length);
       }
-      copia.file=copia.file.filter(f=>!f.manca);return copia;
+      copia.file=copia.file.filter(f=>!f.manca);
+      if(s.azienda.img_logo)copia.logo=await logoDitta(s.azienda.img_logo).catch(()=>null);
+      return copia;
     });
     prog.chiudi();
     if(!x)return avviso('L\'archivio di '+nomeDitta(arch)+' è vuoto',{tipo:'errore'});
     esegui((c.copiatoIl?'Aggiornata ':'Copiata ')+c.ragioneSociale+' dal suo archivio',s=>applicaCopia(s,c.id,x));
     avviso(`${plurale(x.persone.length,'persona','persone')} e ${plurale(x.documenti.length,'documento','documenti')} aggiornati da ${nomeDitta(arch)}`);
   }catch(e){prog.chiudi();segnalaErrore(e,'Copia non riuscita')}
+};
+
+// ---- logo delle ditte ----
+// Si tengono due versioni: quella normale e quella schiarita per il tema scuro (come il logo in alto a sinistra).
+function siglaDitta(id,grande){
+  const c=perId('consorziate',id)||{};
+  if(!c.logoImg) return html`<span class="sigla-piccola ditta ${grande||''} ${coloreDa(id)}" title="${c.ragioneSociale||''}">${iniziali(c.ragioneSociale||'?')}</span>`;
+  return html`<span class="sigla-piccola con-logo ${grande||''} ${c.logoNotte?'due':''}" title="${c.ragioneSociale}"><img class="logo-giorno" src="${c.logoImg}" alt="${c.ragioneSociale}">${c.logoNotte?html`<img class="logo-notte" src="${c.logoNotte}" alt="">`:''}</span>`;
+}
+// toglie lo sfondo bianco e i margini vuoti, rimpicciolisce a 480 pixel
+async function logoDitta(src){
+  const img=new Image();img.src=src;await img.decode();
+  const s=Math.min(1,960/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.max(1,Math.round((img.naturalWidth||480)*s)),hh=Math.max(1,Math.round((img.naturalHeight||480)*s));
+  const tela=(a,b)=>{const c=document.createElement('canvas');c.width=a;c.height=b;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';return g};
+  const g=tela(w,hh);g.drawImage(img,0,0,w,hh);const d=g.getImageData(0,0,w,hh),px=d.data;
+  const bianco=i=>px[i+3]>200&&Math.min(px[i],px[i+1],px[i+2])>238;
+  if([0,w-1,(hh-1)*w,hh*w-1].every(i=>bianco(i*4))){for(let i=0;i<px.length;i+=4)if(bianco(i))px[i+3]=0;g.putImageData(d,0,0)}
+  let n=0;for(let i=3;i<px.length;i+=4)if(px[i]>200)n++;const pieno=n>w*hh*.9; // sfondo colorato: non si può schiarire
+  let x0=w,y0=hh,x1=-1,y1=-1;for(let y=0;y<hh;y++)for(let x=0;x<w;x++)if(px[(y*w+x)*4+3]>20){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<0) throw new Error('L’immagine è vuota');
+  const lw=x1-x0+1,lh=y1-y0+1,k=Math.min(1,480/Math.max(lw,lh)),lf=Math.max(1,Math.round(lw*k)),hf=Math.max(1,Math.round(lh*k)),m=pieno?0:1,f=tela(lf+2*m,hf+2*m); // un pixel vuoto attorno: gli angoli dicono a logoPerTemaScuro che lo sfondo è trasparente
+  f.drawImage(g.canvas,x0,y0,lw,lh,m,m,lf,hf);
+  const logoImg=f.canvas.toDataURL('image/png');
+  return {logoImg,logoNotte:logoPerTemaScuro(f,f.canvas.width,f.canvas.height)};
+}
+AZIONI['consorziata-logo']=async d=>{
+  const c=perId('consorziate',d.id);
+  if(c.logoImg){
+    const x=await dialogo({titolo:'Logo di '+c.ragioneSociale,corpo:html`<div class="riga" style="justify-content:center">${siglaDitta(c.id,'enorme')}</div>`,pulsanti:[{testo:'Togli',classe:'pericolo',sinistra:true,valore:'togli'},{testo:'Chiudi',valore:null},{testo:'Cambia logo',classe:'primario',primario:true,valore:'cambia'}]});
+    if(!x)return;
+    if(x==='togli')return esegui('Tolto il logo di '+c.ragioneSociale,s=>{const y=s.consorziate.find(z=>z.id===c.id);delete y.logoImg;delete y.logoNotte});
+  }
+  const fs=await scegliFile({multipli:false,accetta:'image/*'});if(!fs.length)return;
+  try{const l=await logoDitta(await leggiComeDataUrl(fs[0]));esegui('Logo di '+c.ragioneSociale,s=>{Object.assign(s.consorziate.find(z=>z.id===c.id),l)})}
+  catch(e){segnalaErrore(e,'Logo non leggibile')}
+};
+
+// ---------------------------------------------------------------------
+// Consorziate nel cantiere. cantiere.affidamenti = [{consorziataId, tipi:[lavorazioni], prepostoId, dataInizio,
+// dataFine, note, nelSuoArchivio}]: una voce per ditta, e ogni lavorazione ha una ditta sola. I loro operai
+// stanno in cantiere.operai come i nostri (si riconoscono da persona.consorziataId).
+// ---------------------------------------------------------------------
+function affidamenti(c){return c.affidamenti||[]}
+function operaiAffidamento(c,a){return (c.operai||[]).map(id=>persona(id)).filter(p=>p&&p.consorziataId===a.consorziataId)}
+const breviTipi=ids=>TIPI_LAVORAZIONE.filter(t=>(ids||[]).includes(t.id)).map(t=>t.breve);
+const periodoAffidamento=(c,a)=>{const x=a.dataInizio||c.dataInizio,y=a.dataFine||c.dataFine;return x||y?(x?fData(x):'…')+' → '+(y?fData(y):'…'):c.periodoTesto||'date da scrivere'};
+function schedaCantiereConsorziate(c){
+  const aff=affidamenti(c),di=t=>aff.find(a=>a.tipi.includes(t.id)),scoperte=tipiCantiere(c).filter(t=>!di(t));
+  const libere=consorziateAttive().filter(x=>!aff.some(a=>a.consorziataId===x.id));
+  return html`<div class="strumenti-tabella"><span class="secondario">${aff.length?plurale(aff.length,'ditta al lavoro','ditte al lavoro'):'Ogni lavorazione va a una ditta sola.'}</span><span class="spazio"></span>${libere.length?html`<button class="pulsante primario" data-azione="affidamento-nuovo" data-id="${c.id}">${icona('piu','piccola')}Aggiungi consorziata</button>`:''}</div>
+  ${aff.length&&scoperte.length?html`<div class="avviso-inline attenzione">${icona('attenzione')}<div class="corpo"><b>Da affidare:</b> ${scoperte.map(t=>t.breve).join(', ')}.</div></div>`:''}
+  ${aff.length?html`<div class="bento">${aff.map(a=>{const x=perId('consorziate',a.consorziataId)||{},arch=archivioDiConsorziata(x),op=operaiAffidamento(c,a),manca=mancantiConsorziata(documentiDi('consorziata',a.consorziataId)).map(t=>t.nome),scaduti=riepilogoScadenze(a.consorziataId).scaduti.filter(r=>r.doc.soggettoTipo==='consorziata').map(r=>(r.tipo||{}).nome+' scaduto');
+    return html`<div class="guscio c-6"><div class="scheda"><div class="intesta"><a class="chi" href="#/consorziate/${a.consorziataId}">${siglaDitta(a.consorziataId)}<span><b>${nomeConsorziata(a.consorziataId)}</b><span>${periodoAffidamento(c,a)}</span></span></a><a class="vai" data-azione="affidamento-modifica" data-id="${c.id}" data-ditta="${a.consorziataId}">Modifica</a></div>
+      <p>${a.tipi.length?breviTipi(a.tipi).join(', '):daCompilare('lavorazioni da scegliere')}</p>${a.note?html`<p class="piccolo secondario">${a.note}</p>`:''}
+      ${manca.length||scaduti.length?html`<p class="piccolo warn-t">Documenti della ditta: ${[...scaduti,...(manca.length?['manca '+manca.join(', ')]:[])].join(' · ')}</p>`:''}
+      <ul class="elenco-piatto">${op.map(p=>{const i=idoneita(p);return html`<li class="link" data-azione="vai" data-href="operai/${p.id}">${avatar(p)}<span class="spazio"><b>${nomePersona(p)}</b><br><span class="piccolo secondario">${a.prepostoId===p.id?'Preposto':p.mansione||''}${i.idonea?'':html`${a.prepostoId===p.id||p.mansione?' · ':''}<span class="warn-t">${i.motivi.join('; ')}</span>`}</span></span>${i.idonea?html`<span class="pillola valido">${icona('ok')}Idoneo</span>`:html`<span class="pillola scaduto">${icona('blocco')}Non idoneo</span>`}</li>`})}${op.length?'':html`<li class="secondario">Nessun operaio scelto.</li>`}</ul>
+      ${a.nelSuoArchivio?html`<p class="piccolo secondario mt-s">${icona('ok','piccola')} Nell'archivio di ${nomeConsorziata(a.consorziataId)} dal ${fData(a.nelSuoArchivio.quando)}</p>`:arch?html`<div class="riga mt-s"><button class="pulsante piccolo" data-azione="affidamento-copia" data-id="${c.id}" data-ditta="${a.consorziataId}" title="Crea questo cantiere anche nell'archivio di ${nomeDitta(arch)}, con i suoi lavori e i suoi operai">${icona('copia','piccola')}Crea anche in ${nomeDitta(arch)}</button></div>`:''}</div></div>`})}</div>`
+  :vuoto({icona:'azienda',titolo:'Nessuna consorziata in questo cantiere',testo:'Scegli chi fa i lavori: per ogni ditta le sue lavorazioni e i suoi operai.',azione:libere.length?{testo:'Aggiungi consorziata',azione:'affidamento-nuovo',dati:{id:c.id}}:null})}`;
+}
+function schedaCantieriConsorziata(c){
+  const xs=stato.cantieri.map(k=>({k,a:affidamenti(k).find(a=>a.consorziataId===c.id)})).filter(x=>x.a).sort((x,y)=>cantiereChiuso(x.k)-cantiereChiuso(y.k)||(y.k.dataInizio||'').localeCompare(x.k.dataInizio||''));
+  return xs.length?html`<div class="guscio"><div class="scheda scheda-tabella"><table class="tabella"><thead><tr><th>Cantiere</th><th>Lavorazioni</th><th class="num">Operai</th></tr></thead><tbody>${xs.map(({k,a})=>html`<tr class="cliccabile" data-azione="vai" data-href="cantieri/${k.id}"><td><b>${k.nome}</b><br><span class="piccolo secondario">${cantiereChiuso(k)?STATI_CANTIERE[k.stato]:periodoAffidamento(k,a)}</span></td><td>${breviTipi(a.tipi).join(', ')||daCompilare('da scegliere')}</td><td class="num">${operaiAffidamento(k,a).length||'—'}</td></tr>`)}</tbody></table></div></div>`
+  :vuoto({icona:'cantieri',titolo:'Nessun cantiere',testo:'Le lavorazioni si affidano dalla scheda del cantiere, linguetta Consorziate.'});
+}
+AZIONI['affidamento-nuovo']=async d=>{
+  const c=cantiere(d.id),libere=consorziateAttive().filter(x=>!affidamenti(c).some(a=>a.consorziataId===x.id));
+  const v=await dialogoModulo('Quale consorziata?',[{nome:'x',etichetta:'Consorziata',tipo:'select',obbligatorio:true,largo:true,opzioni:libere.map(x=>({v:x.id,t:x.ragioneSociale}))}],{},{largo:false,ok:'Avanti'});
+  if(v) dialogoAffidamento(c,{consorziataId:v.x,tipi:[]},true);
+};
+AZIONI['affidamento-modifica']=d=>{const c=cantiere(d.id);dialogoAffidamento(c,affidamenti(c).find(a=>a.consorziataId===d.ditta))};
+async function dialogoAffidamento(c,a,nuovo){
+  const cid=a.consorziataId,nome=nomeConsorziata(cid),altri=affidamenti(c).filter(x=>x.consorziataId!==cid),presi=new Set(altri.flatMap(x=>x.tipi)),gia=operaiAffidamento(c,a).map(p=>p.id);
+  const suoi=operaiConsorziata(cid).filter(p=>(p.attivo&&p.inCantiere!==false)||gia.includes(p.id)).sort((x,y)=>nomePersona(x).localeCompare(nomePersona(y))),qual=personeQualificatePreposto(suoi.map(p=>p.id));
+  const campi=[
+    ...stato.lavorazioni.map(l=>({l,ts:TIPI_LAVORAZIONE.filter(t=>t.cat===l.id&&!presi.has(t.id))})).filter(x=>x.ts.length).map(({l,ts})=>({nome:'t.c'+l.id,etichetta:l.breve,tipo:'chip',largo:true,opzioni:ts.map(t=>({v:t.id,t:t.breve}))})),
+    {nome:'dataInizio',etichetta:'Inizio dei suoi lavori',tipo:'data'},{nome:'dataFine',etichetta:'Fine dei suoi lavori',tipo:'data',aiuto:'Vuote: valgono le date del cantiere'},
+    ...(suoi.length?[{nome:'operai',etichetta:'Operai',tipo:'chip',largo:true,opzioni:suoi.map(p=>({v:p.id,t:nomePersona(p)+(idoneita(p).idonea?'':' ⚠')})),aiuto:'⚠ = documenti scaduti o mancanti'},
+      {nome:'prepostoId',etichetta:'Preposto',tipo:'select',opzioni:qual.map(p=>({v:p.id,t:nomePersona(p)})),vuotoTesto:qual.length?'— scegli —':'nessuno con corso preposto valido'}]:[]),
+    {nome:'note',etichetta:'Note',tipo:'textarea',largo:true}];
+  const val=Object.assign(clona(a),{t:{},operai:gia});for(const t of TIPI_LAVORAZIONE)if(a.tipi.includes(t.id))(val.t['c'+t.cat]=val.t['c'+t.cat]||[]).push(t.id);
+  const v=await dialogoModulo((nuovo?'Cosa fa ':'Modifica ')+nome,campi,val,{
+    intro:altri.some(x=>x.tipi.length)?String(html`<p class="piccolo secondario">Già affidate ad altri: ${altri.filter(x=>x.tipi.length).map(x=>breviTipi(x.tipi).join(', ')+' ('+nomeConsorziata(x.consorziataId)+')').join('; ')}.</p>`):'',
+    validaTutto:v=>!Object.values(v.t||{}).flat().length?'Scegli almeno una lavorazione':v.dataInizio&&v.dataFine&&v.dataFine<v.dataInizio?'La fine precede l’inizio':v.prepostoId&&!(v.operai||[]).includes(v.prepostoId)?'Il preposto deve essere fra gli operai scelti':null,
+    pulsantiExtra:nuovo?[]:[{testo:'Togli dal cantiere',classe:'pericolo',sinistra:true,fn:async()=>{
+      if(!(await conferma('Togliere '+nome+' da '+c.nome+'? Le sue lavorazioni tornano da affidare.',{pericolo:true,ok:'Togli'})))return false;
+      esegui('Tolta '+nome+' da '+c.nome,s=>{const x=s.cantieri.find(y=>y.id===c.id);x.affidamenti=x.affidamenti.filter(y=>y.consorziataId!==cid);x.operai=(x.operai||[]).filter(id=>!gia.includes(id))});return null;
+    }}]});
+  if(!v)return;
+  esegui((nuovo?'Affidati lavori a ':'Modificati i lavori di ')+nome,s=>salvaAffidamento(s,c.id,cid,v));
+}
+function salvaAffidamento(s,cantiereId,cid,v){
+  const x=s.cantieri.find(y=>y.id===cantiereId),tipi=Object.values(v.t||{}).flat(),loro=new Set(s.persone.filter(p=>p.consorziataId===cid).map(p=>p.id));
+  x.affidamenti=x.affidamenti||[];let a=x.affidamenti.find(y=>y.consorziataId===cid);if(!a){a={consorziataId:cid};x.affidamenti.push(a)}
+  Object.assign(a,{tipi,dataInizio:v.dataInizio||null,dataFine:v.dataFine||null,prepostoId:v.prepostoId||null,note:v.note||''});
+  x.operai=[...(x.operai||[]).filter(id=>!loro.has(id)),...(v.operai||[])];
+  // una lavorazione affidata è anche del cantiere
+  x.tipi=unici([...tipiCantiere(x).map(t=>t.id),...tipi]);x.lavorazioni=unici(TIPI_LAVORAZIONE.filter(t=>x.tipi.includes(t.id)).map(t=>t.cat));
+}
+
+// ---- lo stesso cantiere nell'archivio della consorziata ----
+// Là il consorzio è l'impresa affidataria. Passano luogo, figure, PSC, i lavori e gli operai di quella ditta; importi e altre ditte no.
+function cantierePerConsorziata(s,da,c,a,fileId){
+  const cerca=(coll,id)=>(da[coll]||[]).find(x=>x.id===id),az=da.azienda;
+  for(const k of ['clienti','professionisti','cantieri','persone'])s[k]=s[k]||[];
+  const cl=cerca('clienti',c.committenteId),pr=(k,ruolo)=>{const p=cerca('professionisti',c[k]);return p?professionistaDaNome(s,{nuovo:[p.titolo,p.nome].filter(Boolean).join(' ')},ruolo,datiProfessionista(p)):null};
+  const mieCliente=(x,ruolo)=>{const y=x.piva&&s.clienti.find(z=>z.piva===x.piva);return clienteDaNome(s,y?y.id:{nuovo:x.ragioneSociale},ruolo,y?null:datiSoggetto(x))};
+  const suoi=new Set(s.persone.map(p=>p.id)),senza=id=>id&&id.startsWith(a.consorziataId+'_')?id.slice(a.consorziataId.length+1):null,operai=(c.operai||[]).map(senza).filter(id=>suoi.has(id));
+  const tipi=a.tipi.slice(),x={id:nuovoId('ca'),nome:c.nome,anno:c.anno,stato:c.stato==='sospeso'?'sospeso':'attivo',descrizione:c.descrizione||'',indirizzo:clona(c.indirizzo||{}),cig:c.cig||null,cup:c.cup||null,
+    committenteId:cl?mieCliente(cl,'committente'):null,affidatariaId:mieCliente(az,'affidataria'),progettistaId:pr('progettistaId','progettista'),direttoreLavoriId:pr('direttoreLavoriId','direttoreLavori'),cseId:pr('cseId','cse'),cspId:pr('cspId','csp'),
+    tipi,lavorazioni:unici(TIPI_LAVORAZIONE.filter(t=>tipi.includes(t.id)).map(t=>t.cat)),operai,prepostoId:operai.includes(senza(a.prepostoId))?senza(a.prepostoId):null,
+    dataInizio:a.dataInizio||c.dataInizio||null,dataFine:a.dataFine||c.dataFine||null,periodoTesto:c.periodoTesto||'',orari:c.orari||'',psc:Object.assign(clona(c.psc||{}),{fileId:fileId||null}),denuncia:{},
+    note:a.note||'',documentiProdotti:[],checklistExtra:[],invii:[],diario:[],creato:new Date().toISOString()};
+  s.cantieri.push(x);return x;
+}
+AZIONI['affidamento-copia']=async d=>{
+  const c=cantiere(d.id),a=affidamenti(c).find(x=>x.consorziataId===d.ditta),arch=archivioDiConsorziata(perId('consorziate',d.ditta));if(!arch)return;
+  try{
+    const la=await conArchivio(arch.id,b=>idbGet('dati','stato',b));if(!la)return avviso('L\'archivio di '+nomeDitta(arch)+' è vuoto',{tipo:'errore'});
+    // può averlo già scritto a mano: si collega a quello invece di farne un doppione
+    const gia=(la.cantieri||[]).filter(x=>!cantiereChiuso(x)),com=normalizzaTesto((c.indirizzo||{}).comune||''),n=normalizzaTesto(c.nome);
+    const simili=gia.filter(x=>normalizzaTesto(x.nome)===n||(com&&normalizzaTesto((x.indirizzo||{}).comune||'')===com));
+    let scelta='nuovo';
+    if(simili.length){const v=await dialogoModulo('C\'è già un cantiere in '+nomeDitta(arch)+'?',[{nome:'x',etichetta:'Stesso nome o stesso comune',tipo:'select',vuoto:false,largo:true,opzioni:[...simili.map(x=>({v:x.id,t:'È questo: '+x.nome})),{v:'nuovo',t:'No, creane uno nuovo'}],aiuto:'Se è lo stesso lo collego e non cambio niente di quello che c\'è scritto'}],{x:simili[0].id},{largo:false,ok:'Continua'});if(!v)return;scelta=v.x}
+    else if(!(await conferma('Creo «'+c.nome+'» nell\'archivio di '+nomeDitta(arch)+', con le sue lavorazioni e i suoi operai. Gli importi non passano.',{ok:'Crea'})))return;
+    let id=scelta;
+    if(scelta==='nuovo') id=await conArchivio(arch.id,async b=>{
+      const f=c.psc&&c.psc.fileId&&fileMeta(c.psc.fileId);let blob=null;if(f){blob=await idbGet('file',f.hash);if(blob&&!(await idbGet('file',f.hash,b)))await idbPut('file',f.hash,blob,b)}
+      let nuovoC;
+      await idbModifica('dati','stato',s=>{let fid=null;if(blob){s.file=s.file||[];const g=s.file.find(y=>y.hash===f.hash);if(g){fid=g.id;g.cestinato=null}else{fid=nuovoId('f');s.file.push(Object.assign(clona(f),{id:fid,cestinato:null}))}}nuovoC=cantierePerConsorziata(s,stato,c,a,fid).id;return s},b);
+      return nuovoC;
+    });
+    esegui('Cantiere '+c.nome+' anche in '+nomeDitta(arch),s=>{s.cantieri.find(x=>x.id===c.id).affidamenti.find(x=>x.consorziataId===a.consorziataId).nelSuoArchivio={id,quando:oggi()}});
+    avviso(scelta==='nuovo'?'Creato in '+nomeDitta(arch):'Collegato al cantiere già presente in '+nomeDitta(arch));
+  }catch(e){segnalaErrore(e,'Cantiere non creato')}
 };
 
 
