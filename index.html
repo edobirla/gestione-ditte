@@ -44,6 +44,7 @@ MAPPA DELLE SEZIONI
   JS    STAMPA ............... impaginazione A4 in JS, anteprima, documenti (scadenzario, dichiarazioni, preventivo, libro presenze)
   JS    ESPORTA .............. XLSX, CSV, Markdown, pacchetto committenza, condivisione iOS
   JS    POS .................. procedura guidata, composizione dal testo standard, controllo segnaposto
+  JS    CONSORZIATE .......... solo per il consorzio: ditte consorziate, operai, documenti, copia dal loro archivio
   JS    PDF .................. estrazione testo dai PDF (inflate in JS), lettura Excel dei clienti
   JS    PDF-PAGINA ........... ricostruzione di una pagina PDF dentro l'app (testo e righe posizionati)
   JS    RIMANENZE ............ magazzino, lavori in corso, fatture da emettere al 31/12, PDF unico per il commercialista
@@ -1830,6 +1831,11 @@ const PAESI_UE=new Set(['italia','francia','germania','spagna','portogallo','aus
 const GRUPPI_ALTERNATIVI=[['carta_identita','passaporto'],['rischio_alto_16','aggiornamento_rischio_alto']];
 function gruppoAlternativo(tipoId){return GRUPPI_ALTERNATIVI.find(g=>g.includes(tipoId))||null}
 
+// I tipi che possono fermare una persona, con le loro alternative: l'aggiornamento da solo non è obbligatorio, ma vale al posto del corso.
+function tipiBloccanti(tipi){return tipi.filter(t=>t.ambito==='persona'&&(t.bloccaIdoneita||(gruppoAlternativo(t.id)||[]).some(id=>(tipi.find(x=>x.id===id)||{}).bloccaIdoneita)))}
+// Il corso da 16 ore seguito da un aggiornamento resta da conservare e mandare, ma la sua scadenza non conta più.
+function corsoAggiornato(doc,docs){return doc.tipoId==='rischio_alto_16'&&docs.some(x=>x.tipoId==='aggiornamento_rischio_alto'&&x.soggettoId===doc.soggettoId&&(x.dataEmissione||'')>(doc.dataEmissione||''))}
+
 // Idoneità al cantiere: nessun documento obbligatorio scaduto o mancante fra quelli applicabili.
 function idoneitaPersona(persona,documentiPersona,tipi,oggiIso,soglie){
   const dettagli=[];const motivi=[];
@@ -1985,6 +1991,8 @@ function autoverifica(){
   const persona={qualifiche:['rls'],nazionalita:'Albania',retribuzione:{tipo:'oraria',tariffaOraria:17}};
   const idon=idoneitaPersona(persona,[{tipoId:'visita',dataScadenza:'2027-06-30'}],[tipoVis,{id:'rls',ambito:'persona',obbligatorio:'rls',nome:'RLS',validitaMesi:12}],'2026-09-03');
   t('idoneità: RLS mancante blocca',idon.idonea===false&&idon.motivi[0].includes('RLS'));
+  {const tt=[{id:'rischio_alto_16',ambito:'persona',obbligatorio:'si',bloccaIdoneita:true,nome:'Corso'},{id:'aggiornamento_rischio_alto',ambito:'persona',obbligatorio:'no',nome:'Agg.'}],c={tipoId:'rischio_alto_16',soggettoId:'p',dataEmissione:'2020-01-01',dataScadenza:'2025-01-01'},a={tipoId:'aggiornamento_rischio_alto',soggettoId:'p',dataEmissione:'2025-01-01',dataScadenza:'2030-01-01'};
+   t('aggiornamento vale al posto del corso',idoneitaPersona({},[c,a],tipiBloccanti(tt),'2026-01-01').idonea&&!idoneitaPersona({},[c],tipiBloccanti(tt),'2026-01-01').idonea&&corsoAggiornato(c,[c,a])&&!corsoAggiornato(c,[c]))}
   t('extraUE applicabile',tipoApplicabile({ambito:'persona',obbligatorio:'extraUE'},persona)===true);
   t('extraUE non applicabile a Romania',tipoApplicabile({ambito:'persona',obbligatorio:'extraUE'},{nazionalita:'Romania'})===false);
   const mese={giorni:{'1':{ore:8},'2':{ore:8},'3':{codice:'FE'},'4':{ore:8}},aggiustamenti:[{sigla:'brc',importo:15}]};
@@ -2015,6 +2023,11 @@ function autoverifica(){
   t('fatture: cantiere dal nome o dalla via',e(att('Posa presso stabilimento Vecchia Fonderia, Via Altra 11 - Firenze','k'),'a',true)&&e(att('presso il vostro cantiere di Via Galvani, 2 Firenze'),'a',true)&&e(att('Acconto lavori','k'),'a',false)&&e(pas('Sottofondo presso vs cantiere Super di Arezzo'),'b',true)&&e(pas('Trasporto per cantiere Levane'),'c',true));
   t('fatture: niente cantiere se non è chiaro',!att('Moquette presso il vostro cantiere Gamma, Prato','k')&&!att('Posa presso il vostro cantiere di Super Montevarchi')&&!pas('Punto vendita Viale Monti, 20 52100 Arezzo')&&!pas('Consegna a Ditta Srl Via Volta 1 Sedeville')&&!pas('Gasolio'));}
   {const c=leggiNomeDdd('C_20260105_0926_M_ROSSI              _I-000001.DDD'),m=leggiNomeDdd('M_20260105_0926_AB123CD      _ZXC1.ddd');t('tachigrafo: dati dal nome del file',c.carta&&c.chi==='M ROSSI'&&m.chi==='AB123CD'&&!m.carta&&m.data==='2026-01-05'&&m.ora==='09:26'&&!leggiNomeDdd('LOG.TXT'))}
+  {const o=normalizzaStato({azienda:{ragioneSociale:'Ditta Srl',piva:'1'},persone:[{id:'a',cognome:'Rossi',attivo:true,retribuzione:{tariffaOraria:9}},{id:'b',cognome:'Neri',attivo:false}],file:[{id:'f',hash:'h'},{id:'g',hash:'k'}],documenti:[{id:'1',soggettoTipo:'azienda',soggettoId:'azienda',tipoId:'durc',dataEmissione:'2026-01-01',file:['f']},{id:'2',soggettoTipo:'azienda',soggettoId:'azienda',tipoId:'durc',dataEmissione:'2026-06-01',file:['f']},{id:'3',soggettoTipo:'persona',soggettoId:'a',tipoId:'visita_medica',file:['g']},{id:'4',soggettoTipo:'persona',soggettoId:'a',tipoId:'busta_paga',file:[]},{id:'5',soggettoTipo:'persona',soggettoId:'b',tipoId:'visita_medica',file:[]}]});
+   const s=normalizzaStato({consorziate:[{id:'c'}],file:[{id:'mio',hash:'h'}],persone:[{id:'c_x',consorziataId:'c',attivo:true},{id:'p',consorziataId:'c',attivo:true},{id:'n',attivo:true}]});
+   applicaCopia(s,'c',copiaDaArchivio(o,'c'));applicaCopia(s,'c',copiaDaArchivio(o,'c'));const d=s.documenti.find(x=>x.id==='c_2');
+   t('consorziata: copia senza doppioni, paghe e documenti vecchi',s.documenti.length===2&&d.soggettoTipo==='consorziata'&&d.soggettoId==='c'&&d.file+''==='mio'&&s.file.length===2&&s.persone.length===4&&!('retribuzione' in s.persone.find(x=>x.id==='c_a'))&&s.consorziate[0].ragioneSociale==='Ditta Srl');
+   t('consorziata: chi non è più in forza cessa, gli altri no',!s.persone.find(x=>x.id==='c_x').attivo&&s.persone.find(x=>x.id==='p').attivo&&s.persone.find(x=>x.id==='n').attivo)}
   t('nome chiaro: parti vuote saltate',nomeChiaro(['F24','','settembre 2026'])==='F24 - settembre 2026');
   return esiti;
 }
@@ -2255,14 +2268,17 @@ function normalizzaStato(s){
 function perId(coll,id){return (stato[coll]||[]).find(x=>x.id===id)||null}
 function persona(id){return perId('persone',id)}
 // il Legale Rappresentante scelto nei Dati aziendali; se non è stato scelto, la persona segnata come tale fra gli operai
-function legaleRappresentante(){const a=stato.azienda;return persona(a.legaleRappresentanteId)||stato.persone.find(p=>p.tipo==='legale_rappresentante'&&p.attivo)||null}
+function legaleRappresentante(){const a=stato.azienda;return persona(a.legaleRappresentanteId)||personeProprie().find(p=>p.tipo==='legale_rappresentante'&&p.attivo)||null}
 function cantiere(id){return perId('cantieri',id)}
 function cliente(id){return perId('clienti',id)}
 function professionista(id){return perId('professionisti',id)}
 function tipoDoc(id){return (stato.tipiDocumento||[]).find(t=>t.id===id)||null}
 function fileMeta(id){return (stato.file||[]).find(f=>f.id===id||f.hash===id)||null}
 function documentiDi(tipoSoggetto,id){return stato.documenti.filter(d=>d.soggettoTipo===tipoSoggetto&&d.soggettoId===id)}
-function personeAttive(){return stato.persone.filter(p=>p.attivo)}
+// Le persone delle consorziate stanno nello stesso elenco (stessa scheda, stessi documenti) ma con consorziataId:
+// squadra, presenze, buste e dichiarazioni della ditta contano solo le proprie
+function personeProprie(){return stato.persone.filter(p=>!p.consorziataId)}
+function personeAttive(){return personeProprie().filter(p=>p.attivo)}
 function nomeCliente(id){const c=cliente(id);return c?c.ragioneSociale:''}
 function nomeCantiere(id){const c=cantiere(id);return c?c.nome:''}
 function nomeProfessionista(id){const p=professionista(id);return p?[p.titolo,p.nome].filter(Boolean).join(' '):''}
@@ -2371,7 +2387,7 @@ function riferimentiFile(fileId){
 function nomeChiaro(parti){return pulisciNomeFile(parti.filter(Boolean).join(' - ')).slice(0,120).trim()}
 function dataNomeFile(iso){return iso&&/^\d{4}-\d\d-\d\d/.test(iso)?iso.slice(8,10)+'-'+iso.slice(5,7)+'-'+iso.slice(0,4):''}
 function meseNomeFile(anno,mese){return anno&&mese?nomeMese(+mese)+' '+anno:''}
-function soggettoDocumento(d){return d.soggettoTipo==='persona'?nomePersona(persona(d.soggettoId)):d.soggettoTipo==='cantiere'?nomeCantiere(d.soggettoId):d.soggettoTipo==='mezzo'?nomeMezzo(perId('mezzi',d.soggettoId)).replace(/ · /g,' '):d.soggettoTipo==='cliente'?nomeCliente(d.soggettoId):''}
+function soggettoDocumento(d){return d.soggettoTipo==='persona'?nomePersona(persona(d.soggettoId)):d.soggettoTipo==='cantiere'?nomeCantiere(d.soggettoId):d.soggettoTipo==='mezzo'?nomeMezzo(perId('mezzi',d.soggettoId)).replace(/ · /g,' '):d.soggettoTipo==='cliente'?nomeCliente(d.soggettoId):d.soggettoTipo==='consorziata'?nomeConsorziata(d.soggettoId):''}
 function nomeChiaroDocumento(d){const t=tipoDoc(d.tipoId);return nomeChiaro([d.titolo||(t&&t.nome)||'Documento',soggettoDocumento(d),dataNomeFile(d.dataEmissione)])}
 function nomeBaseChiaro(r,fileId){
   if(r.tipo==='documento'){const d=perId('documenti',r.id);return d&&d.tipoId!==TIPO_TACHIGRAFO?nomeChiaroDocumento(d):''}
@@ -2536,7 +2552,7 @@ function pesoArchivio(){
     let sogg='Altro',tipo='Altro';
     const r=refs[0];
     if(r){
-      if(r.tipo==='documento'){const d=perId('documenti',r.id);if(d){sogg=d.soggettoTipo==='azienda'?'Azienda':d.soggettoTipo==='persona'?nomePersona(persona(d.soggettoId)):d.soggettoTipo==='cantiere'?'Cantiere '+nomeCantiere(d.soggettoId):d.soggettoTipo==='mezzo'?'Mezzo '+nomeMezzo(perId('mezzi',d.soggettoId)):'Cliente '+nomeCliente(d.soggettoId);const t=tipoDoc(d.tipoId);tipo=t?t.nome:'Documento'}}
+      if(r.tipo==='documento'){const d=perId('documenti',r.id);if(d){sogg=d.soggettoTipo==='azienda'?'Azienda':d.soggettoTipo==='persona'?nomePersona(persona(d.soggettoId)):d.soggettoTipo==='cantiere'?'Cantiere '+nomeCantiere(d.soggettoId):d.soggettoTipo==='mezzo'?'Mezzo '+nomeMezzo(perId('mezzi',d.soggettoId)):d.soggettoTipo==='consorziata'?nomeConsorziata(d.soggettoId):'Cliente '+nomeCliente(d.soggettoId);const t=tipoDoc(d.tipoId);tipo=t?t.nome:'Documento'}}
       else if(r.tipo==='busta'){const b=perId('bustePaga',r.id);sogg=b?nomePersona(persona(b.personaId)):'Buste paga';tipo='Busta paga'}
       else if(r.tipo==='movimento'){sogg='Budget';tipo='Fattura'}
       else if(r.tipo==='bonifico'){sogg='Bonifici';tipo='Conferma bonifico'}
@@ -2715,7 +2731,7 @@ async function ripristinaDitta(letto,id,avanzamento){
 }
 // Fusione: confronta il backup del collaboratore con lo stato attuale e propone le differenze.
 // Ogni elemento con id: nuovo (non esiste qui), modificato (esiste, ultimaModifica diversa), uguale.
-const COLLEZIONI_FONDIBILI=['persone','documenti','file','clienti','professionisti','cantieri','pos','bustePaga','listino','preventivi','movimenti','generati','versamenti','fatture'];
+const COLLEZIONI_FONDIBILI=['persone','documenti','file','clienti','professionisti','cantieri','pos','bustePaga','listino','preventivi','movimenti','generati','versamenti','fatture','mezzi','fornitori','consorziate'];
 function confrontaPerFusione(altro){
   const diff=[];
   for(const coll of COLLEZIONI_FONDIBILI){
@@ -2750,6 +2766,9 @@ function etichettaElemento(coll,x){
     case 'generati': return 'Documento generato: '+(x.titolo||'');
     case 'versamenti': return (x.tipo==='f24'?'F24 ':'Cassa Edile ')+(x.anno||'')+'-'+pad2(x.mese||0);
     case 'fatture': return 'Fattura '+(x.tipo==='attiva'?'emessa ':'ricevuta ')+(x.numero||'')+' '+(x.controparte||'');
+    case 'mezzi': return 'Mezzo: '+nomeMezzo(x);
+    case 'fornitori': return 'Fornitore: '+x.ragioneSociale;
+    case 'consorziate': return 'Consorziata: '+x.ragioneSociale;
     default: return coll+' '+x.id;
   }
 }
@@ -2795,7 +2814,8 @@ Un backup con versione precedente viene migrato all'apertura (\`migrazioni\` nel
 | Chiave | Contenuto | Esempio (primo elemento) |
 |---|---|---|
 | \`azienda\` | anagrafica della ditta, figure di sicurezza, immagini | vedi sotto |
-| \`persone[]\` | operai, soci, amministrativi | vedi sotto |
+| \`persone[]\` | operai, soci, amministrativi; con \`consorziataId\` se sono di una consorziata | vedi sotto |
+| \`consorziate[]\` | ditte del consorzio (solo se la ditta è un consorzio) | |
 | \`tipiDocumento[]\` | catalogo tipi con validità e obbligatorietà | vedi sotto |
 | \`documenti[]\` | documenti di persona/azienda/cantiere: date, file allegati | vedi sotto |
 | \`file[]\` | metadati dei blob (hash, nome, peso, cestinato) | vedi sotto |
@@ -2829,7 +2849,7 @@ ${campione(s.tipiDocumento)}
 \`\`\`json
 ${campione(s.documenti)}
 \`\`\`
-\`soggettoTipo\` vale \`persona\`, \`azienda\`, \`cantiere\`, \`cliente\`. Se \`dataScadenza\` manca e il tipo ha \`validitaMesi\`, la scadenza è stimata da \`dataEmissione\`.
+\`soggettoTipo\` vale \`persona\`, \`azienda\`, \`cantiere\`, \`cliente\`, \`mezzo\`, \`consorziata\`. Se \`dataScadenza\` manca e il tipo ha \`validitaMesi\`, la scadenza è stimata da \`dataEmissione\`.
 ### file[0]
 \`\`\`json
 ${campione(s.file)}
@@ -3257,6 +3277,7 @@ const MENU=[
   {id:'presenze',testo:'Presenze',icona:'presenze',gruppo:'Squadra'},
   {id:'mezzi',testo:'Mezzi',icona:'mezzo',gruppo:'Squadra'},
   {id:'cantieri',testo:'Cantieri',icona:'cantieri',gruppo:'Lavori'},
+  {id:'consorziate',testo:'Consorziate',icona:'azienda',gruppo:'Lavori',se:()=>eConsorzio()},
   {id:'clienti',testo:'Clienti',icona:'clienti',gruppo:'Lavori'},
   {id:'preventivi',testo:'Preventivi',icona:'preventivi',gruppo:'Lavori'},
   {id:'documenti',testo:'Documenti',icona:'documenti',gruppo:'Amministrazione'},
@@ -3281,15 +3302,17 @@ function disegnaMenu(){
   const n=contatoriMenu();
   const mn=el('#marchio-nome');if(mn)mn.textContent=nomeImpresa(true)||'Gestionale';
   let gruppo=null;
-  const sez=sezioneMenu(r.sezione);
-  el('#menu').innerHTML=MENU.map(m=>{const t=m.gruppo&&m.gruppo!==gruppo?html`<h6>${m.gruppo}</h6>`:'';gruppo=m.gruppo||gruppo;const c=n[m.id];return t+html`<a href="#/${m.id}" class="${sez===m.id?'attivo':''}" aria-current="${sez===m.id?'page':'false'}">${icona(m.icona)}<span class="testo">${m.testo}</span>${c?html`<span class="contatore ${c.classe||''}" title="${c.titolo||''}">${c.n}</span>`:''}</a>`}).join('');
+  const sez=sezioneMenu(sezioneRotta(r));
+  el('#menu').innerHTML=MENU.filter(m=>!m.se||m.se()).map(m=>{const t=m.gruppo&&m.gruppo!==gruppo?html`<h6>${m.gruppo}</h6>`:'';gruppo=m.gruppo||gruppo;const c=n[m.id];return t+html`<a href="#/${m.id}" class="${sez===m.id?'attivo':''}" aria-current="${sez===m.id?'page':'false'}">${icona(m.icona)}<span class="testo">${m.testo}</span>${c?html`<span class="contatore ${c.classe||''}" title="${c.titolo||''}">${c.n}</span>`:''}</a>`}).join('');
 }
+// la scheda di un operaio di una consorziata sta sotto Consorziate, non sotto gli operai della ditta
+function sezioneRotta(r){const p=r.sezione==='operai'&&r.id?persona(r.id):null;return p&&p.consorziataId?'consorziate':r.sezione}
 // percorso nella barra in alto: gruppo › sezione › pagina (il titolo della pagina lo prende dalla pagina stessa)
 // alcune sezioni vecchie vivono ora dentro un'altra (i bonifici dentro Versamenti)
 function sezioneMenu(sezione){const m=MENU.find(x=>x.id===sezione||(x.alias||[]).includes(sezione));return m?m.id:sezione}
 function disegnaBriciole(r){
   const b=el('#briciole-barra');if(!b)return;
-  const m=MENU.find(x=>x.id===sezioneMenu(r.sezione));if(!m){b.innerHTML='';return}
+  const m=MENU.find(x=>x.id===sezioneMenu(sezioneRotta(r)));if(!m){b.innerHTML='';return}
   const t=el('#contenuto h1');const pagina=r.id&&t&&t.textContent.trim()!==m.testo?t.textContent.trim():'';
   const freccia=icona('destra','piccola');
   b.innerHTML=html`${m.gruppo&&m.gruppo!=='Sistema'?html`<a>${m.gruppo}</a>${freccia}`:''}${pagina?html`<a href="#/${m.id}">${m.testo}</a>${freccia}<b>${pagina}</b>`:html`<b>${m.testo}</b>`}`;
@@ -3298,6 +3321,7 @@ function contatoriMenu(){
   const out={};
   // ogni sezione conta i documenti suoi: quelli elencati per nome in cima alla sua pagina
   try{ const tutte=riepilogoScadenze(); for(const [sez,sogg] of [['operai','persona'],['mezzi','mezzo'],['documenti','azienda']]){const sc=scadenzeDi(sogg,tutte);const k=sc.scaduti.length+sc.mancanti.length;if(k)out[sez]={n:k,titolo:k+' documenti scaduti o mancanti'}} }catch(e){}
+  try{ const k=consorziateAttive().filter(c=>{const sc=riepilogoScadenze(c.id);return sc.scaduti.length||sc.mancanti.length}).length;if(k)out.consorziate={n:k,titolo:plurale(k,'consorziata','consorziate')+' con documenti scaduti o mancanti'} }catch(e){}
   try{ const v=scadenzeVersamenti(); if(v.length) out.versamenti={n:v.length,classe:v.some(x=>x.livello==='scaduto')?'':'giallo',titolo:v.map(x=>x.testo).join('\n')}; }catch(e){}
   if(ui.aggiornamento) out.impostazioni={n:1,classe:'giallo',titolo:'È disponibile un aggiornamento dell\'app'};
   return out;
@@ -3311,7 +3335,7 @@ function render(){
   applicaColoriDitta();allineaElencoDitte();disegnaSceltaDitta();
   disegnaMenu();
   disegnaMarchio(immagineAzienda('logo')); // il logo dell'azienda, non quello generico dell'app
-  const bi=el('#btn-indietro'); if(bi){ if(r.id){bi.classList.remove('nascosto');bi.dataset.genitore=r.sezione}else bi.classList.add('nascosto') }
+  const bi=el('#btn-indietro'); if(bi){ if(r.id){bi.classList.remove('nascosto');const p=r.sezione==='operai'&&persona(r.id);bi.dataset.genitore=p&&p.consorziataId?'consorziate/'+p.consorziataId:r.sezione}else bi.classList.add('nascosto') }
   const cont=el('#contenuto');
   const fn=VISTE[r.sezione];
   const scrollPrima=cont.scrollTop;
@@ -3351,15 +3375,16 @@ function applicaDensita(d){document.documentElement.setAttribute('data-densita',
 // ---- ricerca globale ----
 function indiceRicerca(){
   const voci=[];
-  for(const p of stato.persone) voci.push({gruppo:'Persone',testo:nomePersona(p),sotto:p.mansione||p.tipo,href:'operai/'+p.id,chiavi:[p.cf,p.nome,p.cognome]});
+  for(const p of stato.persone) voci.push({gruppo:'Persone',testo:nomePersona(p),sotto:[p.mansione||p.tipo,p.consorziataId&&nomeConsorziata(p.consorziataId)].filter(Boolean).join(' · '),href:'operai/'+p.id,chiavi:[p.cf,p.nome,p.cognome]});
   for(const c of stato.cantieri) voci.push({gruppo:'Cantieri',testo:c.nome,sotto:(c.stato||'')+' · '+(nomeCliente(c.committenteId)||nomeCliente(c.affidatariaId)||''),href:'cantieri/'+c.id,chiavi:[c.indirizzo&&c.indirizzo.comune]});
   for(const c of stato.clienti) voci.push({gruppo:'Clienti',testo:c.ragioneSociale,sotto:(c.ruoli||[]).join(', '),href:'clienti/'+c.id,chiavi:[c.piva]});
   for(const p of stato.professionisti) voci.push({gruppo:'Professionisti',testo:[p.titolo,p.nome].filter(Boolean).join(' '),sotto:(p.ruoli||[]).join(', '),href:'cantieri?professionista='+p.id});
-  for(const d of stato.documenti){const t=tipoDoc(d.tipoId);const sogg=d.soggettoTipo==='persona'?nomePersona(persona(d.soggettoId)):d.soggettoTipo==='azienda'?'Azienda':d.soggettoTipo==='cantiere'?nomeCantiere(d.soggettoId):'';voci.push({gruppo:'Documenti',testo:(t?t.nome:'Documento')+(d.titolo?' · '+d.titolo:''),sotto:sogg,href:'documenti?doc='+d.id,chiavi:[d.note,...(d.file||[]).map(f=>(fileMeta(f)||{}).nome)]})}
+  for(const d of stato.documenti){const t=tipoDoc(d.tipoId);const sogg=d.soggettoTipo==='persona'?nomePersona(persona(d.soggettoId)):d.soggettoTipo==='azienda'?'Azienda':d.soggettoTipo==='cantiere'?nomeCantiere(d.soggettoId):d.soggettoTipo==='consorziata'?nomeConsorziata(d.soggettoId):'';voci.push({gruppo:'Documenti',testo:(t?t.nome:'Documento')+(d.titolo?' · '+d.titolo:''),sotto:sogg,href:'documenti?doc='+d.id,chiavi:[d.note,...(d.file||[]).map(f=>(fileMeta(f)||{}).nome)]})}
   for(const b of stato.bustePaga) voci.push({gruppo:'Buste paga',testo:'Busta paga '+fMeseAnno(b.anno,b.mese),sotto:nomePersona(persona(b.personaId)),href:'documenti/buste?persona='+b.personaId});
   for(const p of stato.preventivi) voci.push({gruppo:'Preventivi',testo:'Preventivo '+(p.numero||'')+'/'+(p.anno||'')+' '+(p.oggetto||''),sotto:nomeCliente(p.clienteId),href:'preventivi/'+p.id});
   for(const m of stato.movimenti) voci.push({gruppo:'Movimenti',testo:(m.numero||'')+' '+(m.controparte||''),sotto:fData(m.data)+' · '+fEuro(m.imponibile),href:'budget?movimento='+m.id});
   for(const m of stato.mezzi) voci.push({gruppo:'Mezzi',testo:'Mezzo '+nomeMezzo(m),sotto:m.tipo||(m.genere==='attrezzatura'?'Attrezzatura':''),href:'mezzi/'+m.id,chiavi:[m.targa,m.nome,m.marca,m.modello,m.matricola]});
+  for(const c of stato.consorziate) voci.push({gruppo:'Consorziate',testo:c.ragioneSociale,sotto:c.attivita||'',href:'consorziate/'+c.id,chiavi:[c.piva]});
   for(const f of stato.fornitori) voci.push({gruppo:'Fornitori',testo:f.ragioneSociale,sotto:f.cosaFornisce||'',href:'fornitori/'+f.id});
   for(const b of stato.bonifici) voci.push({gruppo:'Bonifici',testo:'Bonifico '+(b.controparte||''),sotto:fData(b.data)+' · '+fEuro(b.importo),href:'bonifici?bonifico='+b.id});
   for(const v of stato.versamenti) voci.push({gruppo:'Versamenti',testo:(v.tipo==='f24'?'F24 ':'Cassa Edile ')+fMeseAnno(v.anno,v.mese),sotto:fEuro(v.importo),href:'versamenti/'+(v.tipo==='f24'?'f24':'cassa')});
@@ -3545,8 +3570,8 @@ function scegliFile(opz){
 // L'app lo controlla all'avvio, ogni mezz'ora e quando torna in primo piano: se è diversa avvisa,
 // e «Aggiorna ora» scarica la pagina nuova scavalcando le copie del browser. I dati non si toccano.
 // ---------------------------------------------------------------------
-const VERSIONE_APP='8a7193f6dc';   // impronta del contenuto: dice se è cambiato qualcosa
-const NUMERO_VERSIONE='1.32'; // il numero per le persone: 1.0, 1.1…
+const VERSIONE_APP='e33af5a668';   // impronta del contenuto: dice se è cambiato qualcosa
+const NUMERO_VERSIONE='1.33'; // il numero per le persone: 1.0, 1.1…
 function appPubblicata(){return location.protocol==='https:'}
 async function controllaAggiornamento(manuale){
   if(!appPubblicata()){if(manuale)avviso('Il controllo funziona sull\'app pubblicata, non su questa copia locale');return null}
@@ -3777,7 +3802,7 @@ VISTE.dashboard=function(){
   const riquadro=(fn)=>{try{return fn()}catch(e){console.error(e);return html`<div class="avviso-inline critico">${icona('errore')}<div class="corpo">Riquadro non disponibile: ${e.message}</div></div>`}};
   const az=azioniConsigliate();const urgenti=az.filter(a=>a.livello!=='pianificare').length;
   const attivi=stato.cantieri.filter(c=>c.stato==='attivo'||c.stato==='sospeso');
-  const squadra=stato.persone.filter(p=>p.attivo&&p.inCantiere!==false);const idonei=squadra.filter(p=>idoneita(p).idonea).length;
+  const squadra=personeAttive().filter(p=>p.inCantiere!==false);const idonei=squadra.filter(p=>idoneita(p).idonea).length;
   const d=new Date();const rm=riepilogoMese(d.getFullYear(),d.getMonth()+1);const lav=giorniLavorativiMese(d.getFullYear(),d.getMonth()+1,stato.impostazioni.festivitaLocali).filter(g=>g<=d.getDate());
   const compilato=lav.length&&squadra.length?Math.round(Math.max(0,1-rm.giorniDaCompilare/(lav.length*Math.max(1,personePresenze(d.getFullYear(),d.getMonth()+1).length)))*100):null;
   const ora=d.getHours();const saluto=ora<13?'Buongiorno.':ora<18?'Buon pomeriggio.':'Buonasera.';
@@ -3849,7 +3874,7 @@ function riquadroCantieri(){
     <div class="docs num" title="Documenti pronti per la committenza"><b>${ck.pronti}</b><span class="silenzioso">/${ck.totale}</span></div></div>`})}</div>`;
 }
 function riquadroIdoneita(){
-  const persone=stato.persone.filter(p=>p.attivo&&p.inCantiere!==false);
+  const persone=personeAttive().filter(p=>p.inCantiere!==false);
   const st=persone.map(p=>({p,i:idoneita(p)}));const no=st.filter(x=>!x.i.idonea).length;
   return html`<div class="scheda"><div class="intesta"><h2>Squadra oggi</h2>${st.length-no?html`<span class="pillola valido">${st.length-no} idonei</span>`:''}${no?html`<span class="pillola scaduto">${no} ${no===1?'bloccato':'bloccati'}</span>`:''}<a class="vai" href="#/operai">Operai ${icona('destra','piccola')}</a></div>
   ${st.length?html`<div class="squadra">${st.map(({p,i})=>html`<a class="compagno ${!i.idonea?'no':i.avvisi.length?'mezzo':''}" href="#/operai/${p.id}" title="${i.idonea?(i.avvisi.length?'Idoneo · '+i.avvisi.join('; '):'Idoneo, documenti in regola'):i.motivi.join('; ')}">${avatar(p)}<span style="min-width:0"><b>${nomePersona(p)}</b><span>${i.idonea?(i.avvisi.length?'manca: '+i.avvisi.map(x=>x.split(':')[0]).join(', '):p.mansione||'idoneo'):i.motivi[0]||'non idoneo'}</span></span></a>`)}</div>`:html`<p class="secondario">Nessuna persona attiva che va in cantiere.</p>`}</div>`;
@@ -3885,6 +3910,8 @@ function azioniConsigliate(){
   const sc=riepilogoScadenze();
   for(const r of sc.scaduti) out.push({p:0,livello:'scaduto',testo:`Rinnovare ${(r.tipo||{}).nome} di ${r.soggetto} (scaduto il ${fData(r.info.data)})`,href:'documenti?doc='+r.doc.id});
   for(const m of sc.mancanti) out.push({p:m.bloccante?0:2,livello:m.bloccante?'scaduto':'pianificare',testo:`${m.nome} mancante per ${nomePersona(m.persona)}${m.bloccante?': non può entrare in cantiere':''}`,href:'operai/'+m.persona.id});
+  // le consorziate si riassumono in una riga ciascuna: il dettaglio è nella loro scheda
+  for(const c of consorziateAttive()){const x=riepilogoScadenze(c.id);const parti=[x.scaduti.length?plurale(x.scaduti.length,'documento scaduto','documenti scaduti'):'',x.mancanti.length?plurale(x.mancanti.length,'mancante','mancanti'):'',x.entro60.length?x.entro60.length+' in scadenza':''].filter(Boolean);if(parti.length)out.push({p:1,livello:x.scaduti.length||x.mancanti.length?'scadenza':'pianificare',testo:`${c.ragioneSociale}: ${parti.join(', ')}`,href:'consorziate/'+c.id})}
   const durc=documentiAzienda().filter(d=>d.tipoId==='durc').map(d=>infoDocumento(d)).sort((a,b)=>(b.giorni||0)-(a.giorni||0))[0];
   if(durc&&durc.giorni!=null&&durc.giorni>=0&&durc.giorni<=(s.durcAvviso||30)) out.push({p:1,livello:'scadenza',testo:`DURC in scadenza il ${fData(durc.data)}: richiederne uno nuovo`,href:'documenti?doc='+documentiAzienda().find(d=>d.tipoId==='durc').id});
   for(const r of sc.entro60) if(!(r.tipo&&r.tipo.id==='durc')) out.push({p:1,livello:'scadenza',testo:`${(r.tipo||{}).nome} di ${r.soggetto} scade il ${fData(r.info.data)}`,href:'documenti?doc='+r.doc.id});
@@ -3924,14 +3951,14 @@ function azioniConsigliate(){
 // colora di rosso la scheda. È diverso da "senza scadenza": la data resta scritta e visibile.
 function infoDocumento(doc){
   const info=statoDocumento(doc,tipoDoc(doc.tipoId),oggi(),soglie());
-  if(doc&&doc.avvisoTaciuto&&['scaduto','scadenza','pianificare'].includes(info.stato)) info.silenziato=true;
+  if(doc&&(doc.avvisoTaciuto||corsoAggiornato(doc,stato.documenti))&&['scaduto','scadenza','pianificare'].includes(info.stato)) info.silenziato=true;
   return info;
 }
 function documentoCritico(info){return !!info&&(info.stato==='scaduto'||info.stato==='scadenza')&&!info.silenziato}
 function documentiPersona(pid){return stato.documenti.filter(d=>d.soggettoTipo==='persona'&&d.soggettoId===pid)}
 function documentiAzienda(){return stato.documenti.filter(d=>d.soggettoTipo==='azienda')}
 function idoneita(p){
-  const r=idoneitaPersona(p,documentiPersona(p.id),stato.tipiDocumento.filter(t=>t.ambito==='persona'&&t.bloccaIdoneita),oggi(),soglie());
+  const r=idoneitaPersona(p,documentiPersona(p.id),tipiBloccanti(stato.tipiDocumento),oggi(),soglie());
   // documenti richiesti ma non bloccanti (checklist): mancanti/scaduti segnalati a parte
   const nonBloccanti=idoneitaPersona(p,documentiPersona(p.id),stato.tipiDocumento.filter(t=>t.ambito==='persona'&&!t.bloccaIdoneita&&t.obbligatorio!=='no'),oggi(),soglie());
   // gli avvisi non bloccanti saltano i documenti che l'utente ha scelto di non farsi segnalare
@@ -3945,33 +3972,41 @@ function nomeSoggettoDoc(d){
   if(d.soggettoTipo==='cantiere') return 'Cantiere '+nomeCantiere(d.soggettoId);
   if(d.soggettoTipo==='cliente') return nomeCliente(d.soggettoId);
   if(d.soggettoTipo==='mezzo') return 'Mezzo '+nomeMezzo(perId('mezzi',d.soggettoId));
+  if(d.soggettoTipo==='consorziata') return nomeConsorziata(d.soggettoId);
   return '';
 }
 // Nome da mostrare: se il documento ha un suo nome (titolo) diverso dal tipo, quello va in grande e il
 // tipo sotto, come categoria; altrimenti il tipo.
 function nomiDocumento(d,t){const tn=t?t.nome:'[tipo?]';const ti=d&&d.titolo&&normalizzaTesto(d.titolo)!==normalizzaTesto(tn)?d.titolo:'';return ti?{nome:ti,categoria:tn}:{nome:tn,categoria:''}}
-function hrefSoggettoDoc(d){return d.soggettoTipo==='persona'?'#/operai/'+d.soggettoId:d.soggettoTipo==='cantiere'?'#/cantieri/'+d.soggettoId:d.soggettoTipo==='cliente'?'#/clienti/'+d.soggettoId:d.soggettoTipo==='mezzo'?'#/mezzi/'+d.soggettoId:'#/impostazioni'}
-// Riepilogo scadenze su tutte le persone attive (che vanno in cantiere) e sull'azienda
-function riepilogoScadenze(){
+function hrefSoggettoDoc(d){return d.soggettoTipo==='persona'?'#/operai/'+d.soggettoId:d.soggettoTipo==='cantiere'?'#/cantieri/'+d.soggettoId:d.soggettoTipo==='cliente'?'#/clienti/'+d.soggettoId:d.soggettoTipo==='mezzo'?'#/mezzi/'+d.soggettoId:d.soggettoTipo==='consorziata'?'#/consorziate/'+d.soggettoId:'#/impostazioni'}
+// Di chi sono le scadenze: senza argomento la ditta (persone proprie, azienda, mezzi), con l'id di una
+// consorziata solo le sue, con '*' quelle di tutte le consorziate insieme.
+function personeScadenzario(di){if(!di)return personeAttive();const ids=di==='*'?consorziateAttive().map(c=>c.id):[di];return stato.persone.filter(p=>p.attivo&&ids.includes(p.consorziataId))}
+function riepilogoScadenze(di){
   const righe=[];const mancanti=[];
   const oggiIso=oggi();
-  for(const p of stato.persone.filter(p=>p.attivo)){
-    const idn=idoneita(p);
+  for(const p of personeScadenzario(di)){
+    const idn=idoneita(p),soggetto=di==='*'?nomePersonaDitta(p):nomePersona(p);
     for(const det of idn.dettagliTutti){
-      if(det.stato==='mancante'&&p.inCantiere!==false) mancanti.push({persona:p,tipo:det.tipo,nome:det.nome,bloccante:!!det.tipo.bloccaIdoneita});
+      if(det.stato==='mancante'&&p.inCantiere!==false) mancanti.push({persona:p,soggetto,soggettoTipo:'persona',soggettoId:p.id,tipo:det.tipo,nome:det.nome,bloccante:!!det.tipo.bloccaIdoneita});
     }
     for(const d of documentiPersona(p.id)){
       if(documentoSuperato(d)) continue; // rinnovato: conta solo il nuovo
       const info=infoDocumento(d);
-      righe.push({doc:d,info,soggetto:nomePersona(p),persona:p,tipo:tipoDoc(d.tipoId)});
+      righe.push({doc:d,info,soggetto,persona:p,tipo:tipoDoc(d.tipoId)});
     }
   }
-  for(const d of documentiAzienda()){if(!documentoSuperato(d))righe.push({doc:d,info:infoDocumento(d),soggetto:stato.azienda.ragioneSociale,persona:null,tipo:tipoDoc(d.tipoId)})}
-  for(const m of stato.mezzi){for(const d of documentiDi('mezzo',m.id)){if(!documentoSuperato(d))righe.push({doc:d,info:infoDocumento(d),soggetto:'Mezzo '+nomeMezzo(m),persona:null,tipo:tipoDoc(d.tipoId)})}}
+  for(const c of di==='*'?consorziateAttive():di?[perId('consorziate',di)].filter(Boolean):[]){
+    const docs=documentiDi('consorziata',c.id);
+    for(const d of docs)if(!documentoSuperato(d))righe.push({doc:d,info:infoDocumento(d),soggetto:c.ragioneSociale,persona:null,tipo:tipoDoc(d.tipoId)});
+    for(const t of mancantiConsorziata(docs))mancanti.push({persona:null,soggetto:c.ragioneSociale,soggettoTipo:'consorziata',soggettoId:c.id,tipo:t,nome:t.nome,bloccante:false});
+  }
+  if(!di) for(const d of documentiAzienda()){if(!documentoSuperato(d))righe.push({doc:d,info:infoDocumento(d),soggetto:stato.azienda.ragioneSociale,persona:null,tipo:tipoDoc(d.tipoId)})}
+  if(!di) for(const m of stato.mezzi){for(const d of documentiDi('mezzo',m.id)){if(!documentoSuperato(d))righe.push({doc:d,info:infoDocumento(d),soggetto:'Mezzo '+nomeMezzo(m),persona:null,tipo:tipoDoc(d.tipoId)})}}
   const conData=righe.filter(r=>r.info.data);
   // Un documento facoltativo (es. tessera sanitaria) non deve creare allarmi: resta comunque
   // visibile con il suo stato reale accanto al documento, nella scheda del soggetto.
-  const richiesto=r=>(!r.tipo||r.tipo.obbligatorio!=='no')&&!r.info.silenziato;
+  const richiesto=r=>(!r.tipo||r.tipo.obbligatorio!=='no'||!!gruppoAlternativo(r.tipo.id))&&!r.info.silenziato;
   const s=soglie();
   return {
     righe,mancanti,
@@ -3986,7 +4021,7 @@ function riepilogoScadenze(){
 // Solo i documenti di un genere di soggetto: 'persona', 'mezzo' o 'azienda'
 function scadenzeDi(soggettoTipo,sc){
   sc=sc||riepilogoScadenze();const suo=r=>r.doc.soggettoTipo===soggettoTipo;
-  return {scaduti:sc.scaduti.filter(suo),entro60:sc.entro60.filter(suo),entro90:sc.entro90.filter(suo),mancanti:soggettoTipo==='persona'?sc.mancanti:[]};
+  return {scaduti:sc.scaduti.filter(suo),entro60:sc.entro60.filter(suo),entro90:sc.entro90.filter(suo),mancanti:sc.mancanti.filter(m=>m.soggettoTipo===soggettoTipo)};
 }
 // Quali documenti, per nome: un contatore da solo non dice cosa rinnovare. Ogni riga apre il documento.
 function elencoDaSistemare(sc){
@@ -3994,7 +4029,7 @@ function elencoDaSistemare(sc){
   const riga=(classe,nome,chi,quando,dati)=>html`<li ${dati}><span class="punto-stato ${classe}"></span><div class="testo-doc"><b>${nome}</b><span>${chi}</span></div><span class="pillola ${classe}">${quando}</span>${icona('destra','piccola va')}</li>`;
   const righe=[
     ...perData(sc.scaduti).map(r=>riga('scaduto',nomiDocumento(r.doc,r.tipo).nome,r.soggetto,quandoScade(r.info),html`data-azione="doc-apri" data-id="${r.doc.id}"`)),
-    ...sc.mancanti.slice().sort((a,b)=>b.bloccante-a.bloccante).map(m=>riga(m.bloccante?'scaduto':'pianificare',m.nome,nomePersona(m.persona),m.bloccante?'manca: blocca il cantiere':'manca',html`data-azione="documento-nuovo" data-soggetto-tipo="persona" data-soggetto-id="${m.persona.id}" data-tipo-id="${m.tipo.id}"`)),
+    ...sc.mancanti.slice().sort((a,b)=>b.bloccante-a.bloccante).map(m=>riga(m.bloccante?'scaduto':'pianificare',m.nome,m.soggetto,m.bloccante?'manca: blocca il cantiere':'manca',html`data-azione="documento-nuovo" data-soggetto-tipo="${m.soggettoTipo}" data-soggetto-id="${m.soggettoId}" data-tipo-id="${m.tipo.id}"`)),
     ...perData(sc.entro60).map(r=>riga('scadenza',nomiDocumento(r.doc,r.tipo).nome,r.soggetto,quandoScade(r.info),html`data-azione="doc-apri" data-id="${r.doc.id}"`)),
     ...perData(sc.entro90).map(r=>riga('pianificare',nomiDocumento(r.doc,r.tipo).nome,r.soggetto,quandoScade(r.info),html`data-azione="doc-apri" data-id="${r.doc.id}"`)),
   ];
@@ -4022,7 +4057,7 @@ VISTE.operai=function(r){
   if(r.id==='scadenzario') return vistaScadenzario(r);
   if(r.id) return vistaPersona(r.id,r);
   const filtro=ui.filtri.operai||{stato:'attivi',cerca:''};
-  let persone=stato.persone.slice();
+  let persone=personeProprie();
   if(filtro.stato==='attivi') persone=persone.filter(p=>p.attivo);
   if(filtro.stato==='cessati') persone=persone.filter(p=>!p.attivo);
   if(filtro.cerca){const q=normalizzaTesto(filtro.cerca);persone=persone.filter(p=>normalizzaTesto(nomePersona(p)+' '+(p.mansione||'')+' '+(p.cf||'')).includes(q))}
@@ -4033,19 +4068,21 @@ VISTE.operai=function(r){
   const altri=righe.filter(r=>!gruppi.some(g=>g[0]===r.p.tipo));
   const riga=r=>html`<tr class="cliccabile" data-azione="vai" data-href="operai/${r.p.id}">
     <td><span class="chi">${avatar(r.p,'medio')}<span><b>${nomePersona(r.p)}</b><span>${r.p.mansione||TIPI_PERSONA[r.p.tipo]||''}${r.p.attivo?'':' · cessato'}</span></span></span></td>
-    <td>${r.idn?(r.idn.idonea?html`<span class="pillola ${r.idn.avvisi.length?'scadenza':'valido'}" title="${r.idn.avvisi.join('; ')}"><span class="punto-stato ${r.idn.avvisi.length?'scadenza':'valido'}"></span>${r.idn.avvisi.length?'Idoneo, manca '+r.idn.avvisi.length:'Idoneo'}</span>`:html`<span class="pillola scaduto" title="${r.idn.motivi.join('; ')}"><span class="punto-stato scaduto"></span>Bloccato</span><br><span class="piccolo silenzioso">${tronca(r.idn.motivi[0],44)}</span>`):html`<span class="piccolo silenzioso">non va in cantiere</span>`}</td>
-    <td class="nascondi-telefono">${r.pros?html`<div class="scad-cella"><span class="piccolo">${r.pros.nome} · <span class="${r.pros.info.stato==='scaduto'?'bad-t':r.pros.info.stato==='scadenza'?'warn-t':'silenzioso'}">${quandoScade(r.pros.info)}</span></span>${r.pros.fr!=null?html`<div class="traccia"><i class="${r.pros.info.stato==='scaduto'?'tardi':r.pros.info.stato==='scadenza'?'presto':''}" style="width:${Math.max(3,r.pros.fr*100)}%"></i></div>`:''}</div>`:html`<span class="silenzioso">—</span>`}</td>
+    <td>${cellaIdoneita(r.idn)}</td>
+    <td class="nascondi-telefono">${cellaScadenza(r.pros)}</td>
     <td class="num nascondi-telefono">${r.ore!=null?fOre(r.ore)+' h':html`<span class="silenzioso">—</span>`}</td>
     <td class="num nascondi-telefono">${testoRetribuzione(r.p)}</td>
     <td class="nascondi-telefono silenzioso">${r.p.dataAssunzione?fData(r.p.dataAssunzione):''}</td></tr>`;
   const corpo=[...gruppi.map(([t,tit])=>[tit,righe.filter(r=>r.p.tipo===t)]),['Altri',altri]].filter(g=>g[1].length).map(([tit,rr])=>html`<tr class="gruppo-riga"><td colspan="6">${tit}</td></tr>${rr.map(riga)}`);
-  return html`<div class="testata"><div><div class="occhiello">Squadra</div><h1>Operai</h1><p class="sotto">${plurale(stato.persone.filter(p=>p.attivo).length,'persona attiva','persone attive')} · <b>${plurale(sc.scaduti.length,'documento scaduto','documenti scaduti')}</b> · ${sc.entro60.length} in scadenza · ${plurale(sc.mancanti.filter(m=>m.bloccante).length,'mancante bloccante','mancanti bloccanti')}</p></div>
+  return html`<div class="testata"><div><div class="occhiello">Squadra</div><h1>Operai</h1><p class="sotto">${plurale(personeAttive().length,'persona attiva','persone attive')} · <b>${plurale(sc.scaduti.length,'documento scaduto','documenti scaduti')}</b> · ${sc.entro60.length} in scadenza · ${plurale(sc.mancanti.filter(m=>m.bloccante).length,'mancante bloccante','mancanti bloccanti')}</p></div>
     <div class="azioni"><a class="pulsante" href="#/operai/scadenzario">${icona('scudo','piccola')}Scadenzario</a><button class="pulsante" data-azione="persona-da-documento" title="Carica l'UNILAV (o un altro PDF con i dati scritti) e compilo l'anagrafica">${icona('magia','piccola')}Da UNILAV</button><button class="pulsante primario" data-azione="persona-nuova">Nuova persona<span class="manopola">${icona('piu','piccola')}</span></button></div></div>
   ${elencoDaSistemare(sc)}
   <div class="strumenti-tabella"><input type="search" placeholder="Nome, mansione, codice fiscale" value="${filtro.cerca}" data-cambio="filtro-operai" data-campo="cerca" aria-label="Cerca persone"><div class="gruppo-pulsanti">${['attivi','tutti','cessati'].map(s=>html`<button class="pulsante ${filtro.stato===s?'attivo':''}" data-azione="filtro-operai-stato" data-valore="${s}">${capitalizza(s)}</button>`)}</div>${pulsanteCancellaFiltri(!!filtro.cerca||filtro.stato!=='attivi','filtro-operai-reset')}<span class="conteggio">${plurale(righe.length,'persona','persone')}</span></div>
   ${righe.length?html`<div class="guscio"><div class="scheda scheda-tabella"><table class="tabella elenco-persone"><thead><tr><th>Persona</th><th>Al cantiere</th><th class="nascondi-telefono">Prossima scadenza</th><th class="num nascondi-telefono">Ore ${nomeMese(oggiD.getMonth()+1)}</th><th class="num nascondi-telefono">Retribuzione</th><th class="nascondi-telefono">Assunto</th></tr></thead><tbody>${corpo}</tbody></table></div></div>`
   :vuoto({icona:'operai',titolo:filtro.stato==='cessati'?'Nessuna persona cessata':'Nessuna persona',testo:filtro.stato==='cessati'?'Quando chiudi un rapporto, la persona e i suoi documenti finiscono qui.':'Aggiungi le persone dell\'azienda per seguire documenti, scadenze e presenze.',azione:filtro.stato==='cessati'?null:{testo:'Nuova persona',azione:'persona-nuova'}})}`;
 };
+function cellaIdoneita(idn){return idn?(idn.idonea?html`<span class="pillola ${idn.avvisi.length?'scadenza':'valido'}" title="${idn.avvisi.join('; ')}"><span class="punto-stato ${idn.avvisi.length?'scadenza':'valido'}"></span>${idn.avvisi.length?'Idoneo, manca '+idn.avvisi.length:'Idoneo'}</span>`:html`<span class="pillola scaduto" title="${idn.motivi.join('; ')}"><span class="punto-stato scaduto"></span>Bloccato</span><br><span class="piccolo silenzioso">${tronca(idn.motivi[0],44)}</span>`):html`<span class="piccolo silenzioso">non va in cantiere</span>`}
+function cellaScadenza(pros){return pros?html`<div class="scad-cella"><span class="piccolo">${pros.nome} · <span class="${pros.info.stato==='scaduto'?'bad-t':pros.info.stato==='scadenza'?'warn-t':'silenzioso'}">${quandoScade(pros.info)}</span></span>${pros.fr!=null?html`<div class="traccia"><i class="${pros.info.stato==='scaduto'?'tardi':pros.info.stato==='scadenza'?'presto':''}" style="width:${Math.max(3,pros.fr*100)}%"></i></div>`:''}</div>`:html`<span class="silenzioso">—</span>`}
 // la scadenza più vicina (o già passata) fra i documenti in vigore della persona
 function prossimaScadenza(p){
   const xs=documentiPersona(p.id).filter(d=>!documentoSuperato(d)).map(d=>({d,info:infoDocumento(d),t:tipoDoc(d.tipoId)})).filter(x=>x.info.data&&!x.info.silenziato&&!(x.t&&(x.t.periodo||x.t.annuale))).sort((a,b)=>a.info.giorni-b.info.giorni);
@@ -4061,7 +4098,7 @@ AZIONI['filtro-operai']=(d,t)=>{ui.filtri.operai=Object.assign({stato:'attivi',c
 document.addEventListener('input',debounce(e=>{const t=e.target;if(t.matches&&t.matches('[data-cambio="filtro-operai"]')){AZIONI['filtro-operai']({campo:t.dataset.campo},t)}},250));
 AZIONI['filtro-operai-stato']=d=>{ui.filtri.operai=Object.assign({stato:'attivi',cerca:''},ui.filtri.operai,{stato:d.valore});render()};
 AZIONI['filtro-operai-reset']=()=>{ui.filtri.operai={stato:'attivi',cerca:''};render()};
-AZIONI['persona-nuova']=()=>dialogoPersona(null);
+AZIONI['persona-nuova']=d=>dialogoPersona(d&&d.consorziata?{tipo:'dipendente',attivo:true,inLibroPresenze:false,inCantiere:true,qualifiche:[],consorziataId:d.consorziata}:null);
 // ---- anagrafica ricavata da un documento (UNILAV, o qualsiasi PDF con i dati scritti) ----
 // L'UNILAV è il caso buono: è un modulo con "etichetta: valore", e la sezione del lavoratore è
 // separata da quella del datore di lavoro (che ha gli stessi nomi di campo, e senza distinguerle si
@@ -4127,14 +4164,15 @@ AZIONI['persona-da-documento']=async d=>{
   if(!testo||testo.replace(/\s/g,'').length<40) return informa('Niente testo in questo PDF','Sembra una scansione: le lettere sono un’immagine, non testo. Compila a mano oppure usa il PDF originale scaricato.');
   const r=anagraficaDaTesto(testo);
   if(!r.dati.cognome&&!r.dati.cf) return informa('Non ho riconosciuto un’anagrafica','In questo documento non ho trovato né un cognome né un codice fiscale validi.');
-  const esistente=r.dati.cf?stato.persone.find(x=>x.cf&&x.cf.toUpperCase()===r.dati.cf):null;
+  const cid=d&&d.consorziata||null;
+  const esistente=r.dati.cf?stato.persone.find(x=>(x.consorziataId||null)===cid&&x.cf&&x.cf.toUpperCase()===r.dati.cf):null;
   const conferma_=await dialogo({titolo:'Dati letti da «'+f.name+'»',corpo:html`<p class="piccolo secondario">${r.eUnilav?'Riconosciuto come UNILAV: ho letto la sezione del lavoratore, non quella del datore di lavoro.':'Letto come modulo con etichette.'} Controlla e correggi nella scheda che si apre: niente viene salvato finché non premi Salva.</p>
     <table class="tabella densa"><tbody>${Object.entries({Cognome:r.dati.cognome,Nome:r.dati.nome,'Codice fiscale':r.dati.cf,'Data di nascita':r.dati.dataNascita?fData(r.dati.dataNascita):null,'Luogo di nascita':r.dati.luogoNascita,'Cittadinanza':r.dati.nazionalita,'Residenza':r.dati.residenza,'Mansione':r.dati.mansione,'Assunzione':r.dati.dataAssunzione?fData(r.dati.dataAssunzione):null}).map(([k,v])=>html`<tr><td>${k}</td><td>${v?html`<b>${v}</b>`:html`<span class="silenzioso">non trovato</span>`}</td></tr>`)}</tbody></table>
     ${esistente?html`<div class="avviso-inline attenzione mt-s">${icona('attenzione')}<div class="corpo">Questo codice fiscale è già di <b>${nomePersona(esistente)}</b>: aggiorno la sua scheda invece di crearne una nuova.</div></div>`:''}
     ${r.scadenzaPermesso?html`<p class="piccolo secondario mt-s">Il documento indica un permesso di soggiorno in scadenza il ${fData(r.scadenzaPermesso)}: registralo fra i documenti della persona.</p>`:''}`,
     pulsanti:[{testo:'Annulla',valore:false},{testo:esistente?'Aggiorna la scheda':'Apri la scheda compilata',classe:'primario',primario:true,valore:true}]});
   if(!conferma_) return;
-  const base=esistente?Object.assign({},esistente):{attivo:true,inLibroPresenze:true,sezionePresenze:'dipendenti',inCantiere:true,qualifiche:[],retribuzione:{tipo:'oraria'},tipo:'dipendente'};
+  const base=esistente?Object.assign({},esistente):{attivo:true,inLibroPresenze:!cid,sezionePresenze:'dipendenti',inCantiere:true,qualifiche:[],retribuzione:{tipo:'oraria'},tipo:'dipendente',consorziataId:cid};
   for(const [k,v] of Object.entries(r.dati)) if(v) base[k]=v;
   const pid=await dialogoPersona(esistente?base:Object.assign(base,{id:undefined}));
   if(!pid||!r.eUnilav) return;
@@ -4204,12 +4242,13 @@ AZIONI['persona-riattiva']=async d=>{
 function vistaPersona(id,r){
   const p=persona(id); if(!p) return html`<div class="vuoto">${icona('attenzione')}<h3>Persona non trovata</h3><a class="pulsante" href="#/operai">Torna all'elenco</a></div>`;
   const idn=p.inCantiere!==false?idoneita(p):null;
-  const ling=linguettaAttiva('persona:'+p.id,'panoramica');
+  const cid=p.consorziataId; // di una consorziata si seguono solo documenti e anagrafica: buste, ore e paga sono affari suoi
+  const ling=linguettaAttiva('persona:'+p.id,cid?'documenti':'panoramica');
   const docs=documentiPersona(p.id);
   const nDocCritici=docs.filter(d=>!documentoSuperato(d)&&documentoCritico(infoDocumento(d))).length+(idn?idn.dettagliTutti.filter(x=>x.stato==='mancante').length:0);
   const cantieriAperti=stato.cantieri.filter(c=>(c.stato==='attivo'||c.stato==='sospeso')&&((c.operai||[]).includes(p.id)||c.prepostoId===p.id));
   const nBuste=stato.bustePaga.filter(b=>b.personaId===p.id).length;
-  return html`<div class="testata-persona">
+  return html`${cid?html`<div class="briciole"><a href="#/consorziate">Consorziate</a> › <a href="#/consorziate/${cid}">${nomeConsorziata(cid)}</a> › ${nomePersona(p)}</div>`:''}<div class="testata-persona">
     <button class="foto-persona-bottone" data-azione="persona-foto-menu" data-id="${p.id}" aria-label="Foto di ${nomePersona(p)}" title="${p.fotoImg?'Cambia o ritaglia la foto':'Aggiungi una foto'}">${p.fotoImg?html`<img src="${p.fotoImg}" alt="Foto di ${nomePersona(p)}" class="foto-persona">`:html`<span class="foto-persona placeholder ${coloreDa(p.id)}">${iniziali(nomePersona(p))}</span>`}</button>
     <div class="nome-persona"><div class="occhiello">${[p.mansione,TIPI_PERSONA[p.tipo]].filter(Boolean).join(' · ')}${(p.qualifiche||[]).length?' · '+p.qualifiche.map(q=>QUALIFICHE[q]||q).join(', '):''}</div><h1>${nomePersona(p)}</h1>
       <div class="chip-persona">${idn?(idn.idonea?html`<span class="pillola ${idn.avvisi.length?'scadenza':'valido'}"><span class="punto-stato ${idn.avvisi.length?'scadenza':'valido'}"></span>Idoneo al cantiere</span>`:html`<span class="pillola scaduto"><span class="punto-stato scaduto"></span>Non può entrare in cantiere</span>`):html`<span class="pillola">Non va in cantiere</span>`}
@@ -4218,7 +4257,7 @@ function vistaPersona(id,r){
     <div class="azioni"><button class="pulsante" data-azione="persona-modifica" data-id="${p.id}">${icona('modifica','piccola')}Modifica</button>${p.attivo?html`<button class="pulsante discreto pericolo" data-azione="persona-cessa" data-id="${p.id}">Cessa</button>`:html`<button class="pulsante" data-azione="persona-riattiva" data-id="${p.id}">${icona('aggiorna','piccola')}Riattiva</button>`}<button class="pulsante primario" data-azione="documento-nuovo" data-soggetto-tipo="persona" data-soggetto-id="${p.id}" data-drop-soggetto="persona:${p.id}" title="Puoi anche trascinare qui le scansioni">Aggiungi documento<span class="manopola">${icona('piu','piccola')}</span></button></div></div>
   ${idn&&!idn.idonea?html`<div class="avviso-inline critico">${icona('blocco')}<div class="corpo"><b>Non può entrare in cantiere:</b> ${idn.motivi.join('; ')}</div></div>`:''}
   ${idn&&idn.avvisi.length?html`<div class="avviso-inline attenzione">${icona('attenzione')}<div class="corpo"><b>Da regolarizzare</b> (richiesti dalle committenze, non bloccanti): ${idn.avvisi.join('; ')}</div></div>`:''}
-  ${linguette('persona:'+p.id,[{id:'panoramica',testo:'Panoramica'},{id:'documenti',testo:'Documenti',contatore:nDocCritici||docs.filter(d=>!documentoSuperato(d)).length||null,critico:nDocCritici>0},{id:'buste',testo:'Buste paga',contatore:nBuste||null},{id:'ore',testo:'Presenze'},{id:'cantieri',testo:'Cantieri',contatore:cantieriAperti.length||null},{id:'anagrafica',testo:'Anagrafica'},{id:'retribuzione',testo:'Retribuzione'}],ling)}
+  ${linguette('persona:'+p.id,[{id:'panoramica',testo:'Panoramica'},{id:'documenti',testo:'Documenti',contatore:nDocCritici||docs.filter(d=>!documentoSuperato(d)).length||null,critico:nDocCritici>0},{id:'buste',testo:'Buste paga',contatore:nBuste||null},{id:'ore',testo:'Presenze'},{id:'cantieri',testo:'Cantieri',contatore:cantieriAperti.length||null},{id:'anagrafica',testo:'Anagrafica'},{id:'retribuzione',testo:'Retribuzione'}].filter(x=>!cid||['documenti','anagrafica'].includes(x.id)),ling)}
   ${ling==='panoramica'?schedaPanoramicaPersona(p,idn):ling==='documenti'?schedaDocumentiPersona(p,idn):ling==='anagrafica'?schedaAnagrafica(p):ling==='buste'?schedaBustePersona(p):ling==='ore'?schedaOrePersona(p):ling==='cantieri'?schedaCantieriPersona(p):schedaRetribuzione(p)}`;
 }
 // riga di un documento: icona, nome, dettaglio, barra della scadenza, data, freccia
@@ -4227,7 +4266,7 @@ function rigaDocumento(r){
   const manca=!d;const file=d?(d.file||[]).length:0;
   const nd=nomiDocumento(d,t);const sotto=manca?'manca: '+(r.motivo||'da caricare'):[nd.categoria,d.ente,t&&t.periodo&&d.dataFine?'dal '+fData(d.dataEmissione)+' al '+fData(d.dataFine):'',t&&t.annuale?'anno '+(d.anno||'?'):'',file?'':'nessun file allegato'].filter(Boolean).join(' · ')||(file===1?'1 file':file+' file');
   const tag=manca?html`<span class="pillola scaduto">manca</span>`:info.data&&!(t&&(t.periodo||t.annuale))?html`<span class="pillola ${info.silenziato?'neutro':info.stato==='scaduto'?'scaduto':info.stato==='scadenza'?'scadenza':'valido'}" title="${quandoScade(info)}">${fData(info.data)}</span>`:html`<span class="pillola neutro">${t&&t.annuale?'annuale':t&&t.periodo?'periodo':'non scade'}</span>`;
-  return html`<li ${manca?html`data-azione="documento-nuovo" data-soggetto-tipo="persona" data-soggetto-id="${r.pid}" data-tipo-id="${t?t.id:''}"`:html`data-azione="doc-apri" data-id="${d.id}"`}><span class="icona-doc ${manca?'vuota':''}">${icona(manca?'piu':ICONA_CATEGORIA[(t&&t.categoria)||'amministrativo']||'documenti','piccola')}</span><div class="testo-doc"><b>${manca?(t?t.nome:'[tipo?]'):nd.nome}</b><span class="${manca||!file?'bad-t':''}">${sotto}</span></div><div class="barra-doc">${fr!=null?html`<div class="traccia"><i class="${info.stato==='scaduto'?'tardi':info.stato==='scadenza'?'presto':''}" style="width:${Math.max(3,fr*100)}%"></i></div>`:''}</div><div class="data-doc">${tag}</div>${icona('destra','piccola va')}</li>`;
+  return html`<li ${manca?html`data-azione="documento-nuovo" data-soggetto-tipo="${r.st||'persona'}" data-soggetto-id="${r.pid}" data-tipo-id="${t?t.id:''}"`:html`data-azione="doc-apri" data-id="${d.id}"`}><span class="icona-doc ${manca?'vuota':''}">${icona(manca?'piu':ICONA_CATEGORIA[(t&&t.categoria)||'amministrativo']||'documenti','piccola')}</span><div class="testo-doc"><b>${manca?(t?t.nome:'[tipo?]'):nd.nome}</b><span class="${manca||!file?'bad-t':''}">${sotto}</span></div><div class="barra-doc">${fr!=null?html`<div class="traccia"><i class="${info.stato==='scaduto'?'tardi':info.stato==='scadenza'?'presto':''}" style="width:${Math.max(3,fr*100)}%"></i></div>`:''}</div><div class="data-doc">${tag}</div>${icona('destra','piccola va')}</li>`;
 }
 function schedaPanoramicaPersona(p,idn){
   const docs=documentiPersona(p.id).filter(d=>!documentoSuperato(d)).map(d=>({d,info:infoDocumento(d),tipo:tipoDoc(d.tipoId),pid:p.id}));
@@ -4246,6 +4285,14 @@ function schedaPanoramicaPersona(p,idn){
   </div>`;
 }
 AZIONI['linguetta-persona']=d=>{ui.filtri['ling:persona:'+d.id]=d.valore;render();window.scrollTo({top:0,behavior:'smooth'})};
+// righe di documenti per argomento, chiuso quello che è a posto: si trova tutto senza scorrere
+function gruppiDocumenti(righe,aperti){
+  const gruppi=new Map();
+  for(const r of righe){const c=(r.tipo&&r.tipo.categoria)||'amministrativo';if(!gruppi.has(c))gruppi.set(c,[]);gruppi.get(c).push(r)}
+  const chiavi=Array.from(gruppi.keys()).sort((a,b)=>{const ia=ORDINE_CATEGORIE_DOC.indexOf(a),ib=ORDINE_CATEGORIE_DOC.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)});
+  const problemi=rr=>rr.filter(r=>!r.d||documentoCritico(r.info)).length;
+  return html`<div class="guscio"><div class="scheda">${chiavi.map(c=>{const rr=gruppi.get(c);const pb=problemi(rr);return html`<details class="gruppo-doc" ${pb||aperti||gruppi.size<=2?'open':''}><summary>${icona('destra','piccola freccia')}<b>${CATEGORIE_TIPO_DOC[c]||c}</b><span class="pillola neutro">${rr.length}</span>${pb?html`<span class="pillola scadenza">${pb} da sistemare</span>`:''}</summary><ul class="righe-doc">${rr.map(rigaDocumento)}</ul></details>`})}</div></div>`;
+}
 function schedaDocumentiPersona(p,idn){
   const q=normalizzaTesto(ui.filtri.docPersona||'');
   const mostraRinnovati=!!ui.filtri.docPersonaArchiviati;
@@ -4256,14 +4303,10 @@ function schedaDocumentiPersona(p,idn){
   const mancanti=(idn?idn.dettagliTutti.filter(x=>x.stato==='mancante'):[]).filter(x=>!q||normalizzaTesto(x.nome).includes(q)).map(x=>({tipo:x.tipo,info:{},pid:p.id,motivo:x.tipo&&x.tipo.bloccaIdoneita?'blocca il cantiere':'richiesto'}));
   const ord=['scaduto','scadenza','pianificare','valido','riferimento'];
   docs.sort((a,b)=>ord.indexOf(a.info.stato)-ord.indexOf(b.info.stato)||(a.info.giorni||0)-(b.info.giorni||0));
-  // per argomento, chiuso quello che è a posto: si trova tutto senza scorrere
-  const gruppi=new Map();
-  for(const r of [...mancanti,...docs]){const c=(r.tipo&&r.tipo.categoria)||'amministrativo';if(!gruppi.has(c))gruppi.set(c,[]);gruppi.get(c).push(r)}
-  const chiavi=Array.from(gruppi.keys()).sort((a,b)=>{const ia=ORDINE_CATEGORIE_DOC.indexOf(a),ib=ORDINE_CATEGORIE_DOC.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)});
-  const problemi=rr=>rr.filter(r=>!r.d||documentoCritico(r.info)).length;
+  const righe=[...mancanti,...docs];
   return html`<div class="strumenti-tabella"><input type="search" placeholder="Cerca fra i documenti di ${nomePersona(p)}" value="${ui.filtri.docPersona||''}" data-cambio="filtro-doc-persona" aria-label="Cerca documenti">${rinnovati?html`<label class="spunta piccolo" title="Documenti sostituiti da un rinnovo più recente dello stesso tipo"><input type="checkbox" data-cambio="filtro-doc-persona-archiviati" ${mostraRinnovati?'checked':''}> Mostra rinnovati (${rinnovati})</label>`:''}<span class="spazio"></span><button class="pulsante" data-azione="documento-nuovo" data-soggetto-tipo="persona" data-soggetto-id="${p.id}">${icona('carica','piccola')}Carica</button></div>
   <div class="zona-drop piccola mb" data-azione="documento-nuovo" data-soggetto-tipo="persona" data-soggetto-id="${p.id}" data-drop-soggetto="persona:${p.id}">${icona('carica')}<div><b>Trascina qui un file di ${p.nome||nomePersona(p)}</b><br><span>PDF o foto: riconosco il tipo dal nome e dal testo, leggo le date e lo assegno a ${p.nome||nomePersona(p)}.</span></div></div>
-  ${gruppi.size?html`<div class="guscio"><div class="scheda">${chiavi.map(c=>{const rr=gruppi.get(c);const pb=problemi(rr);return html`<details class="gruppo-doc" ${pb||q||gruppi.size<=2?'open':''}><summary>${icona('destra','piccola freccia')}<b>${CATEGORIE_TIPO_DOC[c]||c}</b><span class="pillola neutro">${rr.length}</span>${pb?html`<span class="pillola scadenza">${pb} da sistemare</span>`:''}</summary><ul class="righe-doc">${rr.map(rigaDocumento)}</ul></details>`})}</div></div>`
+  ${righe.length?gruppiDocumenti(righe,!!q)
   :html`<div class="vuoto">${icona('documenti')}<h3>${q?'Nessun documento trovato':'Nessun documento'}</h3><p>${q?'Prova con un altro termine di ricerca.':'Trascina qui sopra le scansioni, o usa «Carica».'}</p></div>`}`;
 }
 AZIONI['filtro-doc-persona']=(d,t)=>{ui.filtri.docPersona=t.value;render();setTimeout(()=>{const i=el('[data-cambio="filtro-doc-persona"]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},0)};
@@ -4278,7 +4321,7 @@ function schedaAnagrafica(p){
   return html`<div class="bento">
   ${scheda('Dati anagrafici',html`<dl class="dati-doc"><dt>Cognome</dt><dd>${v(p.cognome)}</dd><dt>Nome</dt><dd>${v(p.nome)}</dd><dt>Codice fiscale</dt><dd class="mono">${v(p.cf)} ${cfv&&!cfv.ok?html`<span class="da-compilare piccolo">${cfv.errore}</span>`:''}</dd><dt>Nato il</dt><dd>${v(p.dataNascita,fData)}</dd><dt>A</dt><dd>${v(p.luogoNascita)}</dd><dt>Nazionalità</dt><dd>${v(p.nazionalita)}</dd><dt>Residenza</dt><dd>${v(p.residenza)}</dd></dl>`,modifica)}
   ${scheda('Contatti e rapporto di lavoro',html`<dl class="dati-doc"><dt>Telefono</dt><dd>${p.telefono?contattoCliccabile('tel',p.telefono):daCompilare()}</dd><dt>Email</dt><dd>${p.email?contattoCliccabile('mail',p.email):daCompilare()}</dd><dt>Tipo</dt><dd>${v(TIPI_PERSONA[p.tipo])}</dd><dt>Mansione</dt><dd>${v(p.mansione)}</dd><dt>Assunzione</dt><dd>${v(p.dataAssunzione,fData)}</dd><dt>Cessazione</dt><dd>${p.dataCessazione?fData(p.dataCessazione):p.attivo?'in forza':daCompilare()}</dd><dt>Qualifiche</dt><dd>${(p.qualifiche||[]).length?p.qualifiche.map(q=>html`<span class="etichetta-tag">${QUALIFICHE[q]||q}</span> `):html`<span class="silenzioso">nessuna</span>`}</dd></dl>`,modifica)}
-  ${scheda('Presenze e cantiere',html`<dl class="dati-doc"><dt>Libro presenze</dt><dd>${p.inLibroPresenze?html`sì, sezione ${p.sezionePresenze}${p.soloTrasferte?' (solo riga trasferte)':''}`:'no'}</dd><dt>Va in cantiere</dt><dd>${p.inCantiere!==false?'sì':'no'}</dd><dt>Festività pagate</dt><dd>${p.festivitaPagate?'sì':'no'}</dd></dl>`,modifica)}
+  ${p.consorziataId?'':scheda('Presenze e cantiere',html`<dl class="dati-doc"><dt>Libro presenze</dt><dd>${p.inLibroPresenze?html`sì, sezione ${p.sezionePresenze}${p.soloTrasferte?' (solo riga trasferte)':''}`:'no'}</dd><dt>Va in cantiere</dt><dd>${p.inCantiere!==false?'sì':'no'}</dd><dt>Festività pagate</dt><dd>${p.festivitaPagate?'sì':'no'}</dd></dl>`,modifica)}
   ${scheda('Firma',p.firmaImg?html`<div class="riquadro-firma"><img src="${p.firmaImg}" alt="Firma di ${nomePersona(p)}"></div>`:html`<p class="secondario piccolo">Nessuna firma. Fotografa la firma su un foglio bianco: l'app toglie lo sfondo e la usa nelle nomine che questa persona deve firmare per accettazione.</p>`,html`<span class="spazio"></span><button class="pulsante piccolo" data-azione="persona-firma" data-id="${p.id}">${icona('fotocamera','piccola')}${p.firmaImg?'Sostituisci':'Carica da una foto'}</button>${p.firmaImg?html`<button class="pulsante piccolo discreto pericolo" data-azione="persona-firma-togli" data-id="${p.id}">Togli</button>`:''}`)}
   ${p.note?html`<div class="guscio c-12"><div class="scheda"><div class="intesta"><h2>Note</h2></div><p>${p.note}</p></div></div>`:''}
   </div>`;
@@ -4403,7 +4446,7 @@ function schedaRetribuzione(p){
 // ---- dialogo persona ----
 function dialogoPersona(p){
   const nuovo=!p||!p.id; p=p||{attivo:true,inLibroPresenze:true,sezionePresenze:'dipendenti',inCantiere:true,qualifiche:[],retribuzione:{tipo:'oraria'}};
-  const campi=[
+  let campi=[
     {nome:'cognome',etichetta:'Cognome',obbligatorio:true},{nome:'nome',etichetta:'Nome',obbligatorio:true},
     {nome:'tipo',etichetta:'Tipo',tipo:'select',vuoto:false,opzioni:Object.entries(TIPI_PERSONA).map(([v,t])=>({v,t}))},{nome:'mansione',etichetta:'Mansione'},
     {nome:'cf',etichetta:'Codice fiscale',maiuscolo:true,valida:validatoreCF},{nome:'dataNascita',etichetta:'Data di nascita',tipo:'data'},{nome:'luogoNascita',etichetta:'Luogo di nascita'},{nome:'nazionalita',etichetta:'Nazionalità',aiuto:'Serve per sapere se occorre il permesso di soggiorno'},
@@ -4419,8 +4462,9 @@ function dialogoPersona(p){
     {nome:'sezionePresenze',etichetta:'Sezione presenze',tipo:'select',vuoto:false,opzioni:[{v:'soci',t:'Soci'},{v:'dipendenti',t:'Dipendenti'}]},{nome:'soloTrasferte',tipo:'spunta',testo:'Solo riga trasferte (niente ore)'},
     {nome:'note',etichetta:'Note',tipo:'textarea',largo:true},
   );
-  const val=clona(p);
-  return dialogoModulo(nuovo?'Nuova persona':'Modifica '+nomePersona(p),campi,val,{validaTutto:v=>{if(v.dataAssunzione&&v.dataCessazione&&v.dataCessazione<v.dataAssunzione)return 'La cessazione non può precedere l\'assunzione';return null},pulsantiExtra:nuovo?[]:[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>{
+  const val=clona(p),cid=p.consorziataId||null;
+  if(cid) campi=campi.filter(c=>!/^retribuzione|^inLibro|^festivitaPagate|^sezionePresenze|^soloTrasferte/.test(c.nome));
+  return dialogoModulo(nuovo?(cid?'Nuovo operaio di '+nomeConsorziata(cid):'Nuova persona'):'Modifica '+nomePersona(p),campi,val,{validaTutto:v=>{if(v.dataAssunzione&&v.dataCessazione&&v.dataCessazione<v.dataAssunzione)return 'La cessazione non può precedere l\'assunzione';return null},pulsantiExtra:nuovo?[]:[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>{
     const a=stato.azienda;
     if(p.id===a.legaleRappresentanteId||p.id===a.rsppId||p.id===a.rlsId){avviso('È il Legale Rappresentante, RSPP o RLS: cambialo prima nei Dati aziendali (Impostazioni)',{tipo:'errore'});return false}
     if(!(await conferma('Eliminare definitivamente '+nomePersona(p)+'? Vengono cancellati anche i suoi documenti, le buste paga e le presenze registrate. Non si può annullare.',{pericolo:true,ok:'Elimina'})))return false;
@@ -4432,22 +4476,26 @@ function dialogoPersona(p){
       for(const k of Object.keys(s.presenze||{})) delete s.presenze[k].persone[p.id];
       cestinaFileOrfani(s);
     });
-    vai('operai');
+    vai(cid?'consorziate/'+cid:'operai');
     return null;
   }}]}).then(v=>{
     if(!v) return;
     // lo schema orario non si modifica più a mano: resta quello già salvato, se c'era
     delete v.schemaOrarioAttivo;delete v.schemaOrario;
     if(v.dataCessazione) v.attivo=false;
-    if(nuovo){const id=nuovoId('p');esegui('Aggiunta '+v.cognome+' '+v.nome,s=>{s.persone.push(Object.assign({id,fotoId:null,firmaId:null},v))});vai('operai/'+id);return id}
+    if(nuovo){const id=nuovoId('p');esegui('Aggiunta '+v.cognome+' '+v.nome,s=>{s.persone.push(Object.assign({id,fotoId:null,firmaId:null},cid?{consorziataId:cid,inLibroPresenze:false}:{},v))});vai('operai/'+id);return id}
     esegui('Modificata '+nomePersona(p),s=>{const x=s.persone.find(x=>x.id===p.id);Object.assign(x,v)});
     return p.id;
   });
 }
 
 // ---- scadenzario complessivo ----
+// di chi si guarda lo scadenzario: '' la ditta, l'id di una consorziata, '*' tutte
+function scadenzarioDi(){const d=ui.filtri.scadenzarioDi||'';return d==='*'||perId('consorziate',d)?d:''}
+function nomeScadenzario(){const d=scadenzarioDi();return d==='*'?'consorziate':d?nomeConsorziata(d):nomeImpresa()}
+AZIONI['scadenzario-di']=(d,t)=>{ui.filtri.scadenzarioDi=d.valore!=null?d.valore:t.value;if(d.valore!=null)vai('operai/scadenzario');else render()};
 function vistaScadenzario(r){
-  const sc=riepilogoScadenze();
+  const di=scadenzarioDi(),sc=riepilogoScadenze(di);
   const conData=sc.righe.filter(x=>x.info.data).sort((a,b)=>a.info.data<b.info.data?-1:1);
   const filtro=ui.filtri.scadenzario||'tutti';
   const conPiano=sc.soglie.pianificare>sc.soglie.scadenza; // la fascia «da pianificare» c'è solo se in Preferenze è più lunga
@@ -4463,8 +4511,8 @@ function vistaScadenzario(r){
     <div class="indicatore attenzione" data-azione="filtro-scadenzario" data-valore="scadenza"><span class="etichetta">${icona('attenzione')}Entro ${sc.soglie.scadenza} giorni</span><span class="valore">${sc.entro60.length}</span></div>
     ${conPiano?html`<div class="indicatore" data-azione="filtro-scadenzario" data-valore="pianificare"><span class="etichetta">${icona('calendario')}Entro ${sc.soglie.pianificare} giorni</span><span class="valore">${sc.entro90.length}</span></div>`:''}
   </div>
-  <div class="strumenti-tabella"><div class="gruppo-pulsanti">${[['tutti','Tutti'],['critici','Da fare'],['scaduto','Scaduti'],['scadenza','In scadenza'],...(conPiano?[['pianificare','Da pianificare']]:[]),['valido','Validi'],['mancanti','Mancanti']].map(([v,t])=>html`<button class="pulsante piccolo ${filtro===v?'attivo':''}" data-azione="filtro-scadenzario" data-valore="${v}">${t}</button>`)}</div><span class="conteggio">${filtro==='mancanti'?plurale(sc.mancanti.length,'documento mancante','documenti mancanti'):plurale(visibili.length,'scadenza','scadenze')}</span></div>
-  ${sc.mancanti.length&&(filtro==='tutti'||filtro==='mancanti')?html`<div class="guscio mb"><div class="scheda scheda-tabella"><div class="card-h"><h2>${icona('blocco')}Documenti mancanti</h2></div><table class="tabella"><thead><tr><th>Documento</th><th>Di chi</th><th>Effetto</th></tr></thead><tbody>${sc.mancanti.map(m=>html`<tr class="cliccabile" data-azione="vai" data-href="operai/${m.persona.id}/documenti"><td><b>${m.nome}</b></td><td><span class="chi">${avatar(m.persona,'mini')}<span>${nomePersona(m.persona)}</span></span></td><td>${m.bloccante?html`<span class="pillola scaduto">${icona('blocco')}Blocca l'ingresso in cantiere</span>`:html`<span class="pillola pianificare">${icona('info')}Richiesto dalle committenze</span>`}</td></tr>`)}</tbody></table></div></div>`:''}
+  <div class="strumenti-tabella">${stato.consorziate.length?html`<select data-cambio="scadenzario-di" aria-label="Di chi"><option value="">${nomeImpresa()}</option>${consorziateAttive().map(c=>html`<option value="${c.id}" ${di===c.id?'selected':''}>${c.ragioneSociale}</option>`)}<option value="*" ${di==='*'?'selected':''}>Tutte le consorziate</option></select>`:''}<div class="gruppo-pulsanti">${[['tutti','Tutti'],['critici','Da fare'],['scaduto','Scaduti'],['scadenza','In scadenza'],...(conPiano?[['pianificare','Da pianificare']]:[]),['valido','Validi'],['mancanti','Mancanti']].map(([v,t])=>html`<button class="pulsante piccolo ${filtro===v?'attivo':''}" data-azione="filtro-scadenzario" data-valore="${v}">${t}</button>`)}</div><span class="conteggio">${filtro==='mancanti'?plurale(sc.mancanti.length,'documento mancante','documenti mancanti'):plurale(visibili.length,'scadenza','scadenze')}</span></div>
+  ${sc.mancanti.length&&(filtro==='tutti'||filtro==='mancanti')?html`<div class="guscio mb"><div class="scheda scheda-tabella"><div class="intesta"><h2>Documenti mancanti</h2></div><table class="tabella"><thead><tr><th>Documento</th><th>Di chi</th><th>Effetto</th></tr></thead><tbody>${sc.mancanti.map(m=>html`<tr class="cliccabile" data-azione="vai" data-href="${m.persona?'operai/'+m.persona.id+'/documenti':'consorziate/'+m.soggettoId}"><td><b>${m.nome}</b></td><td><span class="chi">${m.persona?avatar(m.persona,'mini'):''}<span>${m.soggetto}</span></span></td><td>${m.bloccante?html`<span class="pillola scaduto">${icona('blocco')}Blocca l'ingresso in cantiere</span>`:html`<span class="pillola pianificare">${icona('info')}Richiesto dalle committenze</span>`}</td></tr>`)}</tbody></table></div></div>`:''}
   ${filtro!=='mancanti'?(visibili.length?html`<div class="guscio"><div class="scheda scheda-tabella"><table class="tabella"><thead><tr><th>Documento</th><th>Di chi</th><th class="num">Scadenza</th><th class="nascondi-telefono" style="width:180px"></th><th>Stato</th></tr></thead><tbody>${visibili.map(x=>html`<tr class="cliccabile riga-${x.info.stato}" data-azione="doc-apri" data-id="${x.doc.id}"><td>${nomeDoc(x)}</td><td>${chi(x)}</td><td class="num"><b class="${x.info.stimata?'stimata':''}">${fData(x.info.data)}${x.info.stimata?' ~':''}</b><br><span class="piccolo silenzioso">${quandoScade(x.info)}</span></td><td class="nascondi-telefono">${barra(x)}</td><td>${pillolaDocumento(x.info,{breve:true})}</td></tr>`)}</tbody></table></div></div>`:html`<div class="vuoto">${icona('ok')}<h3>Niente in questo filtro</h3></div>`):''}
   ${filtro==='tutti'&&sc.senzaScadenza.length?html`<details class="gruppo-doc mt"><summary>Senza scadenza (riferimento) <span class="pillola neutro">${sc.senzaScadenza.length}</span></summary><div class="scheda scheda-tabella"><table class="tabella"><tbody>${sc.senzaScadenza.map(x=>html`<tr class="cliccabile" data-azione="doc-apri" data-id="${x.doc.id}"><td>${nomeDoc(x)}</td><td>${chi(x)}</td><td class="num silenzioso">${x.doc.dataEmissione?fData(x.doc.dataEmissione):'—'}</td></tr>`)}</tbody></table></div></details>`:''}`;
 }
@@ -4493,7 +4541,7 @@ function testoFigura(c,f){
 }
 function personeQualificatePreposto(ids){
   const t=tipoDoc('corso_preposto');
-  return stato.persone.filter(p=>p.attivo&&(!ids||ids.includes(p.id))).filter(p=>{const docs=documentiPersona(p.id).filter(d=>d.tipoId==='corso_preposto');const m=migliorDocumento(docs,t,oggi(),soglie());return m&&!['scaduto'].includes(m.info.stato)});
+  return stato.persone.filter(p=>p.attivo&&(ids?ids.includes(p.id):!p.consorziataId)).filter(p=>{const docs=documentiPersona(p.id).filter(d=>d.tipoId==='corso_preposto');const m=migliorDocumento(docs,t,oggi(),soglie());return m&&!['scaduto'].includes(m.info.stato)});
 }
 // ---- checklist della committenza ----
 // Quando la committenza ha mandato la sua lista, la checklist si restringe a quello che ha chiesto:
@@ -4907,7 +4955,7 @@ function dialogoCantiere(c){
     {nome:'dataInizio',etichetta:'Inizio lavori',tipo:'data'},{nome:'dataFine',etichetta:'Fine lavori',tipo:'data'},...(cantiereChiuso(c)?[{nome:'dataChiusura',etichetta:'Chiuso il',tipo:'data'}]:[]),{nome:'periodoTesto',etichetta:'Periodo (se le date non sono note)',segnaposto:'es. luglio 2026'},
     ...stato.lavorazioni.filter(l=>TIPI_LAVORAZIONE.some(t=>t.cat===l.id)).map(l=>({nome:'tipiSel.c'+l.id,etichetta:l.breve,tipo:'chip',largo:true,opzioni:TIPI_LAVORAZIONE.filter(t=>t.cat===l.id).map(t=>({v:t.id,t:t.breve}))})),
     {nome:'uominiGiorno',etichetta:'Entità presunta uomini/giorno',tipo:'numero',decimali:0,aiuto:'Operai dell'+String.fromCharCode(39)+'impresa in cantiere: non si prende dal PSC'},{nome:'orari',etichetta:'Orari di lavoro',segnaposto:'lun-ven 08:00–12:00 / 13:00–17:00'},{nome:'importoContratto',etichetta:'Importo di contratto',tipo:'euro'},
-    {nome:'operai',etichetta:'Operai assegnati',tipo:'chip',largo:true,opzioni:stato.persone.filter(p=>p.attivo&&p.inCantiere!==false).map(p=>{const i=idoneita(p);return {v:p.id,t:nomePersona(p)+(i.idonea?'':' ⚠')}}),aiuto:'⚠ = documenti scaduti o mancanti'},
+    {nome:'operai',etichetta:'Operai assegnati',tipo:'chip',largo:true,opzioni:personeAttive().filter(p=>p.inCantiere!==false).map(p=>{const i=idoneita(p);return {v:p.id,t:nomePersona(p)+(i.idonea?'':' ⚠')}}),aiuto:'⚠ = documenti scaduti o mancanti'},
     {nome:'prepostoId',etichetta:'Preposto',tipo:'select',opzioni:qualificati.map(p=>({v:p.id,t:nomePersona(p)})),vuotoTesto:qualificati.length?'— scegli —':'nessuno con corso preposto valido',aiuto:qualificati.length?'Solo chi ha il corso preposto in corso di validità':'Nessuna persona qualifica: serve un corso preposto valido'},
     {nome:'s-psc',etichetta:'PSC',tipo:'sezione'},
     {nome:'psc.data',etichetta:'Data PSC',tipo:'data'},{nome:'psc.periodoTesto',etichetta:'PSC: periodo (se senza data)'},{nome:'psc.redattore',etichetta:'PSC: redattore'},{nome:'psc.prescrizioni',etichetta:'PSC: prescrizioni particolari',tipo:'textarea',largo:true},
@@ -5547,7 +5595,8 @@ function documentoSuperato(d){
   return !!sc&&gemelli.some(x=>{const y=infoDocumento(x).data;return y&&y>sc});
 }
 function documentoArchiviato(d){
-  if(d.soggettoTipo==='persona'){const p=persona(d.soggettoId);if(p&&!p.attivo)return true}
+  if(d.soggettoTipo==='persona'){const p=persona(d.soggettoId);if(p&&(!p.attivo||(p.consorziataId&&!consorziataAttiva(p.consorziataId))))return true}
+  if(d.soggettoTipo==='consorziata'&&!consorziataAttiva(d.soggettoId))return true;
   if(d.soggettoTipo==='cantiere'){const c=cantiere(d.soggettoId);if(c&&['chiuso','archiviato'].includes(c.stato))return true}
   return documentoSuperato(d);
 }
@@ -5562,7 +5611,7 @@ function elencoArchivio(){
   if(f.anno) docs=docs.filter(x=>(x.d.dataEmissione||'').startsWith(f.anno)||(x.info.data||'').startsWith(f.anno));
   if(f.stato) docs=docs.filter(x=>x.info.stato===f.stato);
   if(f.cerca){const q=normalizzaTesto(f.cerca);docs=docs.filter(x=>normalizzaTesto([x.tipo&&x.tipo.nome,x.d.titolo,x.d.note,nomeSoggettoDoc(x.d),...(x.d.file||[]).map(id=>(fileMeta(id)||{}).nome)].join(' ')).includes(q))}
-  const soggetti=[{v:'azienda',t:stato.azienda.ragioneSociale},...stato.persone.map(p=>({v:'persona:'+p.id,t:nomePersona(p)})),...stato.cantieri.map(c=>({v:'cantiere:'+c.id,t:'Cantiere '+c.nome})),...stato.mezzi.map(m=>({v:'mezzo:'+m.id,t:'Mezzo '+nomeMezzo(m)}))];
+  const soggetti=[{v:'azienda',t:stato.azienda.ragioneSociale},...stato.persone.map(p=>({v:'persona:'+p.id,t:nomePersonaDitta(p)})),...stato.consorziate.map(c=>({v:'consorziata:'+c.id,t:c.ragioneSociale})),...stato.cantieri.map(c=>({v:'cantiere:'+c.id,t:'Cantiere '+c.nome})),...stato.mezzi.map(m=>({v:'mezzo:'+m.id,t:'Mezzo '+nomeMezzo(m)}))];
   const anni=unici(stato.documenti.flatMap(d=>[(d.dataEmissione||'').slice(0,4),(d.dataScadenza||'').slice(0,4)]).filter(Boolean)).sort().reverse();
   const sel=(nome,opz,val,etic)=>html`<select data-cambio="filtro-archivio" data-campo="${nome}" aria-label="${etic}"><option value="">${etic}</option>${opz.map(o=>html`<option value="${o.v}" ${o.v===val?'selected':''}>${o.t}</option>`)}</select>`;
   const filtroAttivo=!!(f.cerca||f.soggetto||f.tipo||f.anno||f.stato||f.critici);
@@ -5775,7 +5824,7 @@ async function dialogoDocumento(d,filesIniziali){
   const nuovo=!d.id;
   d=Object.assign({soggettoTipo:null,soggettoId:null,tipoId:null,titolo:'',dataEmissione:null,dataScadenza:null,dataFine:null,anno:null,durata:'',senzaScadenza:false,verificato:false,note:'',file:[]},d);
   const soggettoFisso=!!(d.soggettoTipo&&d.soggettoId)&&!nuovo?true:false;
-  const soggetti=[{v:'azienda:azienda',t:stato.azienda.ragioneSociale},...stato.persone.filter(p=>p.attivo||p.id===d.soggettoId).map(p=>({v:'persona:'+p.id,t:nomePersona(p)})),...stato.cantieri.map(c=>({v:'cantiere:'+c.id,t:'Cantiere '+c.nome})),...stato.clienti.map(c=>({v:'cliente:'+c.id,t:'Cliente '+c.ragioneSociale})),...stato.mezzi.map(m=>({v:'mezzo:'+m.id,t:'Mezzo '+nomeMezzo(m)}))];
+  const soggetti=[{v:'azienda:azienda',t:stato.azienda.ragioneSociale},...stato.persone.filter(p=>p.attivo||p.id===d.soggettoId).map(p=>({v:'persona:'+p.id,t:nomePersonaDitta(p)})),...stato.consorziate.map(c=>({v:'consorziata:'+c.id,t:c.ragioneSociale})),...stato.cantieri.map(c=>({v:'cantiere:'+c.id,t:'Cantiere '+c.nome})),...stato.clienti.map(c=>({v:'cliente:'+c.id,t:'Cliente '+c.ragioneSociale})),...stato.mezzi.map(m=>({v:'mezzo:'+m.id,t:'Mezzo '+nomeMezzo(m)}))];
   const filesNuovi=filesIniziali?Array.from(filesIniziali):[];
   // proposta di tipo dai nomi file
   const proposti={};// campo → da dove viene la proposta: si evidenzia, così si controlla prima di salvare
@@ -5786,7 +5835,7 @@ async function dialogoDocumento(d,filesIniziali){
     const proposte=await proponiDateDaFile(filesNuovi[0]);
     if(proposte){ if(proposte.dataScadenza&&!d.dataScadenza){d.dataScadenza=proposte.dataScadenza;proposti.dataScadenza='letta nel documento: prevale sul calcolo'} if(proposte.dataEmissione&&!d.dataEmissione){d.dataEmissione=proposte.dataEmissione;proposti.dataEmissione='letta nel documento'} }
   }
-  const ambitoDi=k=>k.startsWith('persona')?'persona':k.startsWith('azienda')?'azienda':k.startsWith('cantiere')?'cantiere':k.startsWith('mezzo')?'mezzo':'cliente';
+  const ambitoDi=k=>k.startsWith('persona')?'persona':k.startsWith('azienda')?'azienda':k.startsWith('cantiere')?'cantiere':k.startsWith('mezzo')?'mezzo':k.startsWith('consorziata')?'consorziata':'cliente';
   const campi=[
     {nome:'soggetto',etichetta:'Soggetto',tipo:'select',obbligatorio:true,opzioni:soggetti,sola:soggettoFisso},
     {nome:'tipoId',etichetta:'Tipo di documento',tipo:'select',obbligatorio:true,opzioni:stato.tipiDocumento.map(t=>({v:t.id,t:t.nome+(t.ambito==='persona'?'':' ('+t.ambito+')')}))},
@@ -5808,7 +5857,7 @@ async function dialogoDocumento(d,filesIniziali){
     // Safari ignora le <option> nascoste: la lista dei tipi si ricostruisce con i soli tipi del soggetto,
     // raggruppati per categoria (per un operaio: identità, contratto, sanitario, formazione…)
     const filtraTipi=()=>{const amb=sel.value?ambitoDi(sel.value):null;const scelto=tipoSel.value;
-      const tipi=stato.tipiDocumento.filter(t=>!amb||t.ambito===amb||(amb==='cliente'&&t.ambito==='cantiere')||t.id===scelto).filter(t=>t.id===scelto||t.id!==TIPO_TACHIGRAFO).filter(t=>t.id===scelto||amb!=='mezzo'||tipoPerMezzo(t.id,perId('mezzi',sel.value.split(':')[1])));
+      const tipi=stato.tipiDocumento.filter(t=>!amb||t.ambito===amb||(amb==='cliente'&&t.ambito==='cantiere')||(amb==='consorziata'&&t.ambito==='azienda')||t.id===scelto).filter(t=>t.id===scelto||t.id!==TIPO_TACHIGRAFO).filter(t=>t.id===scelto||amb!=='mezzo'||tipoPerMezzo(t.id,perId('mezzi',sel.value.split(':')[1])));
       const gruppi=raggruppa(tipi,t=>t.categoria||'altro');const chiavi=Array.from(gruppi.keys()).sort((x,y)=>{const ix=ORDINE_CATEGORIE_DOC.indexOf(x),iy=ORDINE_CATEGORIE_DOC.indexOf(y);return (ix<0?99:ix)-(iy<0?99:iy)});
       tipoSel.innerHTML='<option value="">—</option>'+chiavi.map(k=>`<optgroup label="${h(CATEGORIE_TIPO_DOC[k]||capitalizza(k))}">${gruppi.get(k).sort((x,y)=>x.nome.localeCompare(y.nome)).map(t=>`<option value="${h(t.id)}"${t.id===scelto?' selected':''}>${h(t.nome)}${amb?'':' ('+h(t.ambito)+')'}</option>`).join('')}</optgroup>`).join('')};
     const dur=form.querySelector('[name=durata]'),fine=form.querySelector('[name=dataFine]'),annoI=form.querySelector('[name=anno]');
@@ -5893,6 +5942,7 @@ async function acquisizioneRapida(files){
   if(r.sezione==='cantieri'&&r.id&&cantiere(r.id)){pre.soggettoTipo='cantiere';pre.soggettoId=r.id}
   // buste paga? se il nome sembra una busta paga vai allo smistamento
   if(r.sezione==='mezzi'&&r.id&&perId('mezzi',r.id)){pre.soggettoTipo='mezzo';pre.soggettoId=r.id}
+  if(r.sezione==='consorziate'&&r.id&&perId('consorziate',r.id)){pre.soggettoTipo='consorziata';pre.soggettoId=r.id}
   if(files.every(f=>/busta|cedolino|paga|lul/i.test(f.name))){ vai('documenti/buste'); return accodaBuste(files); }
   dialogoDocumento(pre,files);
 }
@@ -5994,7 +6044,7 @@ function vistaCaricamento(){
     verificaDuplicatiCaricamento();
   }
   const righe=ui.caricamentoRighe.righe.slice().sort((a,b)=>a.fiducia-b.fiducia);
-  const soggetti=[{v:'azienda:azienda',t:stato.azienda.ragioneSociale},...stato.persone.map(p=>({v:'persona:'+p.id,t:nomePersona(p)})),...stato.cantieri.map(c=>({v:'cantiere:'+c.id,t:'Cantiere '+c.nome}))];
+  const soggetti=[{v:'azienda:azienda',t:stato.azienda.ragioneSociale},...stato.persone.map(p=>({v:'persona:'+p.id,t:nomePersonaDitta(p)})),...stato.consorziate.map(c=>({v:'consorziata:'+c.id,t:c.ragioneSociale})),...stato.cantieri.map(c=>({v:'cantiere:'+c.id,t:'Cantiere '+c.nome}))];
   const incerti=righe.filter(r=>r.fiducia<0.75&&!r.escludi).length;const dup=righe.filter(r=>r.duplicato).length;
   return html`<div class="scheda"><h3>Revisione delle proposte <span class="azioni"><button class="pulsante piccolo" data-azione="caricamento-annulla">Annulla</button><button class="pulsante piccolo primario" data-azione="caricamento-applica">${icona('spunta')}Applica ${righe.filter(r=>!r.escludi&&!r.duplicato).length} file</button></span></h3>
   <div class="avviso-inline ${incerti?'attenzione':'info'}">${icona(incerti?'attenzione':'ok')}<div class="corpo">${files.length} file letti. ${incerti?html`<b>${incerti} righe incerte</b> sono in cima: controlla soggetto e tipo prima di applicare.`:'Tutte le proposte hanno buona fiducia.'} ${dup?html`<br>${dup} file sono già nell'archivio (stessa impronta) e verranno saltati.`:''}</div></div>
@@ -6104,7 +6154,7 @@ function vistaBustePaga(r){
   const pid=r.query.persona||ui.filtri.bustePersona||null;
   const coda=ui.busteCoda||[];
   const daAssegnare=stato.bustePaga.filter(b=>!b.personaId||!b.anno||!b.mese);
-  const persone=stato.persone.filter(p=>p.inLibroPresenze||stato.bustePaga.some(b=>b.personaId===p.id));
+  const persone=personeProprie().filter(p=>p.inLibroPresenze||stato.bustePaga.some(b=>b.personaId===p.id));
   const p=pid?persona(pid):null;
   const buste=p?stato.bustePaga.filter(b=>b.personaId===p.id):[];
   const anni=unici([...buste.map(b=>b.anno),new Date().getFullYear()]).sort((a,b)=>b-a);
@@ -6171,7 +6221,7 @@ async function smistaBustaPdf(file){
   const compatta=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'');
   const trovaPersona=testo=>{
     const q=compatta(testo);
-    return stato.persone.find(p=>{
+    return personeProprie().find(p=>{
       const cog=compatta(p.cognome),nom=compatta(p.nome);
       if(p.cf&&q.includes(compatta(p.cf))) return true;
       return cog&&nom&&(q.includes(cog+nom)||q.includes(nom+cog)||(q.includes(cog)&&q.includes(nom)));
@@ -6324,7 +6374,7 @@ AZIONI['busta-apri']=async d=>{
   apriPannello({titolo:'Busta paga '+(b.anno&&b.mese?fMeseAnno(b.anno,b.mese):'da assegnare')+(b.personaId?' · '+nomePersona(persona(b.personaId)):''),largo:true,corpo:html`<div class="campi"><div class="campo"><span class="etichetta-campo">File</span><div>${m?m.nome:'?'}${b.pagine&&b.pagine.length>1?html` <span class="piccolo secondario">(${b.pagine.length} pagine)</span>`:b.paginaInizio&&!b.pagine?html` <span class="piccolo secondario">(pag. ${b.paginaInizio}${b.paginaFine>b.paginaInizio?'–'+b.paginaFine:''} del file caricato)</span>`:''}</div></div><div class="campo"><span class="etichetta-campo">Netto</span><div>${b.netto!=null?fEuro(b.netto):html`<span class="silenzioso">—</span>`}</div></div><div class="campo"><span class="etichetta-campo">Lordo</span><div>${b.lordo!=null?fEuro(b.lordo):html`<span class="silenzioso">—</span>`}</div></div><div class="campo"><span class="etichetta-campo">Ore retribuite</span><div>${b.oreRetribuite!=null?fOre(b.oreRetribuite):html`<span class="silenzioso">—</span>`}</div></div></div>${bloccoConfrontoBusta(b)}<div id="anteprima-busta" class="mt"></div>`,piede:html`<button class="pulsante primario" data-azione="busta-modifica" data-id="${b.id}">${icona('modifica')}Modifica</button><button class="pulsante" data-azione="file-condividi" data-id="${b.fileId}">${icona('condividi')}Condividi</button><span class="spazio"></span><button class="pulsante pericolo" data-azione="busta-elimina" data-id="${b.id}">${icona('elimina')}Elimina</button>`});
   const a=await htmlAnteprimaFile(b.fileId,b.paginaInizio);const c=el('#anteprima-busta');if(c)c.innerHTML=a;
 };
-AZIONI['busta-modifica']=async d=>{const b=perId('bustePaga',d.id);const v=await dialogoModulo('Busta paga',[{nome:'personaId',etichetta:'Persona',tipo:'scegli',obbligatorio:true,opzioni:stato.persone.map(p=>({v:p.id,t:nomePersona(p)}))},{nome:'anno',etichetta:'Anno',tipo:'numero',decimali:0,obbligatorio:true},{nome:'mese',etichetta:'Mese',tipo:'select',obbligatorio:true,opzioni:NOMI_MESI.map((m,i)=>({v:i+1,t:m}))},{nome:'netto',etichetta:'Netto',tipo:'euro'},{nome:'lordo',etichetta:'Lordo',tipo:'euro'},{nome:'oreRetribuite',etichetta:'Ore retribuite',tipo:'ore'},{nome:'note',etichetta:'Note',tipo:'textarea',largo:true}],b);if(!v)return;v.mese=+v.mese;const vecchia=b.personaId;esegui('Modificata busta paga',s=>{Object.assign(s.bustePaga.find(x=>x.id===b.id),v);if(vecchia!==v.personaId){const m=fileMeta(b.fileId);if(m){const toks=normalizzaTesto(m.nome.replace(/\.[a-z0-9]+$/i,'')).split(' ').filter(t=>t.length>=3&&!/^\d+$/.test(t)&&!NOMI_MESI.includes(t)&&!/busta|paga|cedolino|pdf|lul/.test(t));const per=s.persone.find(p=>p.id===v.personaId);const nomi=[per.cognome,per.nome].flatMap(x=>normalizzaTesto(x).split(' '));for(const t of toks)if(!nomi.includes(t)&&!s.regoleBuste.find(r=>r.segno===t))s.regoleBuste.push({segno:t,personaId:v.personaId})}}});AZIONI['busta-apri']({id:b.id})};
+AZIONI['busta-modifica']=async d=>{const b=perId('bustePaga',d.id);const v=await dialogoModulo('Busta paga',[{nome:'personaId',etichetta:'Persona',tipo:'scegli',obbligatorio:true,opzioni:personeProprie().map(p=>({v:p.id,t:nomePersona(p)}))},{nome:'anno',etichetta:'Anno',tipo:'numero',decimali:0,obbligatorio:true},{nome:'mese',etichetta:'Mese',tipo:'select',obbligatorio:true,opzioni:NOMI_MESI.map((m,i)=>({v:i+1,t:m}))},{nome:'netto',etichetta:'Netto',tipo:'euro'},{nome:'lordo',etichetta:'Lordo',tipo:'euro'},{nome:'oreRetribuite',etichetta:'Ore retribuite',tipo:'ore'},{nome:'note',etichetta:'Note',tipo:'textarea',largo:true}],b);if(!v)return;v.mese=+v.mese;const vecchia=b.personaId;esegui('Modificata busta paga',s=>{Object.assign(s.bustePaga.find(x=>x.id===b.id),v);if(vecchia!==v.personaId){const m=fileMeta(b.fileId);if(m){const toks=normalizzaTesto(m.nome.replace(/\.[a-z0-9]+$/i,'')).split(' ').filter(t=>t.length>=3&&!/^\d+$/.test(t)&&!NOMI_MESI.includes(t)&&!/busta|paga|cedolino|pdf|lul/.test(t));const per=s.persone.find(p=>p.id===v.personaId);const nomi=[per.cognome,per.nome].flatMap(x=>normalizzaTesto(x).split(' '));for(const t of toks)if(!nomi.includes(t)&&!s.regoleBuste.find(r=>r.segno===t))s.regoleBuste.push({segno:t,personaId:v.personaId})}}});AZIONI['busta-apri']({id:b.id})};
 AZIONI['busta-elimina']=async d=>{if(!(await conferma('Eliminare questa busta paga? Il file resta nel cestino 30 giorni.',{pericolo:true,ok:'Elimina'})))return;chiudiPannello();esegui('Eliminata busta paga',s=>{s.bustePaga=s.bustePaga.filter(x=>x.id!==d.id);cestinaFileOrfani(s)})};
 
 
@@ -6340,7 +6390,7 @@ function vistaModelli(r){
   ${sotto==='carta'?html`<div class="griglia due"><div class="scheda"><h3>Carta intestata</h3><p class="secondario piccolo">Righe di testo accanto al logo, su ogni pagina dei documenti.</p><ol>${(stato.azienda.cartaIntestata.righe||[]).map(x=>html`<li>${x}</li>`)}</ol><button class="pulsante" data-azione="carta-modifica">${icona('modifica')}Modifica righe</button>
     <div class="mt"><div class="etichetta-campo">Logo</div><div class="mt-s"><img src="${immagineAzienda('logo')}" alt="Logo" style="height:60px"></div><div class="mt-s"><button class="pulsante piccolo" data-azione="immagine-sostituisci" data-chiave="logo">${icona('carica','piccola')}Sostituisci</button>${stato.azienda.img_logo?html` <button class="pulsante piccolo" data-azione="immagine-ripristina" data-chiave="logo">Originale</button>`:''}</div></div>${schedaColoriDitta()}</div>
     <div class="scheda"><h3>Firme e timbro</h3><div class="griglia tre">${[['firmaTimbro','Timbro e firma (documenti)'],['firmaLegale','Firma Legale Rappresentante'],['firmaRspp','Firma RSPP'],['firmaRls','Firma RLS']].map(([k,t])=>html`<div><div class="etichetta-campo">${t}</div><div class="riquadro-firma"><img src="${immagineAzienda(k)}" alt="${t}"></div><div class="mt-s"><button class="pulsante piccolo" data-azione="immagine-sostituisci" data-chiave="${k}">${icona('carica','piccola')}Sostituisci</button>${stato.azienda['img_'+k]?html` <button class="pulsante piccolo" data-azione="immagine-ripristina" data-chiave="${k}">Originale</button>`:''}</div></div>`)}</div><p class="piccolo secondario mt">La firma grafica non sostituisce la firma digitale: dove un documento la richiede, l'applicazione prepara il PDF e lo segnala.</p></div></div>
-    <div class="scheda mt"><h3>Firme delle persone</h3><p class="secondario piccolo">Fotografa la firma su un foglio bianco: l'app toglie lo sfondo. Si usa nelle nomine firmate per accettazione e quando firmi un documento.</p><div class="griglia tre">${stato.persone.filter(p=>p.attivo).map(p=>html`<div><div class="etichetta-campo"><a href="#/operai/${p.id}">${nomePersona(p)}</a></div><div class="riquadro-firma">${p.firmaImg?html`<img src="${p.firmaImg}" alt="Firma di ${nomePersona(p)}">`:html`<span class="piccolo silenzioso">nessuna firma</span>`}</div><div class="mt-s"><button class="pulsante piccolo" data-azione="persona-firma" data-id="${p.id}">${icona('fotocamera','piccola')}${p.firmaImg?'Sostituisci':'Carica'}</button>${p.firmaImg?html` <button class="pulsante piccolo discreto pericolo" data-azione="persona-firma-togli" data-id="${p.id}">Togli</button>`:''}</div></div>`)}</div></div>`:''}`;
+    <div class="scheda mt"><h3>Firme delle persone</h3><p class="secondario piccolo">Fotografa la firma su un foglio bianco: l'app toglie lo sfondo. Si usa nelle nomine firmate per accettazione e quando firmi un documento.</p><div class="griglia tre">${personeAttive().map(p=>html`<div><div class="etichetta-campo"><a href="#/operai/${p.id}">${nomePersona(p)}</a></div><div class="riquadro-firma">${p.firmaImg?html`<img src="${p.firmaImg}" alt="Firma di ${nomePersona(p)}">`:html`<span class="piccolo silenzioso">nessuna firma</span>`}</div><div class="mt-s"><button class="pulsante piccolo" data-azione="persona-firma" data-id="${p.id}">${icona('fotocamera','piccola')}${p.firmaImg?'Sostituisci':'Carica'}</button>${p.firmaImg?html` <button class="pulsante piccolo discreto pericolo" data-azione="persona-firma-togli" data-id="${p.id}">Togli</button>`:''}</div></div>`)}</div></div>`:''}`;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-linguetta="modelli"]');if(b){e.stopImmediatePropagation();ui.filtri.modelli=b.dataset.valore;render()}},true);
 AZIONI['filtro-modelli-cerca']=(d,t)=>{ui.filtri.cercaModelli=t.value;render();setTimeout(()=>{const i=el('[data-cambio="filtro-modelli-cerca"]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},0)};
@@ -6961,7 +7011,7 @@ AZIONI['vai-modelli-carta']=()=>{ui.filtri.modelli='carta';vai('documenti/modell
 AZIONI['azienda-modifica']=async(d,t,e,override)=>{
   const a=Object.assign({},stato.azienda,override||{});
   const campi=[{nome:'ragioneSociale',etichetta:'Ragione sociale',obbligatorio:true,largo:true},{nome:'piva',etichetta:'Partita IVA',obbligatorio:true,valida:validatorePIVA},{nome:'cf',etichetta:'Codice fiscale'},{nome:'formaGiuridica',etichetta:'Forma giuridica'},{nome:'dataCostituzione',etichetta:'Data costituzione',tipo:'data'},{nome:'capitaleSociale',etichetta:'Capitale sociale'},{nome:'indirizzo.via',etichetta:'Via',largo:true},{nome:'indirizzo.cap',etichetta:'CAP'},{nome:'indirizzo.comune',etichetta:'Comune'},{nome:'indirizzo.provincia',etichetta:'Provincia',maiuscolo:true},{nome:'indirizzo.frazione',etichetta:'Frazione'},{nome:'pec',etichetta:'PEC',tipo:'email'},{nome:'email',etichetta:'Email',tipo:'email'},{nome:'sito',etichetta:'Sito'},{nome:'telefono',etichetta:'Telefono'},{nome:'cellulare',etichetta:'Cellulare'},{nome:'fax',etichetta:'Fax'},{nome:'rea',etichetta:'REA'},{nome:'codiceSdi',etichetta:'Codice SDI'},{nome:'ateco',etichetta:'ATECO'},{nome:'inail',etichetta:'INAIL codice ditta'},{nome:'inps',etichetta:'Matricola INPS'},{nome:'cassaEdile',etichetta:'Cassa Edile'},{nome:'ccnl',etichetta:'Contratto collettivo applicato (CCNL)',segnaposto:'Edilizia Industria'},{nome:'patenteCrediti.codice',etichetta:'Patente a crediti: codice'},{nome:'patenteCrediti.dataRilascio',etichetta:'Patente a crediti: rilascio',tipo:'data'},{nome:'attivita',etichetta:'Attività',largo:true},{nome:'banca',etichetta:'Banca'},{nome:'iban',etichetta:'IBAN',maiuscolo:true},{nome:'condizioniPagamento',etichetta:'Condizioni di pagamento',segnaposto:'Bonifico Bancario'},{nome:'notePreventivo',etichetta:'Nota fissa nei preventivi',largo:true,segnaposto:'Lavori in economia: 35 €/ora'},
-    {nome:'legaleRappresentanteId',etichetta:'Legale Rappresentante',tipo:'scegli',opzioni:stato.persone.map(p=>({v:p.id,t:nomePersona(p)}))},{nome:'rsppId',etichetta:'RSPP',tipo:'scegli',opzioni:stato.persone.map(p=>({v:p.id,t:nomePersona(p)}))},{nome:'rlsId',etichetta:'RLS',tipo:'scegli',opzioni:stato.persone.map(p=>({v:p.id,t:nomePersona(p)}))},{nome:'rlsEletto',etichetta:'RLS eletto il',tipo:'data'},
+    {nome:'legaleRappresentanteId',etichetta:'Legale Rappresentante',tipo:'scegli',opzioni:personeProprie().map(p=>({v:p.id,t:nomePersona(p)}))},{nome:'rsppId',etichetta:'RSPP',tipo:'scegli',opzioni:personeProprie().map(p=>({v:p.id,t:nomePersona(p)}))},{nome:'rlsId',etichetta:'RLS',tipo:'scegli',opzioni:personeProprie().map(p=>({v:p.id,t:nomePersona(p)}))},{nome:'rlsEletto',etichetta:'RLS eletto il',tipo:'data'},
     {nome:'medicoCompetente.nome',etichetta:'Medico competente'},{nome:'medicoCompetente.telefono',etichetta:'Medico: telefono'},{nome:'medicoCompetente.email',etichetta:'Medico: email',tipo:'email'},{nome:'enteFormatore',etichetta:'Ente formatore dei corsi',largo:true,aiuto:'Si scrive da solo nei nuovi attestati di formazione. Per un corso con un ente diverso (es. primo soccorso) impostalo nel suo tipo di documento'},{nome:'consulenteSicurezza.nome',etichetta:'Consulente sicurezza'},{nome:'consulenteSicurezza.indirizzo',etichetta:'Consulente: indirizzo',largo:true}];
   const v=await dialogoModulo('Dati aziendali',campi,a);if(!v)return;
   esegui('Modificati dati aziendali',s=>{const x=s.azienda;Object.assign(x,v);x.indirizzo=Object.assign({},a.indirizzo,v.indirizzo);x.patenteCrediti=Object.assign({},a.patenteCrediti,v.patenteCrediti);x.medicoCompetente=Object.assign({},a.medicoCompetente,v.medicoCompetente);x.consulenteSicurezza=Object.assign({},a.consulenteSicurezza,v.consulenteSicurezza)});
@@ -7126,7 +7176,7 @@ AZIONI['backup-fondi']=async()=>{
 AZIONI['istantanea-ripristina']=async d=>{if(!(await conferma('Ripristinare questa istantanea? Lo stato attuale verrà salvato a sua volta come istantanea.',{pericolo:true})))return;const v=await idbGet('dati',d.chiave);if(!v||!v.stato)return avviso('Istantanea non trovata',{tipo:'errore'});await istantanea('prima del ritorno a istantanea');stato=migraStato(clona(v.stato));delete stato.__migrato;storia.annulla.length=0;storia.ripristina.length=0;await salvaSubito();render();avviso('Istantanea ripristinata')};
 // Tipi di documento divisi per chi riguardano (pulsanti in alto) e, dentro, per categoria in ordine
 // alfabetico, con la ricerca per nome o sinonimo: erano una sola tabella lunga e ci si perdeva.
-const AMBITI_TIPO_DOC=[['persona','Operai'],['azienda','Azienda'],['cantiere','Cantieri'],['mezzo','Mezzi']];
+const AMBITI_TIPO_DOC=[['persona','Operai'],['azienda','Azienda'],['cantiere','Cantieri'],['mezzo','Mezzi'],['consorziata','Consorziate']];
 function impTipi(){
   const f=Object.assign({per:'persona',cerca:''},ui.filtri.tipiDoc);
   const q=normalizzaTesto(f.cerca);
@@ -7136,7 +7186,7 @@ function impTipi(){
   const obbl=t=>({si:'sì',no:'no',extraUE:'extra UE',preposto:'preposto',rls:'RLS',rspp:'RSPP',antincendio:'antincendio',primoSoccorso:'primo soccorso',ple:'se usa PLE',ponteggi:'se monta ponteggi',ruolo:'secondo il ruolo',richiesta:'a richiesta',attrezzatura:'se usate'})[t.obbligatorio]||t.obbligatorio;
   const colonne=[{chiave:'nome',titolo:'Tipo',principale:true,formatta:t=>html`<b>${t.nome}</b>${q?html` <span class="pillola neutro">${(AMBITI_TIPO_DOC.find(a=>a[0]===t.ambito)||[,t.ambito])[1]}</span>`:''}`},{chiave:'val',titolo:'Validità',formatta:t=>t.validitaMesi?t.validitaMesi+' mesi':t.validitaGiorni?t.validitaGiorni+' giorni':html`<span class="silenzioso">nessuna</span>`},{chiave:'obb',titolo:'Obbligatorio',formatta:obbl},{chiave:'bl',titolo:'Blocca idoneità',formatta:t=>t.bloccaIdoneita?html`<span class="pillola scaduto">sì</span>`:html`<span class="silenzioso">no</span>`},{chiave:'n',titolo:'Documenti',num:true,valore:t=>stato.documenti.filter(d=>d.tipoId===t.id).length}];
   return html`<div class="guscio"><div class="scheda"><div class="intesta"><h2>Tipi di documento</h2><button class="pulsante piccolo" data-azione="tipo-nuovo">${icona('piu','piccola')}Nuovo tipo</button></div><p class="secondario piccolo">La validità tipica serve solo a stimare una scadenza quando manca la data: la data scritta sul documento prevale sempre. «Blocca idoneità» = se manca o è scaduto, la persona non può entrare in cantiere; gli altri obbligatori entrano solo nella checklist.</p>
-  <div class="strumenti-tabella"><div class="gruppo-pulsanti">${AMBITI_TIPO_DOC.map(([v,t])=>html`<button class="pulsante ${!q&&f.per===v?'attivo':''}" data-azione="tipi-per" data-valore="${v}">${t} <span class="silenzioso">${stato.tipiDocumento.filter(x=>x.ambito===v).length}</span></button>`)}</div><input type="search" placeholder="Cerca un tipo di documento" value="${f.cerca}" data-cerca-tipi aria-label="Cerca un tipo di documento"></div>
+  <div class="strumenti-tabella"><div class="gruppo-pulsanti">${AMBITI_TIPO_DOC.filter(a=>a[0]!=='consorziata'||eConsorzio()).map(([v,t])=>html`<button class="pulsante ${!q&&f.per===v?'attivo':''}" data-azione="tipi-per" data-valore="${v}">${t} <span class="silenzioso">${stato.tipiDocumento.filter(x=>x.ambito===v).length}</span></button>`)}</div><input type="search" placeholder="Cerca un tipo di documento" value="${f.cerca}" data-cerca-tipi aria-label="Cerca un tipo di documento"></div>
   <div class="tipi-doc">${tipi.length?chiavi.map(k=>html`<div class="sezione-titolo">${CATEGORIE_TIPO_DOC[k]||capitalizza(k)} <span class="silenzioso">${gruppi.get(k).length}</span></div>${tabella({id:'tipi-'+k,righe:gruppi.get(k).slice().sort((a,b)=>a.nome.localeCompare(b.nome)),onRiga:t=>dialogoTipoDoc(t),colonne})}`):html`<p class="secondario">Nessun tipo di documento trovato.</p>`}</div></div></div>`;
 }
 AZIONI['tipi-per']=d=>{ui.filtri.tipiDoc={per:d.valore,cerca:''};render()};
@@ -7545,7 +7595,7 @@ function organicoMedio(anno){
   const somme={operai:0,impiegati:0};let mesi=0;
   for(let m=1;m<=12;m++){const mm=meseP(anno,m);if(!mm||!Object.keys(mm.persone||{}).length)continue;mesi++;
     for(const [pid,r] of Object.entries(mm.persone)){const k=cat(persona(pid));if(!k)continue;if(Object.values(r.giorni||{}).some(c=>{const v=valoreCella(c);return v!=null&&v!==0}))somme[k]++}}
-  const inForza=stato.persone.filter(p=>p.attivo!==false);
+  const inForza=personeProprie().filter(p=>p.attivo!==false);
   return {anno,mesi,operai:mesi?somme.operai/mesi:null,impiegati:mesi?somme.impiegati/mesi:null,totale:mesi?(somme.operai+somme.impiegati)/mesi:null,
     oggi:{operai:inForza.filter(p=>cat(p)==='operai').length,impiegati:inForza.filter(p=>cat(p)==='impiegati').length,soci:inForza.filter(p=>p.tipo==='socio'||p.tipo==='legale_rappresentante').length}};
 }
@@ -7703,18 +7753,18 @@ function avvisoNomine(r){
 }
 AZIONI['nomine-rifai']=d=>{const r=generaNomineCantiere(d.id,oggi());render();avvisoNomine(r)};
 function docScadenzario(){
-  const sc=riepilogoScadenze();
+  const sc=riepilogoScadenze(scadenzarioDi());const di=nomeScadenzario();
   const conData=sc.righe.filter(x=>x.info.data).sort((a,b)=>a.info.data<b.info.data?-1:1);
   const gruppi=raggruppa(conData,x=>x.info.data.slice(0,7));
-  const blocchi=[`<h1>Scadenzario documenti</h1><p class="sx">Aggiornato al ${h(fData(sc.oggi))}. Stati: scaduto (data passata), in scadenza entro ${sc.soglie.scadenza} giorni${sc.soglie.pianificare>sc.soglie.scadenza?', da pianificare entro '+sc.soglie.pianificare+' giorni':''}. Le date seguite da ~ sono stimate dalla validità tipica: la data sul documento prevale.</p>`];
+  const blocchi=[`<h1>Scadenzario documenti${di!==nomeImpresa()?' · '+h(di):''}</h1><p class="sx">Aggiornato al ${h(fData(sc.oggi))}. Stati: scaduto (data passata), in scadenza entro ${sc.soglie.scadenza} giorni${sc.soglie.pianificare>sc.soglie.scadenza?', da pianificare entro '+sc.soglie.pianificare+' giorni':''}. Le date seguite da ~ sono stimate dalla validità tipica: la data sul documento prevale.</p>`];
   blocchi.push(`<table><tbody><tr><td><b>Scaduti</b></td><td class="num">${sc.scaduti.length}</td><td><b>Mancanti</b></td><td class="num">${sc.mancanti.length}</td><td><b>In scadenza</b></td><td class="num">${sc.entro60.length}</td>${sc.entro90.length?`<td><b>Da pianificare</b></td><td class="num">${sc.entro90.length}</td>`:''}</tr></tbody></table>`);
-  if(sc.mancanti.length) blocchi.push({html:'<h2>Documenti mancanti</h2>',tieniConSuccessivo:true},`<table><thead><tr><th>Persona</th><th>Documento</th><th>Effetto</th></tr></thead><tbody>${sc.mancanti.map(m=>`<tr><td>${h(nomePersona(m.persona))}</td><td>${h(m.nome)}</td><td class="${m.bloccante?'stato-scaduto':''}">${m.bloccante?'Blocca l\'ingresso in cantiere':'Richiesto dalle committenze'}</td></tr>`).join('')}</tbody></table>`);
+  if(sc.mancanti.length) blocchi.push({html:'<h2>Documenti mancanti</h2>',tieniConSuccessivo:true},`<table><thead><tr><th>Persona</th><th>Documento</th><th>Effetto</th></tr></thead><tbody>${sc.mancanti.map(m=>`<tr><td>${h(m.soggetto)}</td><td>${h(m.nome)}</td><td class="${m.bloccante?'stato-scaduto':''}">${m.bloccante?'Blocca l\'ingresso in cantiere':'Richiesto dalle committenze'}</td></tr>`).join('')}</tbody></table>`);
   for(const [k,righe] of gruppi){const {anno,mese}=daChiaveMese(k);blocchi.push({html:`<div class="scadenzario-gruppo">${h(fMeseAnno(anno,mese))}</div>`,tieniConSuccessivo:true},`<table><thead><tr><th style="width:24mm">Scadenza</th><th>Chi</th><th>Documento</th><th style="width:22mm">Emissione</th><th style="width:30mm">Stato</th></tr></thead><tbody>${righe.map(x=>`<tr><td>${h(fData(x.info.data))}${x.info.stimata?' ~':''}</td><td>${h(x.soggetto)}</td><td>${h((x.tipo||{}).nome||'')}${x.doc.titolo?' <span class="mini">'+h(x.doc.titolo)+'</span>':''}</td><td>${h(fData(x.doc.dataEmissione)||'')}</td><td class="stato-doc stato-${x.info.stato}">${h(STATI_DOC[x.info.stato].etichetta)}${x.info.giorni!=null&&x.info.giorni>=0?' ('+x.info.giorni+' gg)':''}</td></tr>`).join('')}</tbody></table>`)}
   if(sc.senzaScadenza.length) blocchi.push({html:'<h2>Documenti senza scadenza</h2>',tieniConSuccessivo:true},`<table><thead><tr><th>Chi</th><th>Documento</th><th>Emissione</th><th>File</th></tr></thead><tbody>${sc.senzaScadenza.map(x=>`<tr><td>${h(x.soggetto)}</td><td>${h((x.tipo||{}).nome||'')}${x.doc.titolo?' <span class="mini">'+h(x.doc.titolo)+'</span>':''}</td><td>${h(fData(x.doc.dataEmissione)||'—')}</td><td>${(x.doc.file||[]).length?'sì':'<span class="da-compilare">manca</span>'}</td></tr>`).join('')}</tbody></table>`);
   blocchi.push(bloccoFirma({}));
-  return {titolo:'Scadenzario'+(nomeImpresa()?' '+nomeImpresa():''),cartaIntestata:true,blocchi};
+  return {titolo:'Scadenzario'+(di?' '+di:''),cartaIntestata:true,blocchi};
 }
-AZIONI['stampa-scadenzario']=()=>anteprimaStampa({titolo:'Scadenzario'+(nomeImpresa()?' '+nomeImpresa():''),doc:docScadenzario()});
+AZIONI['stampa-scadenzario']=()=>anteprimaStampa({titolo:'Scadenzario '+nomeScadenzario(),doc:docScadenzario()});
 // Preventivo: stessa impaginazione del gestionale di fatturazione usato in azienda
 // (template/Prev. n.4-26-P ...pdf), così tutte le offerte escono uguali.
 function docPreventivo(p){
@@ -7959,17 +8009,17 @@ async function esportaPreventivoXlsx(p){
 // ---- Markdown per il resto del flusso ----
 const SIMBOLO_STATO={valido:'✅',pianificare:'⚠️',scadenza:'⚠️',scaduto:'❌',mancante:'❌',riferimento:'📄'};
 function scadenzarioMarkdown(){
-  const sc=riepilogoScadenze();const oggiIso=oggi();
+  const sc=riepilogoScadenze(scadenzarioDi());const oggiIso=oggi();
   const rigaDoc=x=>{const f=(x.doc.file||[]).map(id=>(fileMeta(id)||{}).nome).filter(Boolean).join(', ');const exp=x.info.data?(x.info.stimata?'~':'')+fData(x.info.data):(x.doc.senzaScadenza?'No expiry':'da verificare');return `| ${(x.tipo||{}).nome||''}${x.doc.titolo?' — '+x.doc.titolo:''} | ${fData(x.doc.dataEmissione)||'—'} | ${x.info.stato==='scaduto'||x.info.stato==='scadenza'?'**'+exp+'**':exp} | ${SIMBOLO_STATO[x.info.stato]}${x.info.stato==='scaduto'?' SCADUTO':''} | ${f?'`'+f+'`':'—'} |`};
   let t=`# Worker & Company Expiry Tracker\n*Last updated: ${oggiIso}*\n\n## Legend\n- ✅ Valid\n- ⚠️ Expiring within ${sc.soglie.pianificare} days\n- ❌ Expired or Missing\n- 📄 No fixed expiry / reference document\n\n## Renewal Rules (reference)\n| Course | Renewal | Duration |\n|--------|---------|----------|\n`;
   for(const tp of stato.tipiDocumento.filter(x=>x.ambito==='persona'&&x.validitaMesi&&x.categoria==='formazione')) t+=`| ${tp.nome} | ${tp.validitaMesi%12===0?(tp.validitaMesi===12?'every year':'every '+(tp.validitaMesi/12)+' years'):'every '+tp.validitaMesi+' months'} | — |\n`;
   t+=`\n---\n\n## Company Documents\n\n| Document | Issue Date | Expiry | Status | File |\n|----------|-----------|--------|--------|------|\n`;
   for(const x of sc.righe.filter(r=>!r.persona)) t+=rigaDoc(x)+'\n';
   t+=`\n---\n\n## Workers\n\n`;
-  for(const p of stato.persone.filter(p=>p.attivo)){const righe=sc.righe.filter(r=>r.persona&&r.persona.id===p.id);const idn=idoneita(p);t+=`### ${nomePersona(p)} — ${p.mansione||''}${(p.qualifiche||[]).length?' · '+p.qualifiche.map(q=>QUALIFICHE[q]||q).join(' · '):''}\nC.F.: ${p.cf||'—'} · nato ${p.dataNascita?fData(p.dataNascita):'—'} ${p.luogoNascita||''}\n\n| Document | Issue Date | Expiry | Status | File |\n|----------|-----------|--------|--------|------|\n`;for(const x of righe)t+=rigaDoc(x)+'\n';for(const m of idn.dettagliTutti.filter(d=>d.stato==='mancante'))t+=`| ${m.nome} | — | — | ❌ MANCANTE | — |\n`;t+='\n---\n\n'}
+  for(const p of personeScadenzario(scadenzarioDi())){const righe=sc.righe.filter(r=>r.persona&&r.persona.id===p.id);const idn=idoneita(p);t+=`### ${nomePersona(p)} — ${p.mansione||''}${(p.qualifiche||[]).length?' · '+p.qualifiche.map(q=>QUALIFICHE[q]||q).join(' · '):''}\nC.F.: ${p.cf||'—'} · nato ${p.dataNascita?fData(p.dataNascita):'—'} ${p.luogoNascita||''}\n\n| Document | Issue Date | Expiry | Status | File |\n|----------|-----------|--------|--------|------|\n`;for(const x of righe)t+=rigaDoc(x)+'\n';for(const m of idn.dettagliTutti.filter(d=>d.stato==='mancante'))t+=`| ${m.nome} | — | — | ❌ MANCANTE | — |\n`;t+='\n---\n\n'}
   t+=`## ❌ Expired / Missing (action required)\n\n| What | Who | Expired On |\n|------|-----|-----------|\n`;
   for(const x of sc.scaduti) t+=`| ${(x.tipo||{}).nome} | ${x.soggetto} | ${fData(x.info.data)} |\n`;
-  for(const m of sc.mancanti) t+=`| ${m.nome} | ${nomePersona(m.persona)} | MAI FATTO |\n`;
+  for(const m of sc.mancanti) t+=`| ${m.nome} | ${m.soggetto} | MAI FATTO |\n`;
   t+=`\n## ⚠️ Expiring within ${sc.soglie.pianificare} days (from ${oggiIso})\n\n| What | Who | Expires | Days Left |\n|------|-----|---------|-----------|\n`;
   for(const x of [...sc.entro60,...sc.entro90].sort((a,b)=>a.info.giorni-b.info.giorni)) t+=`| ${(x.tipo||{}).nome} | ${x.soggetto} | ${x.info.stimata?'~':''}${fData(x.info.data)} | ${x.info.stimata?'~':''}${x.info.giorni} |\n`;
   return t;
@@ -7991,8 +8041,8 @@ function indiceCantieriMarkdown(){
   for(const c of stato.cantieri.filter(c=>['chiuso','archiviato'].includes(c.stato))) t+=riga(c);
   return t;
 }
-AZIONI['esporta-scadenzario-md']=()=>mostraTestoEsportato('Scadenzario in Markdown',scadenzarioMarkdown(),nomeFileData('Scadenzario '+nomeImpresa(true),'md'));
-AZIONI['esporta-scadenzario-csv']=()=>{const sc=riepilogoScadenze();const righe=[['Chi','Documento','Titolo','Emissione','Scadenza','Stimata','Stato','Giorni','File']];for(const x of sc.righe)righe.push([x.soggetto,(x.tipo||{}).nome||'',x.doc.titolo||'',fData(x.doc.dataEmissione),fData(x.info.data),x.info.stimata?'sì':'',STATI_DOC[x.info.stato].etichetta,x.info.giorni,(x.doc.file||[]).map(id=>(fileMeta(id)||{}).nome).join(' | ')]);for(const m of sc.mancanti)righe.push([nomePersona(m.persona),m.nome,'','','','','Mancante','','']);scaricaCsv(righe,nomeFileData('Scadenzario '+nomeImpresa(true),'csv'))};
+AZIONI['esporta-scadenzario-md']=()=>mostraTestoEsportato('Scadenzario in Markdown',scadenzarioMarkdown(),nomeFileData('Scadenzario '+nomeScadenzario(),'md'));
+AZIONI['esporta-scadenzario-csv']=()=>{const sc=riepilogoScadenze(scadenzarioDi());const righe=[['Chi','Documento','Titolo','Emissione','Scadenza','Stimata','Stato','Giorni','File']];for(const x of sc.righe)righe.push([x.soggetto,(x.tipo||{}).nome||'',x.doc.titolo||'',fData(x.doc.dataEmissione),fData(x.info.data),x.info.stimata?'sì':'',STATI_DOC[x.info.stato].etichetta,x.info.giorni,(x.doc.file||[]).map(id=>(fileMeta(id)||{}).nome).join(' | ')]);for(const m of sc.mancanti)righe.push([m.soggetto,m.nome,'','','','','Mancante','','']);scaricaCsv(righe,nomeFileData('Scadenzario '+nomeScadenzario(),'csv'))};
 AZIONI['esporta-cantiere-md']=d=>{const c=cantiere(d.id);mostraTestoEsportato('Scheda cantiere in Markdown',cantiereMarkdown(c),nomeFileData('Cantiere '+pulisciNomeFile(c.nome),'md'))};
 AZIONI['esporta-indice-cantieri-md']=()=>mostraTestoEsportato('Indice cantieri in Markdown',indiceCantieriMarkdown(),nomeFileData('Indice cantieri','md'));
 AZIONI['esporta-schema']=()=>mostraTestoEsportato('Documentazione dello schema dati',documentazioneSchema(),nomeFileData('Schema dati gestionale','md'));
@@ -8129,7 +8179,7 @@ AZIONI['pacchetto-genera']=async d=>{
 // ui.invio = {tipi:{[tipoId]:true}, persone:{[pid]:true}, storico:false, per:'operaio'|'tipo'}
 // ---------------------------------------------------------------------
 function statoInvio(){
-  if(!ui.invio) ui.invio={tipi:{},persone:Object.fromEntries(stato.persone.filter(p=>p.attivo).map(p=>[p.id,true])),storico:false,per:'operaio'};
+  if(!ui.invio) ui.invio={tipi:{},persone:Object.fromEntries(personeAttive().map(p=>[p.id,true])),storico:false,per:'operaio',di:''};
   return ui.invio;
 }
 // I documenti da mettere: per ogni persona e tipo scelto, quello in corso (o anche i vecchi), solo se ha un file.
@@ -8143,26 +8193,29 @@ function vociInvio(){
     for(const d of scelti) voci.push({d,t,chi:nomePersona(p)});
   }
   for(const t of tipi.filter(t=>t.ambito==='azienda')){
-    const docs=stato.documenti.filter(d=>d.soggettoTipo==='azienda'&&d.tipoId===t.id&&(d.file||[]).length);
+    const docs=(st.di?documentiDi('consorziata',st.di):documentiAzienda()).filter(d=>d.tipoId===t.id&&(d.file||[]).length);
     const m=st.storico?docs:(migliorDocumento(docs.filter(d=>!documentoSuperato(d)),t,oggi(),soglie())||{}).doc;
     const scelti=st.storico?docs:m?[m]:[];
     if(!scelti.length) mancanti.push({p:null,t});
-    for(const d of scelti) voci.push({d,t,chi:'Azienda'});
+    for(const d of scelti) voci.push({d,t,chi:st.di?nomeConsorziata(st.di):'Azienda'});
   }
   return {voci,mancanti,nFile:somma(voci,v=>v.d.file.length)};
 }
 function vistaInvio(){
   const st=statoInvio();const {voci,mancanti,nFile}=vociInvio();
-  const conDoc=t=>stato.documenti.filter(d=>d.tipoId===t.id&&(d.file||[]).length).length;
+  const loro=new Set(stato.persone.filter(p=>(p.consorziataId||'')===(st.di||'')).map(p=>p.id));
+  const suo=d=>d.soggettoTipo==='persona'?loro.has(d.soggettoId):d.soggettoTipo===(st.di?'consorziata':'azienda')&&(!st.di||d.soggettoId===st.di);
+  const conDoc=t=>stato.documenti.filter(d=>d.tipoId===t.id&&(d.file||[]).length&&suo(d)).length;
   const tipi=stato.tipiDocumento.filter(t=>(t.ambito==='persona'||t.ambito==='azienda')&&conDoc(t));
   const gruppi=raggruppa(tipi,t=>t.ambito==='azienda'?'Azienda':CATEGORIE_TIPO_DOC[t.categoria]||'Altro');
-  const persone=stato.persone.filter(p=>p.attivo||st.persone[p.id]);
+  const persone=stato.persone.filter(p=>loro.has(p.id)&&(p.attivo||st.persone[p.id]));
   const nTipi=Object.values(st.tipi).filter(Boolean).length,nPers=persone.filter(p=>st.persone[p.id]).length;
   return html`<div class="bento">
   <div class="guscio c-7"><div class="scheda"><div class="intesta"><h2>1 · Quali documenti</h2><span class="riga stretta"><button class="pulsante piccolo discreto" data-azione="invio-tipi" data-valore="tutti">Tutti</button><button class="pulsante piccolo discreto" data-azione="invio-tipi" data-valore="nessuno">Nessuno</button></span></div>
     ${Array.from(gruppi.entries()).map(([g,tt])=>html`<div class="sezione-titolo">${g}</div><div class="griglia due">${tt.map(t=>html`<label class="riga stretta"><input type="checkbox" data-cambio="invio-tipo" data-id="${t.id}" ${st.tipi[t.id]?'checked':''}><span>${t.nome}</span><span class="piccolo silenzioso">${conDoc(t)}</span></label>`)}</div>`)}</div></div>
   <div class="guscio c-5"><div class="scheda"><div class="intesta"><h2>2 · Di chi</h2><span class="riga stretta"><button class="pulsante piccolo discreto" data-azione="invio-persone" data-valore="tutti">Tutti</button><button class="pulsante piccolo discreto" data-azione="invio-persone" data-valore="nessuno">Nessuno</button></span></div>
-    ${stato.cantieri.some(c=>(c.operai||[]).length&&c.stato!=='chiuso')?html`<select class="mb-s" data-cambio="invio-cantiere" aria-label="Solo gli operai di un cantiere"><option value="">Solo gli operai di un cantiere…</option>${stato.cantieri.filter(c=>(c.operai||[]).length&&c.stato!=='chiuso').map(c=>html`<option value="${c.id}">${c.nome}</option>`)}</select>`:''}
+    ${stato.consorziate.length?html`<select class="mb-s" data-cambio="invio-ditta" aria-label="Di quale ditta"><option value="">${stato.azienda.ragioneSociale}</option>${consorziateAttive().map(c=>html`<option value="${c.id}" ${st.di===c.id?'selected':''}>${c.ragioneSociale}</option>`)}</select>`:''}
+    ${!st.di&&stato.cantieri.some(c=>(c.operai||[]).length&&c.stato!=='chiuso')?html`<select class="mb-s" data-cambio="invio-cantiere" aria-label="Solo gli operai di un cantiere"><option value="">Solo gli operai di un cantiere…</option>${stato.cantieri.filter(c=>(c.operai||[]).length&&c.stato!=='chiuso').map(c=>html`<option value="${c.id}">${c.nome}</option>`)}</select>`:''}
     <div class="colonna" style="gap:4px">${persone.map(p=>html`<label class="riga stretta"><input type="checkbox" data-cambio="invio-persona" data-id="${p.id}" ${st.persone[p.id]?'checked':''}>${avatar(p,'mini')}<span>${nomePersona(p)}</span></label>`)}</div></div></div>
   <div class="guscio c-12"><div class="scheda"><div class="intesta"><h2>3 · Come prepararli</h2></div>
     <div class="riga" style="flex-wrap:wrap;gap:16px"><div class="gruppo-pulsanti">${[['operaio','Una cartella per operaio'],['tipo','Una cartella per tipo']].map(([v,t])=>html`<button class="pulsante ${st.per===v?'attivo':''}" data-azione="invio-per" data-valore="${v}">${t}</button>`)}</div>
@@ -8173,10 +8226,11 @@ function vistaInvio(){
 }
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.cambio||!t.dataset.cambio.startsWith('invio-'))return;const st=statoInvio();const k=t.dataset.cambio;
   if(k==='invio-tipo')st.tipi[t.dataset.id]=t.checked;else if(k==='invio-persona')st.persone[t.dataset.id]=t.checked;else if(k==='invio-storico')st.storico=t.checked;
+  else if(k==='invio-ditta'){st.di=t.value;st.persone=Object.fromEntries(stato.persone.filter(p=>p.attivo&&(p.consorziataId||'')===st.di).map(p=>[p.id,true]))}
   else if(k==='invio-cantiere'&&t.value){const c=cantiere(t.value);st.persone=Object.fromEntries((c.operai||[]).map(id=>[id,true]))}
   render()});
 AZIONI['invio-tipi']=d=>{const st=statoInvio();st.tipi=d.valore==='tutti'?Object.fromEntries(stato.tipiDocumento.filter(t=>t.ambito==='persona').map(t=>[t.id,true])):{};render()};
-AZIONI['invio-persone']=d=>{const st=statoInvio();st.persone=d.valore==='tutti'?Object.fromEntries(stato.persone.filter(p=>p.attivo).map(p=>[p.id,true])):{};render()};
+AZIONI['invio-persone']=d=>{const st=statoInvio();st.persone=d.valore==='tutti'?Object.fromEntries(stato.persone.filter(p=>p.attivo&&(p.consorziataId||'')===(st.di||'')).map(p=>[p.id,true])):{};render()};
 AZIONI['invio-per']=d=>{statoInvio().per=d.valore;render()};
 // Percorso di ogni file dentro la cartella: «Rossi Mario/Visita medica - Rossi Mario - 12-03-2026.pdf»
 // (o per tipo): il nome del file segue il criterio unico di nomeChiaroDocumento
@@ -8190,7 +8244,7 @@ async function fileInvio(prog){
   }
   return out;
 }
-const nomeInvio=()=>'Documenti '+pulisciNomeFile(stato.azienda.ragioneSociale||'')+' '+fDataBreve(oggi()).replace(/\//g,'-');
+const nomeInvio=()=>'Documenti '+pulisciNomeFile((statoInvio().di?nomeConsorziata(statoInvio().di):stato.azienda.ragioneSociale)||'')+' '+fDataBreve(oggi()).replace(/\//g,'-');
 // Chrome ed Edge scrivono direttamente in una cartella scelta: la finestra di scelta va aperta subito
 // al clic, prima di leggere i file, altrimenti il browser la rifiuta.
 AZIONI['invio-cartella']=async()=>{
@@ -8679,7 +8733,7 @@ function posPasso2(c,w){
 }
 function posPasso3(c,w){
   const d=w.dati;const leg=(legaleRappresentante()||{}).id;
-  const persone=stato.persone.filter(p=>(p.attivo&&p.inCantiere!==false)||p.id===leg);
+  const persone=personeProprie().filter(p=>(p.attivo&&p.inCantiere!==false)||p.id===leg);
   return html`<h3>3. Operai in cantiere</h3><p class="secondario">Seleziona dall'elenco: mai nomi scritti a mano. Accanto a ciascuno lo stato dei documenti, così chi ha qualcosa di scaduto emerge prima di procedere.</p><div class="scelta-lista">${persone.map(p=>{const i=idoneita(p);const on=d.operai.includes(p.id);return html`<label class="${on?'attiva':''}"><input type="checkbox" name="operai" value="${p.id}" ${on?'checked':''}><span><b>${nomePersona(p)}</b> <span class="secondario">${p.id===leg?'Legale Rappresentante':p.mansione||''}${(p.qualifiche||[]).length?' · '+p.qualifiche.map(q=>QUALIFICHE[q]||q).join(', '):''}</span><div class="desc">${i.idonea?html`<span class="pillola valido">${icona('ok','piccola')}documenti in regola</span>`:html`<span class="pillola scaduto">${icona('blocco','piccola')}${i.motivi.join('; ')}</span>`}${i.avvisi.length?html` <span class="pillola pianificare">${icona('info','piccola')}manca: ${i.avvisi.map(x=>x.split(':')[0]).join(', ')}</span>`:''}</div></span></label>`})}</div>`;
 }
 function posPasso4(c,w){
@@ -8900,6 +8954,160 @@ function renderTabellaPos(b,dinamico){
   if(intestazione) return `<table><thead>${rowsHtml[0]}</thead><tbody>${rowsHtml.slice(1).join('')}</tbody></table>`;
   return `<table><tbody>${rowsHtml.join('')}</tbody></table>`;
 }
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   SEZIONE JS · CONSORZIATE
+   ═══════════════════════════════════════════════════════════════════ */
+// ---------------------------------------------------------------------
+// CONSORZIATE: le ditte del consorzio, con i loro documenti e i loro operai. La sezione compare solo
+// se la ditta aperta è un consorzio. Gli operai stanno in stato.persone con consorziataId (stessa
+// scheda, stessi controlli dei nostri), i documenti della ditta in stato.documenti con soggettoTipo
+// 'consorziata'. Se la consorziata ha un archivio su questo computer i dati si copiano da lì: sono
+// copie, quindi restano anche se quell'archivio si chiude.
+// ---------------------------------------------------------------------
+function eConsorzio(){return /consor/i.test([stato.azienda.ragioneSociale,stato.azienda.formaGiuridica].join(' '))||stato.consorziate.length>0}
+function nomeConsorziata(id){return (perId('consorziate',id)||{}).ragioneSociale||'[consorziata eliminata]'}
+function consorziataAttiva(id){const c=perId('consorziate',id);return !!c&&c.attiva!==false}
+function consorziateAttive(){return stato.consorziate.filter(c=>c.attiva!==false).sort((a,b)=>a.ragioneSociale.localeCompare(b.ragioneSociale))}
+function operaiConsorziata(id){return stato.persone.filter(p=>p.consorziataId===id)}
+// dove persone di ditte diverse stanno nello stesso elenco, accanto al nome va la ditta
+function nomePersonaDitta(p){return nomePersona(p)+(p.consorziataId?' · '+nomeConsorziata(p.consorziataId):'')}
+function mancantiConsorziata(docs){return stato.tipiDocumento.filter(t=>t.ambito==='azienda'&&t.obbligatorio==='si'&&!docs.some(d=>d.tipoId===t.id))}
+function archivioDiConsorziata(c){return dittaDelBackup(c,ditte.filter(d=>d.id!==dittaAttiva))}
+
+VISTE.consorziate=function(r){
+  if(r.id) return vistaConsorziata(r.id);
+  const vecchie=stato.consorziate.filter(c=>c.attiva===false);
+  const mostra=ui.filtri.consorziateVecchie?[...consorziateAttive(),...vecchie]:consorziateAttive();
+  const righe=mostra.map(c=>{const squadra=operaiConsorziata(c.id).filter(p=>p.attivo&&p.inCantiere!==false);return {c,squadra,idonei:squadra.filter(p=>idoneita(p).idonea).length,sc:riepilogoScadenze(c.id)}});
+  const durc=x=>{const d=x.sc.righe.find(y=>y.doc.tipoId==='durc');return d?html`<span class="pillola ${d.info.stato==='scaduto'?'scaduto':d.info.stato==='scadenza'?'scadenza':'valido'}" title="${quandoScade(d.info)}">${fData(d.info.data)}</span>`:html`<span class="pillola scaduto">manca</span>`};
+  const stat=x=>{const p=[x.sc.scaduti.length?html`<span class="pillola scaduto">${plurale(x.sc.scaduti.length,'scaduto','scaduti')}</span>`:'',x.sc.mancanti.length?html`<span class="pillola scaduto">${plurale(x.sc.mancanti.length,'mancante','mancanti')}</span>`:'',x.sc.entro60.length?html`<span class="pillola scadenza">${x.sc.entro60.length} in scadenza</span>`:''].filter(Boolean);return p.length?html`<span class="riga stretta" style="flex-wrap:wrap">${p}</span>`:html`<span class="pillola valido">in regola</span>`};
+  return html`<div class="testata"><div><div class="occhiello">Lavori</div><h1>Consorziate</h1><p class="sotto">${plurale(consorziateAttive().length,'ditta','ditte')} · ${plurale(somma(righe,x=>x.squadra.length),'operaio','operai')}, ${somma(righe,x=>x.idonei)} idonei al cantiere</p></div>
+    <div class="azioni">${stato.consorziate.length?html`<button class="pulsante" data-azione="scadenzario-di" data-valore="*">${icona('scudo','piccola')}Scadenzario</button>`:''}<button class="pulsante primario" data-azione="consorziata-nuova">Nuova consorziata<span class="manopola">${icona('piu','piccola')}</span></button></div></div>
+  ${vecchie.length?html`<div class="strumenti-tabella"><label class="spunta piccolo"><input type="checkbox" data-cambio="consorziate-vecchie" ${ui.filtri.consorziateVecchie?'checked':''}> Mostra quelle uscite (${vecchie.length})</label></div>`:''}
+  ${righe.length?html`<div class="guscio"><div class="scheda scheda-tabella"><table class="tabella"><thead><tr><th>Ditta</th><th>Operai idonei</th><th class="nascondi-telefono">DURC</th><th>Documenti</th></tr></thead><tbody>${righe.map(x=>html`<tr class="cliccabile" data-azione="vai" data-href="consorziate/${x.c.id}"><td><span class="chi"><span class="sigla-piccola ${coloreDa(x.c.id)}">${iniziali(x.c.ragioneSociale)}</span><span><b>${x.c.ragioneSociale}</b><span>${x.c.attiva===false?'uscita dal consorzio':x.c.attivita||''}</span></span></span></td><td class="num">${x.squadra.length?html`${x.idonei} su ${x.squadra.length}`:html`<span class="silenzioso">—</span>`}</td><td class="nascondi-telefono">${durc(x)}</td><td>${stat(x)}</td></tr>`)}</tbody></table></div></div>`
+  :vuoto({icona:'azienda',titolo:'Nessuna consorziata',testo:'Aggiungi le ditte del consorzio per seguire i loro documenti e quelli dei loro operai.',azione:{testo:'Nuova consorziata',azione:'consorziata-nuova'}})}`;
+};
+AZIONI['consorziate-vecchie']=(d,t)=>{ui.filtri.consorziateVecchie=t.checked;render()};
+AZIONI['consorziata-nuova']=()=>dialogoConsorziata(null);
+AZIONI['consorziata-modifica']=d=>dialogoConsorziata(perId('consorziate',d.id));
+
+function vistaConsorziata(id){
+  const c=perId('consorziate',id);if(!c)return html`<div class="vuoto">${icona('attenzione')}<h3>Consorziata non trovata</h3><a class="pulsante" href="#/consorziate">Torna all'elenco</a></div>`;
+  const sc=riepilogoScadenze(c.id),suoi=scadenzeDi('consorziata',sc),loro=scadenzeDi('persona',sc);
+  const n=x=>x.scaduti.length+x.mancanti.length;
+  const arch=archivioDiConsorziata(c);
+  const ling=linguettaAttiva('consorziata:'+c.id,'documenti');
+  return html`<div class="briciole"><a href="#/consorziate">Consorziate</a> › ${c.ragioneSociale}</div>
+  <div class="testata"><div><h1>${c.ragioneSociale}</h1><p class="sotto">${[c.attivita,c.attiva===false?'uscita dal consorzio':''].filter(Boolean).join(' · ')}${c.copiatoIl?html`${c.attivita?' · ':''}copiata dal suo archivio il ${fData(c.copiatoIl.slice(0,10))}`:''}</p></div>
+    <div class="azioni">${arch?html`<button class="pulsante" data-azione="consorziata-copia" data-id="${c.id}" title="Copia qui operai e documenti validi dall'archivio di ${nomeDitta(arch)}">${icona('aggiorna','piccola')}${c.copiatoIl?'Aggiorna dal suo archivio':'Copia dal suo archivio'}</button>`:''}<button class="pulsante" data-azione="scadenzario-di" data-valore="${c.id}">${icona('scudo','piccola')}Scadenzario</button><button class="pulsante" data-azione="consorziata-modifica" data-id="${c.id}">${icona('modifica','piccola')}Modifica</button></div></div>
+  ${linguette('consorziata:'+c.id,[{id:'documenti',testo:'Documenti',contatore:n(suoi)||null,critico:true},{id:'operai',testo:'Operai',contatore:n(loro)||operaiConsorziata(c.id).filter(p=>p.attivo).length||null,critico:n(loro)>0},{id:'dati',testo:'Dati'}],ling)}
+  ${ling==='operai'?schedaOperaiConsorziata(c):ling==='dati'?schedaDatiConsorziata(c):schedaDocumentiConsorziata(c)}`;
+}
+function schedaDocumentiConsorziata(c){
+  const tutti=documentiDi('consorziata',c.id),vecchi=tutti.filter(documentoSuperato).length,mostra=!!ui.filtri.docPersonaArchiviati;
+  const ord=['scaduto','scadenza','pianificare','valido','riferimento'];
+  const docs=tutti.filter(d=>mostra||!documentoSuperato(d)).map(d=>({d,info:infoDocumento(d),tipo:tipoDoc(d.tipoId)})).sort((a,b)=>ord.indexOf(a.info.stato)-ord.indexOf(b.info.stato)||(a.info.giorni||0)-(b.info.giorni||0));
+  const righe=[...mancantiConsorziata(tutti).map(t=>({tipo:t,info:{},pid:c.id,st:'consorziata',motivo:'richiesto'})),...docs];
+  return html`${vecchi?html`<div class="strumenti-tabella"><label class="spunta piccolo"><input type="checkbox" data-cambio="filtro-doc-persona-archiviati" ${mostra?'checked':''}> Mostra rinnovati (${vecchi})</label></div>`:''}
+  <div class="zona-drop piccola mb" data-azione="documento-nuovo" data-soggetto-tipo="consorziata" data-soggetto-id="${c.id}" data-drop-soggetto="consorziata:${c.id}">${icona('carica')}<div><b>Trascina qui un documento della ditta</b><br><span>DURC, visura, patente, DVR, nomine, polizza. Quelli degli operai vanno nella loro scheda.</span></div></div>
+  ${gruppiDocumenti(righe,true)}`;
+}
+function schedaOperaiConsorziata(c){
+  const q=normalizzaTesto(ui.filtri.operaiConsorziata||''),tutti=operaiConsorziata(c.id),cessati=tutti.filter(p=>!p.attivo).length,mostra=!!ui.filtri.operaiCessati;
+  const righe=tutti.filter(p=>(p.attivo||mostra)&&(!q||normalizzaTesto(nomePersona(p)+' '+(p.mansione||'')+' '+(p.cf||'')).includes(q))).map(p=>({p,idn:p.inCantiere!==false?idoneita(p):null,pros:prossimaScadenza(p)})).sort((a,b)=>b.p.attivo-a.p.attivo||nomePersona(a.p).localeCompare(nomePersona(b.p)));
+  return html`<div class="strumenti-tabella"><input type="search" placeholder="Nome, mansione, codice fiscale" value="${ui.filtri.operaiConsorziata||''}" data-cambio="filtro-operai-consorziata" aria-label="Cerca operai">${cessati?html`<label class="spunta piccolo"><input type="checkbox" data-cambio="filtro-operai-cessati" ${mostra?'checked':''}> Mostra cessati (${cessati})</label>`:''}<span class="conteggio">${plurale(righe.length,'operaio','operai')}</span><span class="spazio"></span><button class="pulsante" data-azione="persona-da-documento" data-consorziata="${c.id}" title="Carica l'UNILAV e compilo l'anagrafica">${icona('magia','piccola')}Da UNILAV</button><button class="pulsante" data-azione="persona-nuova" data-consorziata="${c.id}">${icona('piu','piccola')}Nuovo operaio</button></div>
+  ${righe.length?html`<div class="guscio"><div class="scheda scheda-tabella"><table class="tabella elenco-persone"><thead><tr><th>Operaio</th><th>Al cantiere</th><th class="nascondi-telefono">Prossima scadenza</th></tr></thead><tbody>${righe.map(r=>html`<tr class="cliccabile" data-azione="vai" data-href="operai/${r.p.id}"><td><span class="chi">${avatar(r.p,'medio')}<span><b>${nomePersona(r.p)}</b><span>${r.p.mansione||''}${r.p.attivo?'':' · cessato'}</span></span></span></td><td>${cellaIdoneita(r.idn)}</td><td class="nascondi-telefono">${cellaScadenza(r.pros)}</td></tr>`)}</tbody></table></div></div>`
+  :vuoto({icona:'operai',titolo:q?'Nessun operaio trovato':'Nessun operaio',testo:q?'Prova con un altro nome.':'Aggiungi gli operai di questa ditta per sapere chi può entrare in cantiere.'})}`;
+}
+AZIONI['filtro-operai-consorziata']=(d,t)=>{ui.filtri.operaiConsorziata=t.value;render();setTimeout(()=>{const i=el('[data-cambio="filtro-operai-consorziata"]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},0)};
+document.addEventListener('input',debounce(e=>{const t=e.target;if(t.matches&&t.matches('[data-cambio="filtro-operai-consorziata"]'))AZIONI['filtro-operai-consorziata']({},t)},250));
+AZIONI['filtro-operai-cessati']=(d,t)=>{ui.filtri.operaiCessati=t.checked;render()};
+function schedaDatiConsorziata(c){
+  const v=valoreODaCompilare,modifica=html`<a class="vai" data-azione="consorziata-modifica" data-id="${c.id}">Modifica</a>`;
+  const scheda=(t,righe)=>html`<div class="guscio c-6"><div class="scheda"><div class="intesta"><h2>${t}</h2>${modifica}</div><dl class="dati-doc">${righe.map(([k,x])=>html`<dt>${k}</dt><dd>${x}</dd>`)}</dl></div></div>`;
+  return html`<div class="bento">${scheda('Ditta',[['Forma giuridica',v(c.formaGiuridica)],['Partita IVA',v(c.piva)],['Codice fiscale',v(c.cf)],['Sede',v(indirizzoTesto(c.indirizzo))],['REA',v(c.rea)],['INAIL',v(c.inail)],['INPS',v(c.inps)],['Cassa Edile',v(c.cassaEdile)],['Patente a crediti',v(c.patente)]])}
+  ${scheda('Contatti e consorzio',[['Legale rappresentante',v(c.legaleRappresentante)],['Telefono',c.telefono?contattoCliccabile('tel',c.telefono):daCompilare()],['Email',c.email?contattoCliccabile('mail',c.email):daCompilare()],['PEC',c.pec?contattoCliccabile('mail',c.pec):daCompilare()],['Attività',v(c.attivita)],['Nel consorzio dal',v(c.dataAdesione,fData)]])}
+  ${c.note?html`<div class="guscio c-12"><div class="scheda"><div class="intesta"><h2>Note</h2></div><p>${c.note}</p></div></div>`:''}</div>`;
+}
+async function dialogoConsorziata(c){
+  const nuovo=!c;
+  const campi=[{nome:'ragioneSociale',etichetta:'Ragione sociale',obbligatorio:true,largo:true},{nome:'piva',etichetta:'Partita IVA',valida:validatorePIVA},{nome:'cf',etichetta:'Codice fiscale'},{nome:'formaGiuridica',etichetta:'Forma giuridica'},{nome:'attivita',etichetta:'Attività'},
+    {nome:'indirizzo.via',etichetta:'Via',largo:true},{nome:'indirizzo.cap',etichetta:'CAP'},{nome:'indirizzo.comune',etichetta:'Comune'},{nome:'indirizzo.provincia',etichetta:'Provincia',maiuscolo:true},
+    {nome:'legaleRappresentante',etichetta:'Legale rappresentante'},{nome:'telefono',etichetta:'Telefono',tipo:'tel'},{nome:'email',etichetta:'Email',tipo:'email',valida:validatoreEmail},{nome:'pec',etichetta:'PEC',tipo:'email',valida:validatoreEmail},
+    {nome:'rea',etichetta:'REA'},{nome:'inail',etichetta:'Codice ditta INAIL'},{nome:'inps',etichetta:'Matricola INPS'},{nome:'cassaEdile',etichetta:'Cassa Edile'},{nome:'patente',etichetta:'Codice patente a crediti'},{nome:'dataAdesione',etichetta:'Nel consorzio dal',tipo:'data'},{nome:'note',etichetta:'Note',tipo:'textarea',largo:true}];
+  if(!nuovo) campi.push({nome:'attiva',tipo:'spunta',testo:'Fa parte del consorzio (se la togli, documenti e operai restano ma non contano più)'});
+  const v=await dialogoModulo(nuovo?'Nuova consorziata':'Modifica '+c.ragioneSociale,campi,c?Object.assign({attiva:true},clona(c)):{},{
+    validaTutto:v=>v.piva&&stato.consorziate.some(x=>x.piva===v.piva&&(!c||x.id!==c.id))?'C\'è già una consorziata con questa partita IVA':null,
+    pulsantiExtra:nuovo?[]:[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>{
+      const n=operaiConsorziata(c.id).length;
+      if(!(await conferma('Eliminare definitivamente '+c.ragioneSociale+'? Si cancellano anche i suoi documenti'+(n?' e i suoi operai ('+n+')':'')+'. Se è solo uscita dal consorzio, togli la spunta «Fa parte del consorzio».',{pericolo:true,ok:'Elimina'})))return false;
+      esegui('Eliminata '+c.ragioneSociale,s=>{
+        const via=new Set(s.persone.filter(p=>p.consorziataId===c.id).map(p=>p.id));
+        s.persone=s.persone.filter(p=>!via.has(p.id));s.consorziate=s.consorziate.filter(x=>x.id!==c.id);
+        s.documenti=s.documenti.filter(d=>!(d.soggettoTipo==='consorziata'&&d.soggettoId===c.id)&&!(d.soggettoTipo==='persona'&&via.has(d.soggettoId)));
+        for(const x of s.cantieri)x.operai=(x.operai||[]).filter(id=>!via.has(id));
+        cestinaFileOrfani(s);
+      });
+      vai('consorziate');return null;
+    }}]});
+  if(!v)return;
+  if(nuovo){const id=nuovoId('cons');esegui('Aggiunta '+v.ragioneSociale,s=>{s.consorziate.push(Object.assign({id,attiva:true},v))});vai('consorziate/'+id)}
+  else esegui('Modificata '+c.ragioneSociale,s=>{Object.assign(s.consorziate.find(x=>x.id===c.id),v)});
+}
+
+// ---- copia dall'archivio della consorziata ----
+// Cosa passa al consorzio: anagrafica, persone in forza e documenti in vigore. Restano fuori paghe, buste,
+// malattie, note e carte interne (categorie qui sotto). Gli id portano davanti quello della consorziata:
+// rifacendo la copia si aggiorna, non si duplica.
+const DOC_NON_COPIATI=['amministrativo','malattia','legale'];
+function copiaDaArchivio(origine,cid){
+  const id=x=>cid+'_'+x;
+  // documentoSuperato e tipoDoc leggono lo stato aperto: per un momento è quello della consorziata
+  const mio=stato;let correnti;stato=origine;
+  try{correnti=origine.documenti.filter(d=>{const t=tipoDoc(d.tipoId);return t&&!t.soloCantiere&&!DOC_NON_COPIATI.includes(t.categoria)&&d.tipoId!=='cessazione'&&!documentoSuperato(d)})}finally{stato=mio}
+  const persone=origine.persone.filter(p=>p.attivo&&!p.consorziataId).map(p=>{const x=Object.fromEntries(['cognome','nome','tipo','mansione','cf','dataNascita','luogoNascita','nazionalita','residenza','telefono','email','dataAssunzione','qualifiche','inCantiere','fotoImg','firmaImg'].map(k=>[k,clona(p[k]===undefined?null:p[k])]));return Object.assign(x,{id:id(p.id),consorziataId:cid,attivo:true,dataCessazione:null,inLibroPresenze:false,inCantiere:p.inCantiere!==false,qualifiche:p.qualifiche||[]})});
+  const ids=new Set(origine.persone.filter(p=>p.attivo&&!p.consorziataId).map(p=>p.id));
+  const documenti=correnti.filter(d=>d.soggettoTipo==='azienda'||(d.soggettoTipo==='persona'&&ids.has(d.soggettoId))).map(d=>Object.assign(clona(d),{id:id(d.id),soggettoTipo:d.soggettoTipo==='azienda'?'consorziata':'persona',soggettoId:d.soggettoTipo==='azienda'?cid:id(d.soggettoId),sostituitoDa:null}));
+  const usati=new Set(documenti.flatMap(d=>d.file||[]));
+  const a=origine.azienda,leg=origine.persone.find(p=>p.id===a.legaleRappresentanteId);
+  const dati={ragioneSociale:a.ragioneSociale,piva:a.piva,cf:a.cf,formaGiuridica:a.formaGiuridica,indirizzo:a.indirizzo,rea:a.rea,inail:a.inail,inps:a.inps,cassaEdile:a.cassaEdile,patente:(a.patenteCrediti||{}).codice,telefono:a.telefono,email:a.email,pec:a.pec,attivita:a.attivita,legaleRappresentante:leg?nomePersona(leg):null};
+  return {dati:clona(Object.fromEntries(Object.entries(dati).filter(([k,v])=>v))),persone,documenti,
+    file:origine.file.filter(f=>usati.has(f.id)&&!f.cestinato).map(f=>Object.assign(clona(f),{id:id(f.id)})),
+    tipi:origine.tipiDocumento.filter(t=>correnti.some(d=>d.tipoId===t.id))};
+}
+// scrive la copia: aggiorna quello che c'è, aggiunge il nuovo, non cancella niente; chi non è più in forza risulta cessato
+function applicaCopia(s,cid,x){
+  const perHash=new Map(s.file.filter(f=>!f.cestinato).map(f=>[f.hash,f.id])),idFile={};
+  for(const f of x.file){if(!perHash.has(f.hash)){s.file.push(f);perHash.set(f.hash,f.id)}idFile[f.id]=perHash.get(f.hash)}
+  const metti=(coll,y)=>{const v=s[coll].find(z=>z.id===y.id);if(v)Object.assign(v,y);else s[coll].push(y)};
+  for(const t of x.tipi) if(!s.tipiDocumento.some(y=>y.id===t.id)) s.tipiDocumento.push(clona(t));
+  for(const p of x.persone) metti('persone',p);
+  for(const d of x.documenti) metti('documenti',Object.assign(d,{file:(d.file||[]).map(f=>idFile[cid+'_'+f]).filter(Boolean)}));
+  const qui=new Set(x.persone.map(p=>p.id));
+  for(const p of s.persone) if(p.consorziataId===cid&&p.attivo&&p.id.startsWith(cid+'_')&&!qui.has(p.id)){p.attivo=false;p.dataCessazione=oggi()}
+  Object.assign(s.consorziate.find(c=>c.id===cid),x.dati,{copiatoIl:new Date().toISOString()});
+}
+AZIONI['consorziata-copia']=async d=>{
+  const c=perId('consorziate',d.id),arch=archivioDiConsorziata(c);if(!arch)return;
+  const prog=dialogoAvanzamento('Copia da '+nomeDitta(arch));
+  try{
+    const x=await conArchivio(arch.id,async b=>{
+      const s=await idbGet('dati','stato',b);if(!s)return null;
+      const copia=copiaDaArchivio(migraStato(clona(s)),c.id);
+      let i=0;for(const f of copia.file){
+        if(!(await idbGet('file',f.hash))){const blob=await idbGet('file',f.hash,b);if(blob)await idbPut('file',f.hash,blob);else f.manca=true}
+        await prog.aggiorna(++i,copia.file.length,'Documento '+i+' di '+copia.file.length);
+      }
+      copia.file=copia.file.filter(f=>!f.manca);return copia;
+    });
+    prog.chiudi();
+    if(!x)return avviso('L\'archivio di '+nomeDitta(arch)+' è vuoto',{tipo:'errore'});
+    esegui((c.copiatoIl?'Aggiornata ':'Copiata ')+c.ragioneSociale+' dal suo archivio',s=>applicaCopia(s,c.id,x));
+    avviso(`${plurale(x.persone.length,'persona','persone')} e ${plurale(x.documenti.length,'documento','documenti')} aggiornati da ${nomeDitta(arch)}`);
+  }catch(e){prog.chiudi();segnalaErrore(e,'Copia non riuscita')}
+};
 
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -11790,7 +11998,7 @@ function datiIniziali(soloStruttura){
     persone:[],tipiDocumento:[],documenti:[],file:[],clienti:[],professionisti:[],lavorazioni:[],cantieri:[],pos:[],
     modelli:{dichiarazioni:[],posTesto:null,posMacchine:null,posDpiDotazione:null},
     presenze:{},bustePaga:[],regoleBuste:[],listino:[],preventivi:[],movimenti:[],generati:[],cestino:[],
-    mezzi:[],fornitori:[],bonifici:[],versamenti:[],rimanenze:{},isa:{},bilanci:{},fatture:[],commercialista:{},moduli:[],banca:{conti:[],documenti:[]},
+    mezzi:[],fornitori:[],consorziate:[],bonifici:[],versamenti:[],rimanenze:{},isa:{},bilanci:{},fatture:[],commercialista:{},moduli:[],banca:{conti:[],documenti:[]},
     impostazioni:{nomeUtente:'',dispositivo:'',tema:'sistema',ultimoBackup:null,modificheDopoBackup:0,ultimaModifica:null,soglie:Object.assign({},SOGLIE_PREDEFINITE),densita:'normale',festivitaLocali:[],arrotondamento:'aziendale',compressioneImmagini:true,obiettivoKb:300,avvisaPdfMb:2,creato:new Date().toISOString()},
   };
   s.lavorazioni=LAVORAZIONI_INIZIALI.map(l=>Object.assign({},l));
@@ -11902,6 +12110,9 @@ const TIPI_DOCUMENTO_INIZIALI=[
   {id:'alloggio_operai',nome:'Alloggio operai (affitto, utenze)',ambito:'azienda',validitaMesi:null,obbligatorio:'no',bloccaIdoneita:false,categoria:'amministrativo',note:'Contratti, ricevute d\'affitto e bollette degli alloggi degli operai: vanno al commercialista nel mese della data.',sinonimi:['alloggio','affitto','locazione','canone','appartamento operai','bolletta alloggio']},
   {id:'pratica_legale',nome:'Pratica legale / recupero crediti',ambito:'azienda',validitaMesi:null,obbligatorio:'no',bloccaIdoneita:false,categoria:'legale',note:'Ricorso, decreto ingiuntivo, relata di notifica, contributo unificato, parcella dell\'avvocato: tutti i file della stessa causa in un solo documento, col nome della controparte nel titolo.',sinonimi:['decreto ingiuntivo','ricorso','relata di notifica','contributo unificato','avvocato','tribunale','causa','precetto','pignoramento','recupero crediti','diffida']},
   {id:'altro_azienda',nome:'Altro documento aziendale',ambito:'azienda',validitaMesi:null,obbligatorio:'no',bloccaIdoneita:false,categoria:'amministrativo',sinonimi:[]},
+  // solo nelle schede delle consorziate, oltre ai tipi «azienda» (vedi 53-consorziate.js)
+  {id:'adesione_consorzio',nome:'Adesione e ammissione al consorzio',ambito:'consorziata',validitaMesi:null,obbligatorio:'no',bloccaIdoneita:false,categoria:'contratto',note:'Domanda di adesione della ditta e atto di ammissione.',sinonimi:['adesione al consorzio','ammissione al consorzio','domanda di adesione','atto di ammissione']},
+  {id:'elenco_prezzi_consorziata',nome:'Elenco prezzi della consorziata',ambito:'consorziata',validitaMesi:null,obbligatorio:'no',bloccaIdoneita:false,categoria:'contratto',note:'I prezzi che la consorziata fa al consorzio.',sinonimi:[]},
   {id:'psc',nome:'PSC',ambito:'cantiere',validitaMesi:null,obbligatorio:'no',bloccaIdoneita:false,categoria:'cantiere',sinonimi:['psc','piano di sicurezza e coordinamento']},
   {id:'pos',nome:'POS',ambito:'cantiere',validitaMesi:null,obbligatorio:'no',bloccaIdoneita:false,categoria:'cantiere',sinonimi:['pos','piano operativo di sicurezza']},
   {id:'denuncia_apertura',nome:'Denuncia apertura cantiere',ambito:'cantiere',validitaMesi:null,obbligatorio:'no',bloccaIdoneita:false,categoria:'cantiere',sinonimi:['apertura cantiere','denuncia','notifica preliminare']},

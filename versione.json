@@ -1,8 +1,15 @@
 {
- "versione": "1.32",
- "impronta": "8a7193f6dc",
- "data": "2026-12-16T18:03:15+01:00",
+ "versione": "1.33",
+ "impronta": "e33af5a668",
+ "data": "2026-12-16T18:26:17+01:00",
  "storico": [
+  {
+   "versione": "1.33",
+   "data": "2026-12-16T18:26:17+01:00",
+   "novita": [
+    "Nel consorzio la sezione Consorziate: ditte, operai, documenti e scadenze di ognuna, copia e aggiornamento dall'archivio di una ditta già presente nell'app, scadenzario e invio documenti filtrati per ditta; chi ha fatto l'aggiornamento del corso rischio alto non risulta più da sistemare"
+   ]
+  },
   {
    "versione": "1.32",
    "data": "2026-12-16T18:03:15+01:00",
@@ -100,13 +107,6 @@
    "data": "2026-10-23T17:23:21+02:00",
    "novita": [
     "Firma leggibile e documenti firmati, pacchetto ordinato"
-   ]
-  },
-  {
-   "versione": "1.18",
-   "data": "2026-10-23T16:50:08+02:00",
-   "novita": [
-    "PDF veri fatti dall'app ed eliminazione dei POS"
    ]
   }
  ]
