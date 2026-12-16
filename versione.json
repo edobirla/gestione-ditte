@@ -1,8 +1,15 @@
 {
- "versione": "1.34",
- "impronta": "3cc1377327",
- "data": "2026-12-16T19:09:06+01:00",
+ "versione": "1.35",
+ "impronta": "53359d11ac",
+ "data": "2026-12-16T22:14:32+01:00",
  "storico": [
+  {
+   "versione": "1.35",
+   "data": "2026-12-16T22:14:32+01:00",
+   "novita": [
+    "Nel consorzio i listini di rappresentanti e consorziate, anche da stampare; nel preventivo chi fa ogni voce, quanto costa e quanto resta, visibile solo a te; conferme d'ordine alle consorziate con stampa, copia firmata e promemoria; numerazione e testi modificabili nelle Impostazioni. Nei preventivi di tutte le ditte si sceglie l'IVA al 22, 10 o 4 per cento"
+   ]
+  },
   {
    "versione": "1.34",
    "data": "2026-12-16T19:09:06+01:00",
@@ -100,13 +107,6 @@
    "data": "2026-10-23T17:53:23+02:00",
    "novita": [
     "Firme sempre visibili e nitide"
-   ]
-  },
-  {
-   "versione": "1.20",
-   "data": "2026-10-23T17:35:33+02:00",
-   "novita": [
-    "Documenti firmati con la stessa qualità dell'originale"
    ]
   }
  ]
