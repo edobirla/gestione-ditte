@@ -1,8 +1,15 @@
 {
- "versione": "1.36",
- "impronta": "1d0b0f26d6",
- "data": "2026-12-16T22:26:16+01:00",
+ "versione": "1.37",
+ "impronta": "6ed30eee84",
+ "data": "2026-12-16T22:45:42+01:00",
  "storico": [
+  {
+   "versione": "1.37",
+   "data": "2026-12-16T22:45:42+01:00",
+   "novita": [
+    "Nel consorzio il POS, con i colori della ditta: come lavoratori solo i propri, le consorziate in copertina e nelle tabelle con lavorazioni e date. Nella procedura si vede quale consorziata fa ogni lavorazione; se manca l'attestato del preposto l'app avvisa. Sul telefono le etichette lunghe del POS vanno a capo"
+   ]
+  },
   {
    "versione": "1.36",
    "data": "2026-12-16T22:26:16+01:00",
@@ -100,13 +107,6 @@
    "novita": [
     "Nuova sezione Commercialista e nomi dei file chiari",
     "Handoff aggiornato"
-   ]
-  },
-  {
-   "versione": "1.22",
-   "data": "2026-10-23T17:59:35+02:00",
-   "novita": [
-    "Firme nitide anche partendo da immagini piccole"
    ]
   }
  ]
