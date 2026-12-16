@@ -38,6 +38,7 @@ MAPPA DELLE SEZIONI
   JS    CLIENTI .............. elenco, scheda, referenti, cronologia, andamento, confronto
   JS    PRESENZE ............. griglia mensile, strumenti rapidi, trascrizione, incolla dati, calcoli, uscite
   JS    DOCUMENTI ............ archivio trasversale, buste paga, peso, modelli, generati, caricamento iniziale
+  JS    CONTRATTI ............ solo per il consorzio: modelli, contratti con le consorziate, copia firmata
   JS    ORDINI ............... solo per il consorzio: listini di rappresentanti e consorziate, conferme d'ordine, margine; testi e numerazione
   JS    PREVENTIVI ........... listino, editor, incolla da Excel, stampa, esportazioni
   JS    BUDGET ............... movimenti, quote per cantiere, quadratura, riepiloghi, grafici
@@ -1420,6 +1421,11 @@ img.firma-mod{height:24mm;max-width:70mm;object-fit:contain;vertical-align:middl
 .doc.ordine h2{font-size:7.2pt;letter-spacing:.16em;text-transform:uppercase;color:var(--m);display:flex;align-items:center;gap:4mm;margin:1mm 0 2mm;border:0} .doc.ordine h2::after{content:"";flex:1;border-top:.5pt solid #dcdce4}
 .ord-cond{display:grid;grid-template-columns:1fr 1fr;gap:3mm 8mm;margin-bottom:4mm} .doc.ordine ol{margin:0 0 4mm;padding-left:5mm;font-size:8.2pt} .doc.ordine ol li::marker{color:var(--m2);font-weight:700}
 .ord-firme{display:flex;gap:10mm;font-size:8.2pt} .ord-firme>div{flex:1;border-top:.8pt solid var(--m);padding-top:2.5mm} .doc.ordine .ord-firme b{color:var(--m)} .ord-firme .linea{height:17mm;border-bottom:.5pt dashed #b9b9c4;margin-top:1.5mm} .ord-firme img{height:15mm;width:auto}
+/* contratti con le consorziate */
+.testo-contratto{white-space:pre-wrap;font-size:13px;line-height:1.55;max-height:60vh;overflow:auto;color:var(--ink-2)}
+.doc.contratto{font-size:9.8pt;line-height:1.4} .doc.contratto h1{font-size:13pt;text-align:center;margin:2mm 0 3mm} .doc.contratto h2{font-size:10.6pt;border:0;padding:0;margin:4.5mm 0 2mm} .doc.contratto p{margin:0 0 2mm}
+.doc.contratto p.punto{padding-left:11mm;position:relative;margin-bottom:1.2mm} .doc.contratto p.punto>span:first-child{position:absolute;left:4mm}
+.doc.contratto .firme{display:flex;gap:14mm;margin:5mm 0;text-align:center;break-inside:avoid} .doc.contratto .firme>div{flex:1} .doc.contratto .linea{height:22mm;border-bottom:.5pt solid #555} .doc.contratto .linea img{height:20mm;width:auto;max-width:100%;object-fit:contain}
 
 </style>
 </head>
@@ -2066,6 +2072,9 @@ function autoverifica(){
    proponiConsorziata(r,'2027-02-01',s);const dopo=r.costo;mettiCosto(r,'a','2026-06-01',s);
    t('ordini: costo dal listino in vigore alla data, mai indovinato',r.consorziataId==='a'&&dopo===12&&r.costo===10&&!voceDiConsorziata({descrizione:'supplemento',um:'mq'},'a','2027-02-01',s));
    t('ordini: alla consorziata va il suo prezzo, non quello del cliente',righePerConsorziata({righe:[r,{consorziataId:'b',prezzo:1}]},'a').map(x=>x.prezzo)+''==='10'&&!JSON.stringify(righePerConsorziata({righe:[r]},'a').map(x=>({...x,id:''}))).includes('16'))}
+  t('contratti: importo in lettere',[32750,6480,1000,101000,28.5,1180].map(importoInLettere).join()==='trentaduemilasettecentocinquanta/00,seimilaquattrocentottanta/00,mille/00,centounomila/00,ventotto/50,millecentottanta/00');
+  {const k={consorziataId:'x',modo:'corpo',lavori:'posa',data:'2026-01-02',testo:'## A\n[a misura] no\n[a corpo] - {{lavori}}\n[con conferma] no\n{{fine lavori}}'},prima=testoContratto(k);cambiaStatoContratto(Object.assign(k,{stato:'bozza'}),'inviato');k.testo='altro';
+   t('contratti: righe secondo il caso, e mandato non cambia più',prima==='## A\n- posa\n[DA COMPILARE: fine lavori]'&&testoContratto(k)===prima&&mancantiContratto(k)[0]==='fine lavori')}
   t('ordini: numerazione',numeroDopo([{anno:2026,numero:4},{anno:2025,numero:9}],2026)===5&&numeroDopo([],2026,{numero:23,anno:2026})===23&&codiceNumero('CO {n}/{anno}',3,2026)==='CO 3/2026');
   {const m=margini({righe:[{prezzo:16,costo:10,quantita:100},{prezzo:5,quantita:1}],scontoPct:10});t('ordini: margine con sconto, voci senza costo a parte',m.costo===1000&&m.ricavo===1440&&m.senza===1)}
   t('nome chiaro: parti vuote saltate',nomeChiaro(['F24','','settembre 2026'])==='F24 - settembre 2026');
@@ -2417,6 +2426,7 @@ function riferimentiFile(fileId){
   for(const c of stato.cantieri){ if(c.psc&&c.psc.fileId===fileId) out.push({tipo:'cantiere',id:c.id}); if(c.fotoId===fileId) out.push({tipo:'cantiere',id:c.id}); for(const dp of c.documentiProdotti||[]) if(dp.fileId===fileId) out.push({tipo:'cantiere',id:c.id}); }
   for(const k of Object.keys(stato.presenze||{})) for(const pid of Object.keys(stato.presenze[k].persone||{})) if(stato.presenze[k].persone[pid].foglioOreId===fileId) out.push({tipo:'presenze',id:k});
   for(const k of stato.conferme||[]) if(k.fileId===fileId) out.push({tipo:'conferma',id:k.id});
+  for(const k of stato.contratti||[]) if(k.fileId===fileId) out.push({tipo:'contratto',id:k.id});
   for(const m of stato.mezzi||[]) if(m.fotoId===fileId) out.push({tipo:'mezzo',id:m.id});
   for(const p of stato.persone){ if(p.fotoId===fileId||p.firmaId===fileId) out.push({tipo:'persona',id:p.id}); }
   return out;
@@ -2441,6 +2451,7 @@ function nomeBaseChiaro(r,fileId){
   if(r.tipo==='isa') return nomeChiaro(['ISA',r.id]);
   if(r.tipo==='bilancio'){const b=(stato.bilanci||{})[r.id]||{};const p=POSTI_BILANCIO.find(([k])=>b[k]===fileId);return nomeChiaro([p?p[1]:'Bilancio allegato',r.id])}
   if(r.tipo==='cantiere'){const c=cantiere(r.id);if(!c)return'';if(c.psc&&c.psc.fileId===fileId)return nomeChiaro(['PSC',c.nome]);if(c.fotoId===fileId)return nomeChiaro(['Foto cantiere',c.nome]);const dp=(c.documentiProdotti||[]).find(x=>x.fileId===fileId);return dp?nomeChiaro([dp.titolo||dp.tipo,c.nome,dataNomeFile(dp.data)]):''}
+  if(r.tipo==='contratto'){const k=perId('contratti',r.id);return k?nomeChiaro(['Contratto',nomeConsorziata(k.consorziataId),nomeCantiere(k.cantiereId),dataNomeFile(k.data)]):''}
   if(r.tipo==='conferma'){const k=perId('conferme',r.id);return k?nomeChiaro(['Conferma d’ordine',k.codice,nomeConsorziata(k.consorziataId),'firmata']):''}
   if(r.tipo==='mezzo') return nomeChiaro(['Foto',nomeMezzo(perId('mezzi',r.id)).replace(/ · /g,' ')]);
   if(r.tipo==='presenze'){const [a,m]=r.id.split('-');const pid=Object.keys((stato.presenze[r.id]||{}).persone||{}).find(k=>stato.presenze[r.id].persone[k].foglioOreId===fileId);return nomeChiaro(['Foglio ore',nomePersona(persona(pid)),meseNomeFile(a,m)])}
@@ -2774,7 +2785,7 @@ async function ripristinaDitta(letto,id,avanzamento){
 }
 // Fusione: confronta il backup del collaboratore con lo stato attuale e propone le differenze.
 // Ogni elemento con id: nuovo (non esiste qui), modificato (esiste, ultimaModifica diversa), uguale.
-const COLLEZIONI_FONDIBILI=['persone','documenti','file','clienti','professionisti','cantieri','pos','bustePaga','listino','preventivi','movimenti','generati','versamenti','fatture','mezzi','fornitori','consorziate','listini','conferme'];
+const COLLEZIONI_FONDIBILI=['persone','documenti','file','clienti','professionisti','cantieri','pos','bustePaga','listino','preventivi','movimenti','generati','versamenti','fatture','mezzi','fornitori','consorziate','listini','conferme','modelliContratto','contratti'];
 function confrontaPerFusione(altro){
   const diff=[];
   for(const coll of COLLEZIONI_FONDIBILI){
@@ -2813,6 +2824,8 @@ function etichettaElemento(coll,x){
     case 'fornitori': return 'Fornitore: '+x.ragioneSociale;
     case 'consorziate': return 'Consorziata: '+x.ragioneSociale;
     case 'listini': return 'Listino '+(x.nome||'');
+    case 'contratti': return 'Contratto '+x.codice;
+    case 'modelliContratto': return 'Modello di contratto: '+x.nome;
     case 'conferme': return 'Conferma d’ordine '+x.codice;
     default: return coll+' '+x.id;
   }
@@ -2828,6 +2841,8 @@ async function applicaFusione(letto,scelte,avanzamento){
     i++; if(avanzamento) await avanzamento(i,fileNecessari.size);
   }
   esegui('Fusione del backup ('+scelte.length+' elementi)',s=>{
+    // i tipi di documento aggiunti a mano nell'altro archivio: senza, i documenti che li usano resterebbero senza nome
+    for(const t of letto.dati.tipiDocumento||[]) if(!s.tipiDocumento.some(x=>x.id===t.id)&&scelte.some(d=>d.coll==='documenti'&&d.loro.tipoId===t.id)) s.tipiDocumento.push(clona(t));
     for(const d of scelte){
       if(d.coll==='presenze'){ s.presenze[d.id]=clona(d.loro); continue; }
       const arr=s[d.coll]; const idx=arr.findIndex(x=>x.id===d.id);
@@ -2862,6 +2877,7 @@ Un backup con versione precedente viene migrato all'apertura (\`migrazioni\` nel
 | \`persone[]\` | operai, soci, amministrativi; con \`consorziataId\` se sono di una consorziata | vedi sotto |
 | \`consorziate[]\` | ditte del consorzio (solo se la ditta è un consorzio) | |
 | \`listini[]\`, \`conferme[]\` | listini di rappresentanti e consorziate, ordini alle consorziate | |
+| \`modelliContratto[]\`, \`contratti[]\` | testi dei contratti e contratti con le consorziate | |
 | \`tipiDocumento[]\` | catalogo tipi con validità e obbligatorietà | vedi sotto |
 | \`documenti[]\` | documenti di persona/azienda/cantiere: date, file allegati | vedi sotto |
 | \`file[]\` | metadati dei blob (hash, nome, peso, cestinato) | vedi sotto |
@@ -3327,6 +3343,7 @@ const MENU=[
   {id:'clienti',testo:'Clienti',icona:'clienti',gruppo:'Lavori'},
   {id:'preventivi',testo:'Preventivi',icona:'preventivi',gruppo:'Lavori'},
   {id:'conferme',testo:'Conferme d’ordine',icona:'documenti',gruppo:'Lavori',se:()=>eConsorzio()},
+  {id:'contratti',testo:'Contratti',icona:'firma',gruppo:'Lavori',se:()=>eConsorzio()},
   {id:'documenti',testo:'Documenti',icona:'documenti',gruppo:'Amministrazione'},
   {id:'budget',testo:'Budget',icona:'budget',gruppo:'Amministrazione'},
   {id:'versamenti',testo:'Versamenti',icona:'bonifici',gruppo:'Amministrazione',alias:['bonifici']},
@@ -3432,6 +3449,7 @@ function indiceRicerca(){
   for(const m of stato.movimenti) voci.push({gruppo:'Movimenti',testo:(m.numero||'')+' '+(m.controparte||''),sotto:fData(m.data)+' · '+fEuro(m.imponibile),href:'budget?movimento='+m.id});
   for(const m of stato.mezzi) voci.push({gruppo:'Mezzi',testo:'Mezzo '+nomeMezzo(m),sotto:m.tipo||(m.genere==='attrezzatura'?'Attrezzatura':''),href:'mezzi/'+m.id,chiavi:[m.targa,m.nome,m.marca,m.modello,m.matricola]});
   for(const k of stato.conferme) voci.push({gruppo:'Conferme d’ordine',testo:k.codice+' '+nomeConsorziata(k.consorziataId),sotto:nomeCantiere(k.cantiereId),href:'conferme/'+k.id});
+  for(const k of stato.contratti) voci.push({gruppo:'Contratti',testo:k.codice+' '+nomeConsorziata(k.consorziataId),sotto:nomeCantiere(k.cantiereId),href:'contratti/'+k.id});
   for(const c of stato.consorziate) voci.push({gruppo:'Consorziate',testo:c.ragioneSociale,sotto:c.attivita||'',href:'consorziate/'+c.id,chiavi:[c.piva]});
   for(const f of stato.fornitori) voci.push({gruppo:'Fornitori',testo:f.ragioneSociale,sotto:f.cosaFornisce||'',href:'fornitori/'+f.id});
   for(const b of stato.bonifici) voci.push({gruppo:'Bonifici',testo:'Bonifico '+(b.controparte||''),sotto:fData(b.data)+' · '+fEuro(b.importo),href:'bonifici?bonifico='+b.id});
@@ -3618,8 +3636,8 @@ function scegliFile(opz){
 // L'app lo controlla all'avvio, ogni mezz'ora e quando torna in primo piano: se è diversa avvisa,
 // e «Aggiorna ora» scarica la pagina nuova scavalcando le copie del browser. I dati non si toccano.
 // ---------------------------------------------------------------------
-const VERSIONE_APP='53359d11ac';   // impronta del contenuto: dice se è cambiato qualcosa
-const NUMERO_VERSIONE='1.35'; // il numero per le persone: 1.0, 1.1…
+const VERSIONE_APP='1d0b0f26d6';   // impronta del contenuto: dice se è cambiato qualcosa
+const NUMERO_VERSIONE='1.36'; // il numero per le persone: 1.0, 1.1…
 function appPubblicata(){return location.protocol==='https:'}
 async function controllaAggiornamento(manuale){
   if(!appPubblicata()){if(manuale)avviso('Il controllo funziona sull\'app pubblicata, non su questa copia locale');return null}
@@ -3977,6 +3995,7 @@ function azioniConsigliate(){
   for(let i=1;i<=3;i++){const x=new Date(d.getFullYear(),d.getMonth()-i,1);const anno=x.getFullYear(),mese=x.getMonth()+1;const mm=meseP(anno,mese);if(!mm)continue;for(const pid of Object.keys(mm.persone)){const p=persona(pid);if(!p||!p.attivo)continue;if(!stato.bustePaga.find(b=>b.personaId===pid&&b.anno===anno&&b.mese===mese)) out.push({p:3,livello:'pianificare',testo:`Busta paga di ${nomePersona(p)} per ${fMeseAnno(anno,mese)} mancante`,href:'documenti/buste?persona='+pid})}}
   for(const pv of stato.preventivi) if(pv.stato==='inviato'&&pv.data&&giorniTra(pv.data,oggiIso)>30) out.push({p:3,livello:'pianificare',testo:`Preventivo ${pv.numero}/${pv.anno} inviato il ${fData(pv.data)} senza risposta`,href:'preventivi/'+pv.id});
   for(const k of stato.conferme) if(k.stato==='inviata'&&k.data&&giorniTra(k.data,oggiIso)>7) out.push({p:2,livello:'pianificare',testo:`Conferma d’ordine ${k.codice}: ${nomeConsorziata(k.consorziataId)} non l’ha ancora firmata`,href:'conferme/'+k.id});
+  for(const k of stato.contratti) if(k.stato==='inviato'&&k.data&&giorniTra(k.data,oggiIso)>7) out.push({p:2,livello:'pianificare',testo:`Contratto ${k.codice}: ${nomeConsorziata(k.consorziataId)} non l’ha ancora firmato`,href:'contratti/'+k.id});
   // solo quelle emesse: fra le ricevute è normale che molte non siano di un cantiere
   const nonAss=stato.movimenti.filter(m=>m.tipo==='entrata'&&m.categoria!=='spese_generali'&&!quoteMovimentoPerCantiere(m).length);
   if(nonAss.length) out.push({p:3,livello:'pianificare',testo:`${plurale(nonAss.length,'fattura emessa non assegnata','fatture emesse non assegnate')} a un cantiere`,href:'budget?filtro=nonassegnate&tipo=entrata'});
@@ -6530,6 +6549,154 @@ AZIONI['generato-elimina']=async d=>{if(!(await conferma('Eliminare questo docum
 
 
 /* ═══════════════════════════════════════════════════════════════════
+   SEZIONE JS · CONTRATTI
+   ═══════════════════════════════════════════════════════════════════ */
+// ---------------------------------------------------------------------
+// CONTRATTI CON LE CONSORZIATE (solo consorzio).
+// Il testo non sta nell'applicazione, che è pubblica: sta nei modelli (stato.modelliContratto), caricati con i dati.
+// Un contratto copia il testo del modello quando nasce: cambiare il modello non tocca i contratti già fatti.
+// In bozza le voci {{…}} si riempiono da sole dai dati; quando lo si manda il testo si ferma (k.definitivo).
+// Come si scrive un modello, una riga per capoverso: «# » titolo, «## » articolo, «> » riga al centro,
+// «- » punto con la lettera a), b), c)…, **grassetto**; «[a corpo]», «[a misura]», «[con conferma]» davanti a una
+// riga la tengono solo in quel caso; {{firme Uno/Altro}} mette le due firme, {{firma}} solo quella della ditta.
+// ---------------------------------------------------------------------
+const STATI_CONTRATTO={bozza:'Bozza',inviato:'Inviato',firmato:'Firmato',annullato:'Annullato'};
+const MODI_CONTRATTO={misura:'A misura',corpo:'A corpo'};
+// 32750 → «trentaduemilasettecentocinquanta/00»
+function importoInLettere(x){
+  const U=['','uno','due','tre','quattro','cinque','sei','sette','otto','nove','dieci','undici','dodici','tredici','quattordici','quindici','sedici','diciassette','diciotto','diciannove'],D=['','','venti','trenta','quaranta','cinquanta','sessanta','settanta','ottanta','novanta'];
+  const sotto100=n=>n<20?U[n]:(/^[18]$/.test(n%10)?D[Math.floor(n/10)].slice(0,-1):D[Math.floor(n/10)])+U[n%10];
+  const sotto1000=n=>{const c=Math.floor(n/100),r=n%100;return (c?(c>1?U[c]:'')+(r>=80&&r<90?'cent':'cento'):'')+sotto100(r)};
+  const tutto=n=>{const m=Math.floor(n/1e6),k=Math.floor(n/1000)%1000,r=n%1000;return (m?(m===1?'unmilione':sotto1000(m)+'milioni'):'')+(k?(k===1?'mille':sotto1000(k)+'mila'):'')+sotto1000(r)};
+  const cent=Math.round(x*100);return (tutto(Math.floor(cent/100))||'zero')+'/'+pad2(cent%100);
+}
+const numeroBreve=q=>fNum(q,q%1?2:0);
+function importoContratto(k){const c=perId('conferme',k.confermaId);return k.importo!=null&&k.importo!==''?+k.importo:c?totaliPreventivo(c).totale:null}
+// le voci {{…}} che si possono usare nei modelli, con il loro valore per questo contratto
+function vociContratto(k){
+  const a=stato.azienda,leg=legaleRappresentante()||{},f=perId('consorziate',k.consorziataId)||{},c=cantiere(k.cantiereId)||{},o=perId('conferme',k.confermaId),sede=i=>sedeRighe(i).filter(Boolean).join(', '),imp=importoContratto(k),l=listinoValido(k.consorziataId,k.data);
+  const rr=((o||{}).righe||[]).filter(r=>r.prezzo!=null&&r.prezzo!==''),um=r=>/corpo/.test(r.um||'')?' '+r.um:'/'+(r.um==='mq/cm'?'mq per ogni cm':r.um),minuscola=t=>t?t[0].toLowerCase()+t.slice(1):t;
+  return {'consorzio':a.ragioneSociale,'sede consorzio':sede(a.indirizzo),'codici consorzio':codiciFiscali(a),'rea consorzio':a.rea,'pec consorzio':a.pec,'rappresentante consorzio':leg.id?[leg.nome,leg.cognome].filter(Boolean).join(' '):'','nascita rappresentante consorzio':leg.luogoNascita&&leg.dataNascita?leg.luogoNascita+' il '+fData(leg.dataNascita):'','codice fiscale rappresentante consorzio':leg.cf,
+    'ditta':f.ragioneSociale,'sede ditta':sede(f.indirizzo),'codici ditta':codiciFiscali(f),'rea ditta':f.rea,'pec ditta':f.pec,'rappresentante ditta':f.legaleRappresentante,'inail ditta':f.inail,'inps ditta':f.inps,'cassa edile ditta':f.cassaEdile,
+    'cantiere':c.nome,'luogo cantiere':sede(c.indirizzo),'opera cantiere':minuscola(c.descrizione),'lavori':k.lavori,'inizio lavori':fData(k.dal),'fine lavori':fData(k.al),
+    'importo':imp!=null?fEuro(imp):'','importo in lettere':imp!=null?importoInLettere(imp):'','prezzi':rr.map(r=>'- '+minuscola(r.descrizione)+': '+fEuro(r.prezzo)+um(r)+';').join('\n').replace(/;$/,'.'),'calcolo':rr.filter(r=>r.quantita).map(r=>numeroBreve(r.quantita)+' '+r.um+' × '+fEuro(r.prezzo)+' = '+fEuro(r.quantita*r.prezzo)).join('; '),
+    'conferma':(o||{}).codice,'data conferma':o&&fData(o.data),'pagamento':(o||{}).pagamento||f.pagamento||testiOrdini().pagamento,'listino':l&&nomeListino(l),'numero':k.codice,'data':fData(k.data),'comune':(a.indirizzo||{}).comune};
+}
+function testoContratto(k){
+  if(k.definitivo) return k.definitivo;
+  const v=vociContratto(k),vale={'a corpo':k.modo==='corpo','a misura':k.modo!=='corpo','con conferma':!!perId('conferme',k.confermaId)};
+  return (k.testo||'').replace(/\r/g,'').split('\n').map(r=>{const m=/^\[(a corpo|a misura|con conferma)\]\s*/i.exec(r);return m?(vale[m[1].toLowerCase()]?r.slice(m[0].length):null):r}).filter(r=>r!==null).join('\n')
+    .replace(/\{\{\s*([^}]+?)\s*\}\}/g,(m,n)=>/^firm[ae]\b/i.test(n)?m:v[n.toLowerCase()]||'[DA COMPILARE: '+n+']');
+}
+const mancantiContratto=k=>unici((testoContratto(k).match(/\[DA COMPILARE[^\]]*\]/g)||[]).map(x=>x.slice(14,-1).trim()||'campo vuoto'));
+const firmaContratto=(nome,ruolo,img)=>`<div><b>${h(nome||'')}</b>${ruolo?'<br>('+h(ruolo)+')':''}<div class="linea">${img?'<img src="{{IMG:firmaTimbro}}" alt="">':''}</div></div>`;
+function docContratto(k){
+  const f=perId('consorziate',k.consorziataId)||{},blocchi=[];let n=0;
+  for(const r of testoContratto(k).split('\n')){
+    const t=r.trim();let m;if(!t)continue;
+    if(/^[-•]\s/.test(t)){const i=n++;blocchi.push(`<p class="punto"><span>${i<26?String.fromCharCode(97+i):i+1})</span>${inlineMd(t.slice(2))}</p>`);continue}
+    n=0;
+    if((m=/^(#{1,2})\s+(.*)/.exec(t)))blocchi.push({html:`<h${m[1].length}>${inlineMd(m[2])}</h${m[1].length}>`,tieniConSuccessivo:true});
+    else if((m=/^\{\{\s*firme\s*([^/}]*)\/?([^}]*)\}\}$/i.exec(t))){const u=blocchi.length-1;if(typeof blocchi[u]==='string')blocchi[u]={html:blocchi[u],tieniConSuccessivo:true};blocchi.push(`<div class="firme">${firmaContratto(stato.azienda.ragioneSociale,m[1].trim(),true)}${firmaContratto(f.ragioneSociale,m[2].trim())}</div>`)}
+    else if(/^\{\{\s*firma\s*\}\}$/i.test(t))blocchi.push(`<div class="firme"><div></div>${firmaContratto(f.ragioneSociale)}</div>`);
+    else if(/^>\s/.test(t))blocchi.push({html:`<p class="centro">${inlineMd(t.slice(2))}</p>`,tieniConSuccessivo:true});
+    else blocchi.push(`<p>${inlineMd(t)}</p>`);
+  }
+  return {titolo:'Contratto '+k.codice,cartaIntestata:true,classe:'contratto',blocchi:blocchi.length?blocchi:['<p>'+inlineMd('[DA COMPILARE: testo del contratto]')+'</p>']};
+}
+
+// ---- nuovo ----
+function nuovoContratto(s,x){
+  const t=testiOrdini(),data=oggi(),anno=+data.slice(0,4),o=s.conferme.find(y=>y.id===x.confermaId);
+  if(o){x.consorziataId=o.consorziataId;x.cantiereId=o.cantiereId}
+  const c=s.cantieri.find(y=>y.id===x.cantiereId)||{};
+  if(c.id){c.affidamenti=c.affidamenti||[];if(!c.affidamenti.some(a=>a.consorziataId===x.consorziataId))c.affidamenti.push({consorziataId:x.consorziataId,tipi:[],dataInizio:null,dataFine:null,prepostoId:null,note:''})}
+  const a=(c.affidamenti||[]).find(y=>y.consorziataId===x.consorziataId)||{},numero=numeroDopo(s.contratti,anno,t.primoCA);
+  const m=s.modelliContratto.find(y=>y.id===x.modelloId)||{};
+  const lavori=o?o.righe.map(r=>r.descrizione+(r.quantita?' ('+numeroBreve(r.quantita)+' '+r.um+')':'')).join('; '):breviTipi(a.tipi||[]).join(', ');
+  const k=Object.assign({id:nuovoId('ct'),numero,anno,codice:codiceNumero(t.formatoCA,numero,anno),data,stato:'bozza',confermaId:null,lavori,dal:a.dataInizio||c.dataInizio||null,al:a.dataFine||c.dataFine||null,modo:'misura',importo:null,testo:m.testo||'',definitivo:null,fileId:null,note:'',creato:new Date().toISOString()},x);
+  s.contratti.push(k);return k;
+}
+// il modello dell'ultimo contratto fatto con quella ditta, altrimenti il primo
+function modelloPer(cid){const u=stato.contratti.filter(k=>k.consorziataId===cid&&perId('modelliContratto',k.modelloId)).sort((a,b)=>b.data.localeCompare(a.data))[0];return u?u.modelloId:(stato.modelliContratto[0]||{}).id}
+AZIONI['contratto-nuovo']=async d=>{
+  if(!stato.modelliContratto.length){avviso('Prima serve un modello con il testo del contratto');return vai('contratti/modelli')}
+  const o=perId('conferme',d.conferma),cid=o?o.consorziataId:d.ditta,campi=[];
+  if(!cid)campi.push({nome:'consorziataId',etichetta:'Consorziata',tipo:'select',obbligatorio:true,opzioni:consorziateAttive().map(c=>({v:c.id,t:c.ragioneSociale}))});
+  if(!o&&!d.cantiere)campi.push({nome:'cantiereId',etichetta:'Cantiere',tipo:'select',obbligatorio:true,opzioni:stato.cantieri.filter(c=>!cantiereChiuso(c)).map(c=>({v:c.id,t:c.nome}))});
+  campi.push({nome:'modelloId',etichetta:'Modello',tipo:'select',vuoto:!cid,vuotoTesto:'Quello dell’ultimo contratto con la ditta',opzioni:stato.modelliContratto.map(m=>({v:m.id,t:m.nome}))});
+  if(!o)campi.push({nome:'modo',etichetta:'Prezzo',tipo:'select',vuoto:false,opzioni:Object.entries(MODI_CONTRATTO).map(([v,t])=>({v,t}))},{nome:'importo',etichetta:'Importo, IVA esclusa',tipo:'euro'});
+  const v=await dialogoModulo(o?'Contratto dalla conferma '+o.codice:'Nuovo contratto',campi,{modelloId:cid?modelloPer(cid):null,modo:'misura'});if(!v)return;
+  const x=Object.assign({consorziataId:cid,cantiereId:d.cantiere,confermaId:o?o.id:null},v);x.modelloId=x.modelloId||modelloPer(x.consorziataId);
+  let id;esegui('Nuovo contratto',s=>{id=nuovoContratto(s,x).id});vai('contratti/'+id);
+};
+
+// ---- elenco, scheda e modelli ----
+const pillolaContratto=k=>pillolaGenerica(STATI_CONTRATTO[k.stato],k.stato==='firmato'?'valido':k.stato==='inviato'?'pianificare':'neutro');
+VISTE.contratti=function(r){
+  if(r.id==='modelli') return vistaModelliContratto();
+  if(r.id) return vistaContratto(r.id);
+  const attesa=stato.contratti.filter(k=>k.stato==='inviato').length;
+  const testa=html`<div class="testata"><div><div class="occhiello">Lavori</div><h1>Contratti</h1><p class="sotto">${attesa?plurale(attesa,'aspetta la firma','aspettano la firma'):'I contratti con cui il consorzio affida i lavori alle ditte'}</p></div><div class="azioni"><a class="pulsante" href="#/contratti/modelli">Modelli</a><button class="pulsante primario" data-azione="contratto-nuovo">Nuovo contratto<span class="manopola">${icona('piu','piccola')}</span></button></div></div>`;
+  if(!stato.contratti.length) return html`${testa}${vuoto({icona:'firma',titolo:'Nessun contratto',testo:'Si preparano da una conferma d’ordine, con i dati già dentro. Oppure falli a mano.',azione:{testo:'Nuovo contratto',azione:'contratto-nuovo'}})}`;
+  return html`${testa}${tabella({id:'contratti',righe:stato.contratti.slice().sort((a,b)=>b.data.localeCompare(a.data)),href:k=>'#/contratti/'+k.id,colonne:[{chiave:'n',titolo:'Numero',principale:true,valore:k=>k.codice,formatta:k=>html`<b>${k.codice}</b>`},{chiave:'data',titolo:'Data',valore:k=>k.data,formatta:k=>fData(k.data)},{chiave:'d',titolo:'Consorziata',valore:k=>nomeConsorziata(k.consorziataId)},{chiave:'c',titolo:'Cantiere',valore:k=>nomeCantiere(k.cantiereId)},{chiave:'s',titolo:'Stato',valore:k=>k.stato,formatta:k=>pillolaContratto(k)},{chiave:'t',titolo:'Importo',num:true,valore:k=>importoContratto(k)||0,formatta:k=>importoContratto(k)!=null?fEuro(importoContratto(k)):'—'}]})}`;
+};
+function vistaContratto(id){
+  const k=perId('contratti',id);if(!k)return html`<div class="vuoto">${icona('attenzione')}<h3>Contratto non trovato</h3><a class="pulsante" href="#/contratti">Elenco</a></div>`;
+  const blocco=k.stato!=='bozza',c=cantiere(k.cantiereId),o=perId('conferme',k.confermaId),f=k.fileId&&fileMeta(k.fileId),imp=importoContratto(k),manca=blocco?[]:mancantiContratto(k),flusso=['bozza','inviato','firmato'],passo=flusso.indexOf(k.stato);
+  const r=(et,v)=>html`<div class="campo"><span class="etichetta-campo">${et}</span><div>${v||daCompilare()}</div></div>`;
+  return html`<div class="editor-prev"><div class="col-prev">
+    <div class="occhiello-prev">Contratto · ${fData(k.data)}</div><h1>${k.codice}</h1>
+    <div class="riga mt-s mb"><a class="chip" href="#/consorziate/${k.consorziataId}">${siglaDitta(k.consorziataId)} ${nomeConsorziata(k.consorziataId)}</a>${c?html`<a class="cantiere-tag ${coloreCantiere(c)}" href="#/cantieri/${c.id}">${c.nome}</a>`:''}${o?html`<a class="chip" href="#/conferme/${o.id}">${icona('documenti','piccola')}Conferma ${o.codice}</a>`:''}</div>
+    ${blocco?html`<div class="avviso-inline">${icona('blocco')}<div class="corpo">${!k.testo?'Fatto fuori dall’app: il testo è nel PDF.':(k.stato==='annullato'?'Annullato.':'È già stato mandato, quindi non si modifica.')+' Per cambiarlo riportalo in bozza.'}</div></div>`:manca.length?html`<div class="avviso-inline attenzione">${icona('attenzione')}<div class="corpo"><b>Da compilare:</b> ${manca.join(', ')}.</div></div>`:''}
+    <div class="scheda mt"><h3>Dati ${blocco?'':html`<span class="azioni"><button class="pulsante piccolo" data-azione="contratto-modifica" data-id="${k.id}">${icona('modifica','piccola')}Modifica</button></span>`}</h3><div class="campi"><div class="campo largo"><span class="etichetta-campo">Lavori</span><div>${k.lavori||daCompilare()}</div></div>${r('Inizio',k.dal&&fData(k.dal))}${r('Fine',k.al&&fData(k.al))}${r('Prezzo',MODI_CONTRATTO[k.modo])}${r('Importo',imp!=null?fEuro(imp):'')}</div></div>
+    ${blocco&&!k.definitivo?'':html`<div class="scheda mt"><h3>Testo</h3>${blocco?html`<div class="testo-contratto">${k.definitivo}</div>`:html`<label class="campo"><span class="etichetta-campo">Vale solo per questo contratto. Le voci fra {{ }} si riempiono da sole.</span><textarea rows="24" data-cambio="contratto-testo" data-id="${k.id}">${k.testo}</textarea></label>`}</div>`}
+  </div><aside class="lato-prev"><div class="guscio"><div class="scheda">
+    <div class="flusso">${flusso.map((v,i)=>html`<button class="${i===passo?'attivo':i<passo?'fatto':''}" data-azione="contratto-stato" data-id="${k.id}" data-valore="${v}"><i></i>${STATI_CONTRATTO[v]}</button>`)}</div>
+    <div class="totali-prev"><div class="r t"><span>${k.modo==='corpo'?'A corpo':'Importo presunto'}<small>IVA esclusa</small></span><b>${imp!=null?fEuro(imp):'—'}</b></div></div>
+    <div class="colonna mt">${k.testo||k.definitivo?html`<button class="pulsante primario" data-azione="contratto-stampa" data-id="${k.id}">${icona('stampa','piccola')}Anteprima e stampa</button>`:''}
+    ${f?html`<div class="riga stretta"><button class="pulsante" style="flex:1" data-azione="file-apri" data-id="${f.id}">${icona('firma','piccola')}${k.stato==='firmato'?'Copia firmata':'PDF mandato'}</button><button class="pulsante icona" data-azione="contratto-firmato-togli" data-id="${k.id}" aria-label="Togli il PDF" title="Togli il PDF">${icona('chiudi','piccola')}</button></div>`:''}${!f||k.stato!=='firmato'?html`<button class="pulsante" data-azione="contratto-firmato" data-id="${k.id}">${icona('carica','piccola')}Carica la copia firmata</button>`:''}
+    <button class="pulsante discreto" data-azione="contratto-intestazione" data-id="${k.id}">${icona('modifica','piccola')}Numero, data e stato</button></div></div></div></aside></div>`;
+}
+function modificaContratto(id,descr,fn,opz){esegui(descr,s=>fn(s.contratti.find(x=>x.id===id)),opz)}
+// fuori dalla bozza il testo si ferma com'è; tornando in bozza riprende a seguire i dati
+function cambiaStatoContratto(x,st){if(st==='bozza')x.definitivo=null;else if(x.stato==='bozza'&&x.testo)x.definitivo=testoContratto(x);x.stato=st}
+AZIONI['contratto-testo']=(d,t)=>modificaContratto(d.id,'Modificato il testo del contratto',x=>{x.testo=t.value});
+AZIONI['contratto-stato']=async d=>{
+  const k=perId('contratti',d.id);if(!k||k.stato===d.valore)return;
+  if(k.stato==='bozza'){const m=mancantiContratto(k);if(m.length&&!(await conferma('Mancano ancora: '+m.join(', ')+'. Sul foglio restano da compilare a mano.',{ok:'Va bene così'})))return}
+  if(d.valore==='bozza'&&!k.testo)return avviso('Questo contratto è stato fatto fuori dall’app: il testo non si modifica',{tipo:'errore'});
+  modificaContratto(k.id,k.codice+': '+STATI_CONTRATTO[d.valore].toLowerCase(),x=>cambiaStatoContratto(x,d.valore));
+};
+AZIONI['contratto-modifica']=async d=>{
+  const k=perId('contratti',d.id),o=perId('conferme',k.confermaId);
+  const v=await dialogoModulo(k.codice,[{nome:'lavori',etichetta:'Lavori',tipo:'textarea',largo:true},{nome:'dal',etichetta:'Inizio lavori',tipo:'data'},{nome:'al',etichetta:'Fine lavori',tipo:'data'},{nome:'modo',etichetta:'Prezzo',tipo:'select',vuoto:false,opzioni:Object.entries(MODI_CONTRATTO).map(([v,t])=>({v,t}))},{nome:'importo',etichetta:'Importo, IVA esclusa',tipo:'euro',aiuto:o?'Vuoto: il totale della conferma':''},{nome:'confermaId',etichetta:'Conferma d’ordine',tipo:'select',vuotoTesto:'Nessuna',opzioni:stato.conferme.filter(x=>x.consorziataId===k.consorziataId&&x.cantiereId===k.cantiereId).map(x=>({v:x.id,t:x.codice}))}],k,{validaTutto:v=>v.dal&&v.al&&v.al<v.dal?'La fine viene prima dell’inizio':null});
+  if(v)modificaContratto(k.id,'Modificato '+k.codice,x=>Object.assign(x,v,{confermaId:v.confermaId||null}));
+};
+AZIONI['contratto-intestazione']=async d=>{
+  const k=perId('contratti',d.id);
+  const v=await dialogoModulo(k.codice,[{nome:'codice',etichetta:'Numero',obbligatorio:true},...(k.stato==='bozza'?[{nome:'data',etichetta:'Data',tipo:'data',obbligatorio:true}]:[]),{nome:'stato',etichetta:'Stato',tipo:'select',vuoto:false,opzioni:Object.entries(STATI_CONTRATTO).filter(([v])=>v!=='bozza'||k.testo).map(([v,t])=>({v,t}))},{nome:'note',etichetta:'Note interne',tipo:'textarea',largo:true}],k,{
+    validaTutto:v=>v.codice!==k.codice&&stato.contratti.some(x=>x.id!==k.id&&x.codice===v.codice)?'C’è già un contratto con questo numero':null,
+    pulsantiExtra:[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>{if(!(await conferma('Eliminare il contratto '+k.codice+'?'+(k.stato==='bozza'?'':' È già stato mandato: se non vale più, mettilo «Annullato», così il numero resta.'),{pericolo:true,ok:'Elimina'})))return false;esegui('Eliminato contratto '+k.codice,s=>{s.contratti=s.contratti.filter(x=>x.id!==k.id);cestinaFileOrfani(s)});vai('contratti');return null}}]});
+  if(v)modificaContratto(k.id,'Modificato '+k.codice,x=>{const {stato:st,...y}=v;Object.assign(x,y);if(st!==x.stato)cambiaStatoContratto(x,st)});
+};
+AZIONI['contratto-firmato']=async d=>{const fs=await scegliFile({multipli:false,accetta:'.pdf,image/*'});if(!fs.length)return;try{const es=await acquisisciFile(fs[0],{});esegui('Caricata la copia firmata',s=>{const x=s.contratti.find(y=>y.id===d.id);cambiaStatoContratto(x,'firmato');x.fileId=es.rec.id;cestinaFileOrfani(s)})}catch(e){segnalaErrore(e,'File non caricato')}};
+AZIONI['contratto-firmato-togli']=async d=>{if(await conferma('Togliere il PDF dal contratto?',{ok:'Togli',pericolo:true}))esegui('Tolto il PDF del contratto',s=>{s.contratti.find(x=>x.id===d.id).fileId=null;cestinaFileOrfani(s)})};
+AZIONI['contratto-stampa']=d=>{const k=perId('contratti',d.id);anteprimaStampa({titolo:'Contratto '+k.codice.replace(/\//g,'-')+' '+nomeConsorziata(k.consorziataId),doc:docContratto(k),riferimento:nomeCantiere(k.cantiereId)})};
+function vistaModelliContratto(){
+  return html`<div class="testata"><div><div class="occhiello"><a href="#/contratti">Contratti</a></div><h1>Modelli</h1><p class="sotto">Cambiare un modello vale per i contratti nuovi: quelli già fatti restano come sono.</p></div><div class="azioni"><button class="pulsante primario" data-azione="contratto-modello">Nuovo modello<span class="manopola">${icona('piu','piccola')}</span></button></div></div>
+  ${stato.modelliContratto.length?html`<div class="griglia due">${stato.modelliContratto.map(m=>{const n=stato.contratti.filter(k=>k.modelloId===m.id).length;return html`<div class="scheda"><h3>${m.nome} <span class="azioni"><button class="pulsante piccolo" data-azione="contratto-modello" data-id="${m.id}">${icona('modifica','piccola')}Modifica</button></span></h3><p class="piccolo secondario">${n?plurale(n,'contratto fatto','contratti fatti'):'Mai usato'}</p></div>`})}</div>`:vuoto({icona:'firma',titolo:'Nessun modello',testo:'Incolla qui il testo del contratto che usi di solito.',azione:{testo:'Nuovo modello',azione:'contratto-modello'}})}`;
+}
+AZIONI['contratto-modello']=async d=>{
+  const m=perId('modelliContratto',d.id),voci=Object.keys(vociContratto({})).map(x=>'{{'+x+'}}').join('  ');
+  const v=await dialogoModulo(m?'Modello: '+m.nome:'Nuovo modello',[{nome:'nome',etichetta:'Nome',obbligatorio:true,largo:true},{nome:'testo',etichetta:'Testo',tipo:'textarea',righe:24,largo:true,obbligatorio:true}],m||{},{largo:true,
+    intro:html`<details class="piccolo"><summary>Come si scrive</summary><p>Una riga per capoverso. <b># </b>titolo, <b>## </b>articolo, <b>&gt; </b>riga al centro, <b>- </b>punto con la lettera, <b>**parola**</b> in grassetto.</p><p><b>[a corpo]</b>, <b>[a misura]</b> e <b>[con conferma]</b> all’inizio di una riga la mettono solo in quel caso.</p><p>Si riempiono da sole: ${voci}</p><p>Firme: {{firme Consorzio/Consorziata}} tutte e due, {{firma}} solo quella della ditta.</p></details>`.s,
+    pulsantiExtra:m?[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>{if(!(await conferma('Eliminare il modello «'+m.nome+'»? I contratti già fatti restano.',{pericolo:true,ok:'Elimina'})))return false;esegui('Eliminato modello',s=>{s.modelliContratto=s.modelliContratto.filter(x=>x.id!==m.id)});return null}}]:[]});
+  if(v)esegui(m?'Modificato modello «'+v.nome+'»':'Nuovo modello',s=>{if(m)Object.assign(s.modelliContratto.find(x=>x.id===m.id),v);else s.modelliContratto.push(Object.assign({id:nuovoId('mc')},v))});
+};
+
+
+/* ═══════════════════════════════════════════════════════════════════
    SEZIONE JS · ORDINI
    ═══════════════════════════════════════════════════════════════════ */
 // ---------------------------------------------------------------------
@@ -6546,7 +6713,7 @@ const STATI_CONFERMA={bozza:'Bozza',inviata:'Inviata',accettata:'Accettata',annu
 // testi e numerazione: quelli scritti in Impostazioni → Azienda, altrimenti questi
 function testiOrdini(){
   const c=eConsorzio(),nome=stato.azienda.ragioneSociale||'il Consorzio';
-  const base={formatoPV:c?'{n}/PV':'{n}/{aa}/P',formatoCO:'CO {n}/{anno}',
+  const base={formatoPV:c?'{n}/PV':'{n}/{aa}/P',formatoCO:'CO {n}/{anno}',formatoCA:'CA {n}/{anno}',
     condizioniPreventivo:'Pagamento: [DA COMPILARE]\nEsclusi: fornitura materiali salvo dove indicato, opere murarie, smaltimento.\nPrezzi IVA esclusa.'+(c?'\nClausola di non elusione: è vietato al Cliente instaurare, direttamente o indirettamente, rapporti commerciali o contrattuali con le imprese consorziate presentate dal '+nome+' per tutta la durata del rapporto e nei 5 anni successivi alla sua cessazione, senza preventiva autorizzazione scritta del Consorzio.':''),
     pagamento:'Dopo l’incasso delle somme dal committente, mediante bonifico bancario',contabilizzazione:'A misura, sulle quantità effettivamente realizzate',prezzi:'Fissi e invariabili, IVA esclusa',
     condizioni:'In fattura vanno indicati il numero della presente conferma d’ordine e il cantiere di riferimento.\nPrima dell’accesso in cantiere va trasmessa la documentazione di sicurezza dell’impresa e del personale impiegato.\nEventuali lavorazioni extra o maggiori quantità vanno autorizzate preventivamente per iscritto dal Consorzio.\nIl pagamento è subordinato alla regolarità contributiva dell’impresa (DURC in corso di validità).'};
@@ -6557,20 +6724,20 @@ function codiceNumero(formato,n,anno){return formato.replace('{n}',n).replace('{
 function numeroDopo(elenco,anno,primo){const ultimo=elenco.filter(x=>+x.anno===+anno).reduce((m,x)=>Math.max(m,+x.numero||0),0);return Math.max(ultimo+1,primo&&+primo.anno===+anno?+primo.numero||1:1)}
 function schedaOrdini(){
   const t=testiOrdini(),c=eConsorzio(),y=new Date().getFullYear(),v=(et,x)=>html`<div class="campo largo"><span class="etichetta-campo">${et}</span><div style="white-space:pre-line">${x}</div></div>`;
-  return html`<div class="scheda"><h3>${c?'Preventivi e conferme d’ordine':'Preventivi'} <span class="azioni"><button class="pulsante piccolo" data-azione="ordini-testi">${icona('modifica','piccola')}Modifica</button></span></h3><div class="campi">
-  <div class="campo"><span class="etichetta-campo">Prossimo preventivo</span><div>${codiceNumero(t.formatoPV,prossimoNumeroPreventivo(y),y)}</div></div>${c?html`<div class="campo"><span class="etichetta-campo">Prossima conferma d’ordine</span><div>${codiceNumero(t.formatoCO,numeroDopo(stato.conferme,y,t.primoCO),y)}</div></div>${v('Pagamento alle consorziate',t.pagamento)}`:''}${v('Condizioni dei preventivi',t.condizioniPreventivo)}</div></div>`;
+  return html`<div class="scheda"><h3>${c?'Preventivi, conferme e contratti':'Preventivi'} <span class="azioni"><button class="pulsante piccolo" data-azione="ordini-testi">${icona('modifica','piccola')}Modifica</button></span></h3><div class="campi">
+  <div class="campo"><span class="etichetta-campo">Prossimo preventivo</span><div>${codiceNumero(t.formatoPV,prossimoNumeroPreventivo(y),y)}</div></div>${c?html`<div class="campo"><span class="etichetta-campo">Prossima conferma d’ordine</span><div>${codiceNumero(t.formatoCO,numeroDopo(stato.conferme,y,t.primoCO),y)}</div></div><div class="campo"><span class="etichetta-campo">Prossimo contratto</span><div>${codiceNumero(t.formatoCA,numeroDopo(stato.contratti,y,t.primoCA),y)}</div></div>${v('Pagamento alle consorziate',t.pagamento)}`:''}${v('Condizioni dei preventivi',t.condizioniPreventivo)}</div></div>`;
 }
 AZIONI['ordini-testi']=async()=>{
-  const t=testiOrdini(),c=eConsorzio(),anno=new Date().getFullYear(),n=prossimoNumeroPreventivo(anno),m=numeroDopo(stato.conferme,anno,t.primoCO);
+  const t=testiOrdini(),c=eConsorzio(),anno=new Date().getFullYear(),n=prossimoNumeroPreventivo(anno),m=numeroDopo(stato.conferme,anno,t.primoCO),q=numeroDopo(stato.contratti,anno,t.primoCA);
   const colN=v=>v&&!v.includes('{n}')?'Serve {n}, dove va il numero':null;
-  const v=await dialogoModulo(c?'Preventivi e conferme d’ordine':'Preventivi',[
+  const v=await dialogoModulo(c?'Preventivi, conferme e contratti':'Preventivi',[
     {nome:'formatoPV',etichetta:'Numero dei preventivi',aiuto:'{n} è il numero, {anno} l’anno, {aa} le ultime due cifre',valida:colN},{nome:'pv',etichetta:'Prossimo numero del '+anno,tipo:'numero',decimali:0},
-    ...(c?[{nome:'formatoCO',etichetta:'Numero delle conferme d’ordine',valida:colN},{nome:'co',etichetta:'Prossimo numero del '+anno,tipo:'numero',decimali:0}]:[]),
+    ...(c?[{nome:'formatoCO',etichetta:'Numero delle conferme d’ordine',valida:colN},{nome:'co',etichetta:'Prossimo numero del '+anno,tipo:'numero',decimali:0},{nome:'formatoCA',etichetta:'Numero dei contratti',valida:colN},{nome:'ca',etichetta:'Prossimo numero del '+anno,tipo:'numero',decimali:0}]:[]),
     {nome:'condizioniPreventivo',etichetta:'Condizioni dei preventivi nuovi',tipo:'textarea',largo:true},
     ...(c?[{nome:'pagamento',etichetta:'Conferme: pagamento',largo:true,aiuto:'Se una consorziata ha il suo, si scrive nei suoi dati'},{nome:'contabilizzazione',etichetta:'Conferme: contabilizzazione',largo:true},{nome:'prezzi',etichetta:'Conferme: prezzi',largo:true},{nome:'condizioni',etichetta:'Conferme: condizioni generali',tipo:'textarea',largo:true,aiuto:'Una per riga: si numerano da sole'}]:[])],
-    Object.assign({},t,{pv:n,co:m}),{intro:'<p class="piccolo secondario">Valgono per i documenti nuovi: quelli già fatti restano come sono.</p>'});
+    Object.assign({},t,{pv:n,co:m,ca:q}),{intro:'<p class="piccolo secondario">Valgono per i documenti nuovi: quelli già fatti restano come sono.</p>'});
   if(!v)return;
-  esegui('Testi e numerazione dei preventivi',s=>{const {pv,co,...x}=v;const o=s.azienda.ordini=Object.assign({},s.azienda.ordini,x);if(+pv!==n)o.primoPV={numero:+pv,anno};if(c&&+co!==m)o.primoCO={numero:+co,anno}});
+  esegui('Testi e numerazione dei preventivi',s=>{const {pv,co,ca,...x}=v;const o=s.azienda.ordini=Object.assign({},s.azienda.ordini,x);if(+pv!==n)o.primoPV={numero:+pv,anno};if(c&&+co!==m)o.primoCO={numero:+co,anno};if(c&&+ca!==q)o.primoCA={numero:+ca,anno}});
 };
 
 // ---- listini ----
@@ -6711,6 +6878,7 @@ function vistaConferma(id){
     <div class="totali-prev"><div class="r t"><span>Totale<small>IVA esclusa</small></span><b>${fEuro(tot.totale)}</b></div></div>
     <div class="colonna mt"><button class="pulsante primario" data-azione="conferma-stampa" data-id="${k.id}">${icona('stampa','piccola')}Anteprima e stampa</button>
     ${f?html`<div class="riga stretta"><button class="pulsante" style="flex:1" data-azione="file-apri" data-id="${f.id}">${icona('firma','piccola')}Copia firmata</button><button class="pulsante icona" data-azione="conferma-firmata-togli" data-id="${k.id}" aria-label="Togli la copia firmata" title="Togli la copia firmata">${icona('chiudi','piccola')}</button></div>`:html`<button class="pulsante" data-azione="conferma-firmata" data-id="${k.id}">${icona('carica','piccola')}Carica la copia firmata</button>`}
+    ${stato.contratti.filter(x=>x.confermaId===k.id&&x.stato!=='annullato').map(x=>html`<a class="pulsante" href="#/contratti/${x.id}">${icona('firma','piccola')}${x.codice}</a>`)}${blocco&&k.stato!=='annullata'&&!stato.contratti.some(x=>x.confermaId===k.id&&x.stato!=='annullato')?html`<button class="pulsante" data-azione="contratto-nuovo" data-conferma="${k.id}">${icona('firma','piccola')}Prepara il contratto</button>`:''}
     <button class="pulsante discreto" data-azione="conferma-modifica" data-id="${k.id}">${icona('modifica','piccola')}Numero, data e cantiere</button></div></div></div></aside></div>`;
 }
 AZIONI['conferma-campo']=(d,t)=>esegui('Modificata conferma d’ordine',s=>{s.conferme.find(x=>x.id===d.id)[d.campo]=t.value},{silenzioso:true,senzaRender:true});
@@ -6719,7 +6887,7 @@ AZIONI['conferma-modifica']=async d=>{
   const k=perId('conferme',d.id);
   const v=await dialogoModulo(k.codice,[{nome:'codice',etichetta:'Numero',obbligatorio:true},{nome:'data',etichetta:'Data',tipo:'data',obbligatorio:true},{nome:'cantiereId',etichetta:'Cantiere',tipo:'select',obbligatorio:true,opzioni:stato.cantieri.filter(c=>!cantiereChiuso(c)||c.id===k.cantiereId).map(c=>({v:c.id,t:c.nome}))},{nome:'stato',etichetta:'Stato',tipo:'select',vuoto:false,opzioni:Object.entries(STATI_CONFERMA).map(([v,t])=>({v,t}))},{nome:'note',etichetta:'Note interne',tipo:'textarea',largo:true}],k,{
     validaTutto:v=>stato.conferme.some(x=>x.id!==k.id&&x.codice===v.codice)?'C’è già una conferma con questo numero':null,
-    pulsantiExtra:[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>{if(!(await conferma('Eliminare la conferma '+k.codice+'?'+(k.stato==='bozza'?'':' È già stata mandata: se non vale più, mettila «Annullata», così il numero resta.'),{pericolo:true,ok:'Elimina'})))return false;esegui('Eliminata conferma '+k.codice,s=>{s.conferme=s.conferme.filter(x=>x.id!==k.id);cestinaFileOrfani(s)});vai('conferme');return null}}]});
+    pulsantiExtra:[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>{if(stato.contratti.some(x=>x.confermaId===k.id)){avviso('C’è un contratto che la cita: mettila «Annullata» invece di eliminarla',{tipo:'errore'});return false}if(!(await conferma('Eliminare la conferma '+k.codice+'?'+(k.stato==='bozza'?'':' È già stata mandata: se non vale più, mettila «Annullata», così il numero resta.'),{pericolo:true,ok:'Elimina'})))return false;esegui('Eliminata conferma '+k.codice,s=>{s.conferme=s.conferme.filter(x=>x.id!==k.id);cestinaFileOrfani(s)});vai('conferme');return null}}]});
   if(v)esegui('Modificata '+k.codice,s=>{Object.assign(s.conferme.find(x=>x.id===k.id),v)});
 };
 AZIONI['conferma-firmata']=async d=>{const fs=await scegliFile({multipli:false,accetta:'.pdf,image/*'});if(!fs.length)return;try{const es=await acquisisciFile(fs[0],{});esegui('Caricata la copia firmata',s=>{const k=s.conferme.find(x=>x.id===d.id);k.fileId=es.rec.id;k.stato='accettata'})}catch(e){segnalaErrore(e,'File non caricato')}};
@@ -9325,7 +9493,7 @@ async function dialogoConsorziata(c){
   const v=await dialogoModulo(nuovo?'Nuova consorziata':'Modifica '+c.ragioneSociale,campi,c?Object.assign({attiva:true},clona(c)):{},{
     validaTutto:v=>v.piva&&stato.consorziate.some(x=>x.piva===v.piva&&(!c||x.id!==c.id))?'C\'è già una consorziata con questa partita IVA':null,
     pulsantiExtra:nuovo?[]:[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>{
-      if(stato.conferme.some(k=>k.consorziataId===c.id)){avviso('Ha delle conferme d’ordine: togli la spunta «Fa parte del consorzio» invece di eliminarla',{tipo:'errore'});return false}
+      if([...stato.conferme,...stato.contratti].some(k=>k.consorziataId===c.id)){avviso('Ha delle conferme d’ordine o dei contratti: togli la spunta «Fa parte del consorzio» invece di eliminarla',{tipo:'errore'});return false}
       const n=operaiConsorziata(c.id).length;
       if(!(await conferma('Eliminare definitivamente '+c.ragioneSociale+'? Si cancellano anche i suoi documenti'+(n?' e i suoi operai ('+n+')':'')+'. Se è solo uscita dal consorzio, togli la spunta «Fa parte del consorzio».',{pericolo:true,ok:'Elimina'})))return false;
       esegui('Eliminata '+c.ragioneSociale,s=>{
@@ -9358,7 +9526,7 @@ function copiaDaArchivio(origine,cid){
   const documenti=correnti.filter(d=>d.soggettoTipo==='azienda'||(d.soggettoTipo==='persona'&&ids.has(d.soggettoId))).map(d=>Object.assign(clona(d),{id:id(d.id),soggettoTipo:d.soggettoTipo==='azienda'?'consorziata':'persona',soggettoId:d.soggettoTipo==='azienda'?cid:id(d.soggettoId),sostituitoDa:null}));
   const usati=new Set(documenti.flatMap(d=>d.file||[]));
   const a=origine.azienda,leg=origine.persone.find(p=>p.id===a.legaleRappresentanteId);
-  const dati={ragioneSociale:a.ragioneSociale,piva:a.piva,cf:a.cf,formaGiuridica:a.formaGiuridica,indirizzo:a.indirizzo,rea:a.rea,inail:a.inail,inps:a.inps,cassaEdile:a.cassaEdile,patente:(a.patenteCrediti||{}).codice,telefono:a.telefono,email:a.email,pec:a.pec,attivita:a.attivita,legaleRappresentante:leg?nomePersona(leg):null};
+  const dati={ragioneSociale:a.ragioneSociale,piva:a.piva,cf:a.cf,formaGiuridica:a.formaGiuridica,indirizzo:a.indirizzo,rea:a.rea,inail:a.inail,inps:a.inps,cassaEdile:a.cassaEdile,patente:(a.patenteCrediti||{}).codice,telefono:a.telefono,email:a.email,pec:a.pec,attivita:a.attivita,legaleRappresentante:leg?[leg.nome,leg.cognome].filter(Boolean).join(' '):null};
   return {dati:clona(Object.fromEntries(Object.entries(dati).filter(([k,v])=>v))),persone,documenti,
     file:origine.file.filter(f=>usati.has(f.id)&&!f.cestinato).map(f=>Object.assign(clona(f),{id:id(f.id)})),
     tipi:origine.tipiDocumento.filter(t=>correnti.some(d=>d.tipoId===t.id))};
@@ -9452,6 +9620,7 @@ function schedaCantiereConsorziate(c){
       ${manca.length||scaduti.length?html`<p class="piccolo warn-t">Documenti della ditta: ${[...scaduti,...(manca.length?['manca '+manca.join(', ')]:[])].join(' · ')}</p>`:''}
       <ul class="elenco-piatto">${op.map(p=>{const i=idoneita(p);return html`<li class="link" data-azione="vai" data-href="operai/${p.id}">${avatar(p)}<span class="spazio"><b>${nomePersona(p)}</b><br><span class="piccolo secondario">${a.prepostoId===p.id?'Preposto':p.mansione||''}${i.idonea?'':html`${a.prepostoId===p.id||p.mansione?' · ':''}<span class="warn-t">${i.motivi.join('; ')}</span>`}</span></span>${i.idonea?html`<span class="pillola valido">${icona('ok')}Idoneo</span>`:html`<span class="pillola scaduto">${icona('blocco')}Non idoneo</span>`}</li>`})}${op.length?'':html`<li class="secondario">Nessun operaio scelto.</li>`}</ul>
       <p class="piccolo mt-s">${stato.conferme.filter(k=>k.cantiereId===c.id&&k.consorziataId===a.consorziataId).map(k=>html`<a href="#/conferme/${k.id}">${k.codice}</a> · ${fEuro(totaliPreventivo(k).totale)} · ${STATI_CONFERMA[k.stato].toLowerCase()}<br>`)}<a class="vai" data-azione="conferma-nuova" data-cantiere="${c.id}" data-ditta="${a.consorziataId}">Nuova conferma d’ordine</a></p>
+      <p class="piccolo mt-s">${stato.contratti.filter(k=>k.cantiereId===c.id&&k.consorziataId===a.consorziataId).map(k=>html`<a href="#/contratti/${k.id}">${k.codice}</a> · ${STATI_CONTRATTO[k.stato].toLowerCase()}<br>`)}<a class="vai" data-azione="contratto-nuovo" data-cantiere="${c.id}" data-ditta="${a.consorziataId}">Nuovo contratto</a></p>
       ${a.nelSuoArchivio?html`<p class="piccolo secondario mt-s">${icona('ok','piccola')} Nell'archivio di ${nomeConsorziata(a.consorziataId)} dal ${fData(a.nelSuoArchivio.quando)}</p>`:arch?html`<div class="riga mt-s"><button class="pulsante piccolo" data-azione="affidamento-copia" data-id="${c.id}" data-ditta="${a.consorziataId}" title="Crea questo cantiere anche nell'archivio di ${nomeDitta(arch)}, con i suoi lavori e i suoi operai">${icona('copia','piccola')}Crea anche in ${nomeDitta(arch)}</button></div>`:''}</div></div>`})}</div>`
   :vuoto({icona:'azienda',titolo:'Nessuna consorziata in questo cantiere',testo:'Scegli chi fa i lavori: per ogni ditta le sue lavorazioni e i suoi operai.',azione:libere.length?{testo:'Aggiungi consorziata',azione:'affidamento-nuovo',dati:{id:c.id}}:null})}`;
 }
@@ -12421,7 +12590,7 @@ function datiIniziali(soloStruttura){
     persone:[],tipiDocumento:[],documenti:[],file:[],clienti:[],professionisti:[],lavorazioni:[],cantieri:[],pos:[],
     modelli:{dichiarazioni:[],posTesto:null,posMacchine:null,posDpiDotazione:null},
     presenze:{},bustePaga:[],regoleBuste:[],listino:[],preventivi:[],movimenti:[],generati:[],cestino:[],
-    mezzi:[],fornitori:[],consorziate:[],listini:[],conferme:[],bonifici:[],versamenti:[],rimanenze:{},isa:{},bilanci:{},fatture:[],commercialista:{},moduli:[],banca:{conti:[],documenti:[]},
+    mezzi:[],fornitori:[],consorziate:[],listini:[],conferme:[],contratti:[],modelliContratto:[],bonifici:[],versamenti:[],rimanenze:{},isa:{},bilanci:{},fatture:[],commercialista:{},moduli:[],banca:{conti:[],documenti:[]},
     impostazioni:{nomeUtente:'',dispositivo:'',tema:'sistema',ultimoBackup:null,modificheDopoBackup:0,ultimaModifica:null,soglie:Object.assign({},SOGLIE_PREDEFINITE),densita:'normale',festivitaLocali:[],arrotondamento:'aziendale',compressioneImmagini:true,obiettivoKb:300,avvisaPdfMb:2,creato:new Date().toISOString()},
   };
   s.lavorazioni=LAVORAZIONI_INIZIALI.map(l=>Object.assign({},l));

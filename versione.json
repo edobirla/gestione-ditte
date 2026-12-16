@@ -1,8 +1,15 @@
 {
- "versione": "1.35",
- "impronta": "53359d11ac",
- "data": "2026-12-16T22:14:32+01:00",
+ "versione": "1.36",
+ "impronta": "1d0b0f26d6",
+ "data": "2026-12-16T22:26:16+01:00",
  "storico": [
+  {
+   "versione": "1.36",
+   "data": "2026-12-16T22:26:16+01:00",
+   "novita": [
+    "Nel consorzio i contratti con le consorziate: si preparano dalla conferma d'ordine con i dati già dentro, importo anche in lettere, modelli di testo modificabili, copia firmata e promemoria; una volta mandato il testo non cambia più. Unendo un backup arrivano anche i tipi di documento aggiunti a mano"
+   ]
+  },
   {
    "versione": "1.35",
    "data": "2026-12-16T22:14:32+01:00",
@@ -100,13 +107,6 @@
    "data": "2026-10-23T17:59:35+02:00",
    "novita": [
     "Firme nitide anche partendo da immagini piccole"
-   ]
-  },
-  {
-   "versione": "1.21",
-   "data": "2026-10-23T17:53:23+02:00",
-   "novita": [
-    "Firme sempre visibili e nitide"
    ]
   }
  ]
