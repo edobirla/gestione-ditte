@@ -1,8 +1,15 @@
 {
- "versione": "1.38",
- "impronta": "419562b745",
- "data": "2026-12-16T23:28:00+01:00",
+ "versione": "1.39",
+ "impronta": "c14425c03b",
+ "data": "2026-12-17T10:11:19+01:00",
  "storico": [
+  {
+   "versione": "1.39",
+   "data": "2026-12-17T10:11:19+01:00",
+   "novita": [
+    "Con un'attestazione SOA valida (dalla classifica III) la patente a crediti non viene più richiesta: la SOA ha il suo tipo di documento. Quando scorri il menu di sinistra la pagina resta ferma"
+   ]
+  },
   {
    "versione": "1.38",
    "data": "2026-12-16T23:28:00+01:00",
@@ -99,13 +106,6 @@
    "data": "2026-11-17T20:48:00+01:00",
    "novita": [
     "Trascinamento ovunque, firma vettoriale, moduli Word, PSC letti meglio"
-   ]
-  },
-  {
-   "versione": "1.24",
-   "data": "2026-10-26T12:56:41+01:00",
-   "novita": [
-    "Nuova sezione Banca"
    ]
   }
  ]

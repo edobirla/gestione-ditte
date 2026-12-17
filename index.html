@@ -213,7 +213,7 @@ svg.ic.piccola{width:15px;height:15px} svg.ic.grande{width:24px;height:24px}
 .comando:hover{color:var(--ink-2)} .comando:active{transform:scale(.98)}
 .comando kbd,kbd{font-family:var(--mono);font-size:10.5px;padding:1px 6px;border-radius:5px;background:var(--sunk-2);color:var(--ink-3);font-weight:450}
 .comando kbd{margin-left:auto}
-.menu{display:flex;flex-direction:column;gap:1px;overflow:auto;scrollbar-width:none;flex:1;margin:0 -4px;padding:0 4px}
+.menu{display:flex;flex-direction:column;gap:1px;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;flex:1;margin:0 -4px;padding:0 4px}
 .menu::-webkit-scrollbar{display:none}
 .menu h6{margin:14px 10px 5px;font-size:11px;font-weight:500;color:var(--ink-3);letter-spacing:0}
 .menu a{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:9px;color:var(--ink-2);font-weight:450;transition:background .25s var(--ease),color .25s var(--ease)}
@@ -1830,6 +1830,13 @@ function migliorDocumento(docs,tipo,oggiIso,soglie){
   }
   return best?{doc:best,info:bestInfo}:null;
 }
+// I documenti che un'impresa deve avere. Con una SOA valida (dalla classifica III) la patente a crediti
+// non serve: al suo posto conta la SOA. Se la SOA scade, torna a servire la patente.
+function tipiImpresaRichiesti(tipi,docs,oggiIso){
+  const soa=tipi.find(t=>t.id==='soa'),m=soa&&migliorDocumento(docs.filter(d=>d.tipoId==='soa'),soa,oggiIso);
+  const conSoa=!!m&&m.info.stato!=='scaduto';
+  return tipi.filter(t=>t.ambito==='azienda'&&t.obbligatorio==='si').map(t=>conSoa&&t.id==='patente_crediti'?soa:t);
+}
 function confrontoStato(a,b){
   const ord={scaduto:0,mancante:0,riferimento:1,scadenza:2,pianificare:3,valido:4};
   if(ord[a.stato]!==ord[b.stato]) return ord[a.stato]-ord[b.stato];
@@ -2083,6 +2090,8 @@ function autoverifica(){
    mettiBase(s.preventivi[0],s);const k=compensi(s),x=confrontoOrdini(s);
    t('rappresentanti: ricarico, in proporzione alle fatture, pagati fermi',compensoPreventivo(s.preventivi[0]).importo===500&&compensoPreventivo(s.preventivi[0]).senza===1&&k.map(y=>y.importo).join()==='250,90,1'&&k[0].entro==='2026-03-03'&&k[1].entro===null&&compensiDaPagare(k).length===1);
    t('ordini: ordinato contro fatturato',x.length===1&&x[0].ordinato===1500&&x[0].fatturato===1600&&x[0].resta===-100&&(cantiereDaConferma('lavori, rif. conferma d’ordine n. 3/2026',{tipo:'passiva',controparte:'Beta srl'},s)||{}).cantiereId==='k'&&!cantiereDaConferma('lavori 13/2026',{tipo:'passiva',controparte:'Beta srl'},s))}
+  {const tt=[{id:'patente_crediti',ambito:'azienda',obbligatorio:'si'},{id:'soa',ambito:'azienda',obbligatorio:'richiesta',validitaMesi:60}],r=d=>tipiImpresaRichiesti(tt,d,'2026-12-17').map(x=>x.id)+'';
+   t('SOA valida al posto della patente a crediti, scaduta no',r([])==='patente_crediti'&&r([{tipoId:'soa',dataScadenza:'2027-06-19'}])==='soa'&&r([{tipoId:'soa',dataScadenza:'2026-12-16'}])==='patente_crediti')}
   t('ordini: numerazione',numeroDopo([{anno:2026,numero:4},{anno:2025,numero:9}],2026)===5&&numeroDopo([],2026,{numero:23,anno:2026})===23&&codiceNumero('CO {n}/{anno}',3,2026)==='CO 3/2026');
   {const m=margini({righe:[{prezzo:16,costo:10,quantita:100},{prezzo:5,quantita:1}],scontoPct:10});t('ordini: margine con sconto, voci senza costo a parte',m.costo===1000&&m.ricavo===1440&&m.senza===1)}
   {const s={azienda:{legaleRappresentanteId:'l'},persone:[{id:'l'},{id:'m'},{id:'n'},{id:'x',consorziataId:'a'}]};
@@ -2102,7 +2111,7 @@ function autoverifica(){
 // (in coda, con ritardo per accorpare) e registra un'istantanea per annulla.
 // I documenti (blob) NON stanno qui: vedi ARCHIVIO. Qui solo i metadati.
 // ---------------------------------------------------------------------
-const VERSIONE_SCHEMA=10;
+const VERSIONE_SCHEMA=11;
 // Non cambiare mai questo nome: è la chiave con cui il browser conserva l'archivio. Cambiandolo,
 // i dati già salvati resterebbero nel browser ma l'applicazione non li troverebbe più.
 const NOME_DB='GestionalePavimass';
@@ -2287,6 +2296,11 @@ const migrazioni={
   },
   10:s=>{ // le scadenze si segnalano 30 giorni prima (prima erano 60, e 90 per «da pianificare»)
     s.impostazioni=s.impostazioni||{};s.impostazioni.soglie=Object.assign({},s.impostazioni.soglie,{scadenza:30,pianificare:30});return s;
+  },
+  11:s=>{ // la SOA ha il suo tipo (prima finiva fra gli «altri documenti», e «soa» era un sinonimo della patente)
+    for(const t of (s.tipiDocumento||[])) if(t.id==='patente_crediti') t.sinonimi=(t.sinonimi||[]).filter(x=>x!=='soa');
+    for(const d of (s.documenti||[])) if(d.tipoId==='altro_azienda'&&/\bsoa\b/i.test(d.titolo||'')) d.tipoId='soa';
+    return s;
   },
 };
 function migraStato(s){
@@ -3542,6 +3556,9 @@ AZIONI['tema']=()=>cicloTema();
 AZIONI['tema-imposta']=d=>{applicaTema(d.valore);stato.impostazioni.tema=ui.tema;salvaStato();render()};
 AZIONI['apri-ricerca']=()=>apriRicerca();
 AZIONI['tendina']=(d,t)=>{const box=t.closest('.tendina-box');const aperta=box.classList.contains('aperta');tutti('.tendina-box.aperta').forEach(x=>x.classList.remove('aperta'));if(!aperta)box.classList.add('aperta')};
+// con il puntatore sulla barra di sinistra la pagina non scorre mai: in fondo al menu ci pensa il CSS
+// (overscroll-behavior), qui il resto della barra e il menu che ci sta tutto
+el('.lato').addEventListener('wheel',e=>{const m=el('#menu');if(!e.ctrlKey&&!(m.contains(e.target)&&m.scrollHeight>m.clientHeight))e.preventDefault()},{passive:false});
 AZIONI['apri-menu']=()=>document.body.classList.add('menu-aperto');
 AZIONI['chiudi-menu']=()=>document.body.classList.remove('menu-aperto');
 AZIONI['vai']=d=>vai(d.href);
@@ -3652,8 +3669,8 @@ function scegliFile(opz){
 // L'app lo controlla all'avvio, ogni mezz'ora e quando torna in primo piano: se è diversa avvisa,
 // e «Aggiorna ora» scarica la pagina nuova scavalcando le copie del browser. I dati non si toccano.
 // ---------------------------------------------------------------------
-const VERSIONE_APP='419562b745';   // impronta del contenuto: dice se è cambiato qualcosa
-const NUMERO_VERSIONE='1.38'; // il numero per le persone: 1.0, 1.1…
+const VERSIONE_APP='c14425c03b';   // impronta del contenuto: dice se è cambiato qualcosa
+const NUMERO_VERSIONE='1.39'; // il numero per le persone: 1.0, 1.1…
 function appPubblicata(){return location.protocol==='https:'}
 async function controllaAggiornamento(manuale){
   if(!appPubblicata()){if(manuale)avviso('Il controllo funziona sull\'app pubblicata, non su questa copia locale');return null}
@@ -4643,13 +4660,15 @@ function checklistCantiere(c,opz){
     if(!lista) return true;
     if(v.bloccante||v.gruppo==='Sicurezza cantiere'||v.gruppo==='Richieste dalla committenza') return true;
     if(v.tipo&&(lista.tipiId||[]).includes(v.tipo.id)) return true;
+    // patente e SOA sono alternative: chiesta una, vale l'altra
+    if(v.tipo&&['soa','patente_crediti'].includes(v.tipo.id)&&(lista.tipiId||[]).some(x=>x==='soa'||x==='patente_crediti')) return true;
     if(v.modelloId&&(lista.modelliId||[]).includes(v.modelloId)) return true;
     return false;
   };
   const aggiungi=(v)=>{if(chiesto(v))voci.push(v)};
   // documenti d'impresa obbligatori
   const ditteQui=[{gruppo:'Impresa',soggetto:stato.azienda.ragioneSociale,soggettoTipo:'azienda',docs:documentiAzienda()},...affidamenti(c).map(a=>({gruppo:'Consorziate',soggetto:nomeConsorziata(a.consorziataId),soggettoTipo:'consorziata',consorziataId:a.consorziataId,docs:documentiDi('consorziata',a.consorziataId)}))];
-  for(const {docs:suoi,...ditta} of ditteQui) for(const t of stato.tipiDocumento.filter(t=>t.ambito==='azienda'&&t.obbligatorio==='si')){
+  for(const {docs:suoi,...ditta} of ditteQui) for(const t of tipiImpresaRichiesti(stato.tipiDocumento,suoi,oggiIso)){
     const docs=suoi.filter(d=>d.tipoId===t.id);
     const m=migliorDocumento(docs,t,oggiIso,s);
     let stato_='richiedere',motivo='';
@@ -6063,10 +6082,10 @@ function classificaFile(percorso){
   }
   if(migliore){out.personaId=migliore.per.id;fidPersona=Math.min(1,migliore.punteggio);out.motivi.push((fidPersona>=0.8?'nome ':'solo ')+'«'+migliore.trovati.join(' ')+'» nel percorso'+(fidPersona<0.8?': da confermare':''))}
   const cartelle=normalizzaTesto(segmenti.slice(0,-1).join('/'));
-  if(!out.personaId&&(/(^|\s)azienda|societa|ditta|impresa/.test(cartelle)||/durc|visura|patente|dvr|nomina rspp|nomina medico|cciaa|camerale|rspp/.test(p))){out.azienda=true;fidPersona=0.9;out.motivi.push('cartella o parola chiave aziendale')}
+  if(!out.personaId&&(/(^|\s)azienda|societa|ditta|impresa/.test(cartelle)||/durc|visura|patente|\bsoa\b|dvr|nomina rspp|nomina medico|cciaa|camerale|rspp/.test(p))){out.azienda=true;fidPersona=0.9;out.motivi.push('cartella o parola chiave aziendale')}
   // tipo: parole chiave, dalle più specifiche
   const regole=[
-    [/durc/,'durc'],[/visura|camerale|cciaa/,'visura'],[/patente/,'patente_crediti'],[/dvr|valutazione dei rischi|rischio chimico|rumore|vibrazion|stress|incendio/,'dvr'],[/nomina medico|medico competente/,'nomina_medico'],[/nomina rspp/,'nomina_rspp'],[/aggiornamento rspp|rspp/,'rspp_datore'],
+    [/durc/,'durc'],[/visura|camerale|cciaa/,'visura'],[/\bsoa\b/,'soa'],[/patente/,'patente_crediti'],[/dvr|valutazione dei rischi|rischio chimico|rumore|vibrazion|stress|incendio/,'dvr'],[/nomina medico|medico competente/,'nomina_medico'],[/nomina rspp/,'nomina_rspp'],[/aggiornamento rspp|rspp/,'rspp_datore'],
     [/\bpsc\b|piano di sicurezza e coordinamento/,'psc'],[/\bpos\b|piano operativo/,'pos'],[/apertura cantiere|denuncia/,'denuncia_apertura'],[/assegnazione|consorzio/,'assegnazione_consorzio'],[/subappalto|contratto d.?appalto|contratto di appalto|scrittura privata/,'contratto_cantiere'],[/conferma d.?ordine|conferma ordine|lettera d.?ordine|ordine di lavor|\bordine\b/,'ordine_cantiere'],[/computo|capitolato|elenco prezzi|offerta/,'offerta_cantiere'],[/stato (di )?avanzamento|\bsal\b|contabilita lavori/,'sal_cantiere'],[/verbale di (consegna|sopralluogo|coordinamento|fine lavori)|riunione di coordinamento/,'verbale_cantiere'],[/dichiarazione|autocertif/,'dichiarazione'],
     [/busta|cedolino|\blul\b/,'busta_paga'],[/visita medica|visitra medica|visita|idoneita/,'visita_medica'],[/unilav|assunzione|indeterminato|determinato/,'unilav'],[/permesso|soggiorno|questura/,'permesso_soggiorno'],[/passaporto/,'passaporto'],[/carta identita|carta-identita|identita|documenti|documento/,'carta_identita'],
     [/nomina|elezione/,'nomina_persona'],[/preposto/,'corso_preposto'],[/\brls\b/,'corso_rls'],[/primo soccorso|pronto soccorso|\bps\b|p s\b/,'primo_soccorso'],[/antincendio/,'antincendio_2'],[/aggiornamento/,'aggiornamento_rischio_alto'],[/rischio alto|sicurezza|formazione|16h|16 ore/,'rischio_alto_16'],[/\bple\b|piattaform/,'ple'],[/pimus|ponteggi/,'pimus'],[/\bdpi\b/,'consegna_dpi'],[/comunicazione inail|inail/,'altro_persona'],
@@ -8603,7 +8622,7 @@ function righePacchetto(c){
   const righe=ck.voci.filter(v=>v.stato!=='na').map(v=>({v,file:v.doc?(v.doc.file||[]):[],generati:generatiVoce(c,v)}));
   const oggiIso=oggi(),s=soglie();
   const facoltativo=(gruppo,t,docs,sogg,persona)=>{const m=migliorDocumento(docs,t,oggiIso,s);if(!m||!(m.doc.file||[]).length)return;righe.push({v:{gruppo,nome:t.nome,tipo:t,soggetto:sogg,persona,doc:m.doc,info:m.info,stato:m.info.stato==='scaduto'?'scaduto':'ok'},file:m.doc.file,generati:[],facoltativo:true})};
-  for(const t of stato.tipiDocumento.filter(t=>t.ambito==='azienda'&&(t.obbligatorio==='richiesta'||t.obbligatorio==='attrezzatura')))facoltativo('Impresa',t,documentiAzienda().filter(d=>d.tipoId===t.id),nomeImpresa()||'Impresa');
+  for(const t of stato.tipiDocumento.filter(t=>t.ambito==='azienda'&&(t.obbligatorio==='richiesta'||t.obbligatorio==='attrezzatura')&&!ck.voci.some(v=>v.tipo===t&&v.soggettoTipo==='azienda')))facoltativo('Impresa',t,documentiAzienda().filter(d=>d.tipoId===t.id),nomeImpresa()||'Impresa');
   for(const p of (c.operai||[]).map(id=>persona(id)).filter(Boolean))for(const t of stato.tipiDocumento.filter(t=>t.ambito==='persona'&&t.obbligatorio==='richiesta'))facoltativo('Operai',t,documentiPersona(p.id).filter(d=>d.tipoId===t.id),nomePersonaDitta(p),p);
   righe.forEach((x,i)=>{x.i=i});
   return righe;
@@ -9516,7 +9535,7 @@ function consorziateAttive(){return stato.consorziate.filter(c=>c.attiva!==false
 function operaiConsorziata(id){return stato.persone.filter(p=>p.consorziataId===id)}
 // dove persone di ditte diverse stanno nello stesso elenco, accanto al nome va la ditta
 function nomePersonaDitta(p){return nomePersona(p)+(p.consorziataId?' · '+nomeConsorziata(p.consorziataId):'')}
-function mancantiConsorziata(docs){return stato.tipiDocumento.filter(t=>t.ambito==='azienda'&&t.obbligatorio==='si'&&!docs.some(d=>d.tipoId===t.id))}
+function mancantiConsorziata(docs){return tipiImpresaRichiesti(stato.tipiDocumento,docs,oggi()).filter(t=>!docs.some(d=>d.tipoId===t.id))}
 function archivioDiConsorziata(c){return dittaDelBackup(c,ditte.filter(d=>d.id!==dittaAttiva))}
 
 VISTE.consorziate=function(r){
@@ -9554,7 +9573,7 @@ function schedaDocumentiConsorziata(c){
   const docs=tutti.filter(d=>mostra||!documentoSuperato(d)).map(d=>({d,info:infoDocumento(d),tipo:tipoDoc(d.tipoId)})).sort((a,b)=>ord.indexOf(a.info.stato)-ord.indexOf(b.info.stato)||(a.info.giorni||0)-(b.info.giorni||0));
   const righe=[...mancantiConsorziata(tutti).map(t=>({tipo:t,info:{},pid:c.id,st:'consorziata',motivo:'richiesto'})),...docs];
   return html`${vecchi?html`<div class="strumenti-tabella"><label class="spunta piccolo"><input type="checkbox" data-cambio="filtro-doc-persona-archiviati" ${mostra?'checked':''}> Mostra rinnovati (${vecchi})</label></div>`:''}
-  <div class="zona-drop piccola mb" data-azione="documento-nuovo" data-soggetto-tipo="consorziata" data-soggetto-id="${c.id}" data-drop-soggetto="consorziata:${c.id}">${icona('carica')}<div><b>Trascina qui un documento della ditta</b><br><span>DURC, visura, patente, DVR, nomine, polizza. Quelli degli operai vanno nella loro scheda.</span></div></div>
+  <div class="zona-drop piccola mb" data-azione="documento-nuovo" data-soggetto-tipo="consorziata" data-soggetto-id="${c.id}" data-drop-soggetto="consorziata:${c.id}">${icona('carica')}<div><b>Trascina qui un documento della ditta</b><br><span>DURC, visura, patente o SOA, DVR, nomine, polizza. Quelli degli operai vanno nella loro scheda.</span></div></div>
   ${gruppiDocumenti(righe,true)}`;
 }
 function schedaOperaiConsorziata(c){
@@ -9570,7 +9589,7 @@ AZIONI['filtro-operai-cessati']=(d,t)=>{ui.filtri.operaiCessati=t.checked;render
 function schedaDatiConsorziata(c){
   const v=valoreODaCompilare,modifica=html`<a class="vai" data-azione="consorziata-modifica" data-id="${c.id}">Modifica</a>`;
   const scheda=(t,righe)=>html`<div class="guscio c-6"><div class="scheda"><div class="intesta"><h2>${t}</h2>${modifica}</div><dl class="dati-doc">${righe.map(([k,x])=>html`<dt>${k}</dt><dd>${x}</dd>`)}</dl></div></div>`;
-  return html`<div class="bento">${scheda('Ditta',[['Forma giuridica',v(c.formaGiuridica)],['Partita IVA',v(c.piva)],['Codice fiscale',v(c.cf)],['Sede',v(indirizzoTesto(c.indirizzo))],['REA',v(c.rea)],['INAIL',v(c.inail)],['INPS',v(c.inps)],['Cassa Edile',v(c.cassaEdile)],['Patente a crediti',v(c.patente)]])}
+  return html`<div class="bento">${scheda('Ditta',[['Forma giuridica',v(c.formaGiuridica)],['Partita IVA',v(c.piva)],['Codice fiscale',v(c.cf)],['Sede',v(indirizzoTesto(c.indirizzo))],['REA',v(c.rea)],['INAIL',v(c.inail)],['INPS',v(c.inps)],['Cassa Edile',v(c.cassaEdile)],['Patente a crediti',c.patente||(tipiImpresaRichiesti(stato.tipiDocumento,documentiDi('consorziata',c.id),oggi()).some(t=>t.id==='soa')?'non serve, ha la SOA':v(null))]])}
   ${scheda('Contatti e consorzio',[['Legale rappresentante',v(c.legaleRappresentante)],['Telefono',c.telefono?contattoCliccabile('tel',c.telefono):daCompilare()],['Email',c.email?contattoCliccabile('mail',c.email):daCompilare()],['PEC',c.pec?contattoCliccabile('mail',c.pec):daCompilare()],['Attività',v(c.attivita)],['Nel consorzio dal',v(c.dataAdesione,fData)],['Pagamento',c.pagamento||testiOrdini().pagamento],['Listini',stato.listini.some(l=>l.consorziataId===c.id)?stato.listini.filter(l=>l.consorziataId===c.id).map(l=>html`<a href="#/preventivi/listino/${l.id}">${nomeListino(l)}</a> `):html`<span class="silenzioso">nessuno</span>`]])}
   ${c.note?html`<div class="guscio c-12"><div class="scheda"><div class="intesta"><h2>Note</h2></div><p>${c.note}</p></div></div>`:''}</div>`;
 }
@@ -12901,7 +12920,8 @@ const TIPI_DOCUMENTO_INIZIALI=[
   {id:'durc',nome:'DURC',ambito:'azienda',validitaMesi:null,validitaGiorni:120,obbligatorio:'si',bloccaIdoneita:false,categoria:'impresa',note:'Validità 120 giorni dall\'emissione.',sinonimi:['durc','regolarità contributiva','documento unico di regolarità contributiva']},
   {id:'visura',nome:'Visura Camerale',ambito:'azienda',validitaMesi:null,obbligatorio:'si',bloccaIdoneita:false,categoria:'impresa',note:'Nessuna scadenza, ma le committenze la vogliono recente (6 mesi).',recenteMesi:6,sinonimi:['visura','visura camerale','visura cciaa','camera di commercio']},
   {id:'cciaa',nome:'Certificato Iscrizione CCIAA',ambito:'azienda',validitaMesi:null,obbligatorio:'richiesta',bloccaIdoneita:false,categoria:'impresa',note:'Come la visura: a richiesta.',recenteMesi:6,sinonimi:['cciaa','certificato camera di commercio','iscrizione cciaa']},
-  {id:'patente_crediti',nome:'Patente a Crediti',ambito:'azienda',validitaMesi:null,obbligatorio:'si',bloccaIdoneita:false,categoria:'impresa',note:'Nessuna scadenza: si verifica il saldo punti.',sinonimi:['patente a crediti','patente crediti','patente edilizia','soa']},
+  {id:'patente_crediti',nome:'Patente a Crediti',ambito:'azienda',validitaMesi:null,obbligatorio:'si',bloccaIdoneita:false,categoria:'impresa',note:'Nessuna scadenza: si verifica il saldo punti.',sinonimi:['patente a crediti','patente crediti','patente edilizia']},
+  {id:'soa',nome:'Attestazione SOA (dalla classifica III)',ambito:'azienda',validitaMesi:60,obbligatorio:'richiesta',bloccaIdoneita:false,categoria:'impresa',note:'Finché è valida sostituisce la patente a crediti (art. 27 c. 15 D.Lgs. 81/08). Se la classifica è I o II non basta: usa «Altro documento aziendale». Dura 5 anni, con verifica al terzo: come scadenza scrivi la prima delle due.',sinonimi:['soa','attestazione soa']},
   {id:'dvr',nome:'DVR',ambito:'azienda',validitaMesi:null,obbligatorio:'si',bloccaIdoneita:false,categoria:'sicurezza',sinonimi:['dvr','valutazione dei rischi','documento di valutazione dei rischi']},
   {id:'nomina_rspp',nome:'Nomina RSPP',ambito:'azienda',validitaMesi:null,obbligatorio:'si',bloccaIdoneita:false,categoria:'nomina',sinonimi:['nomina rspp']},
   {id:'nomina_medico',nome:'Nomina Medico Competente',ambito:'azienda',validitaMesi:null,obbligatorio:'si',bloccaIdoneita:false,categoria:'nomina',sinonimi:['nomina medico','nomina medico competente','medico competente']},
