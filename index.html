@@ -3375,8 +3375,7 @@ const MENU=[
   {id:'consorziate',testo:'Consorziate',icona:'azienda',gruppo:'Lavori',se:()=>eConsorzio()},
   {id:'clienti',testo:'Clienti',icona:'clienti',gruppo:'Lavori'},
   {id:'preventivi',testo:'Preventivi',icona:'preventivi',gruppo:'Lavori'},
-  {id:'conferme',testo:'Conferme d’ordine',icona:'documenti',gruppo:'Lavori',se:()=>eConsorzio()},
-  {id:'contratti',testo:'Contratti',icona:'firma',gruppo:'Lavori',se:()=>eConsorzio()},
+  {id:'conferme',testo:'Ordini e contratti',icona:'firma',gruppo:'Lavori',alias:['contratti'],se:()=>eConsorzio()},
   {id:'rappresentanti',testo:'Rappresentanti',icona:'persona',gruppo:'Lavori',se:()=>eConsorzio()},
   {id:'documenti',testo:'Documenti',icona:'documenti',gruppo:'Amministrazione'},
   {id:'budget',testo:'Budget',icona:'budget',gruppo:'Amministrazione'},
@@ -3451,6 +3450,8 @@ function render(){
   cont.classList.toggle('fermo',stessaPagina);cont.classList.toggle('cambio-linguetta',stessaPagina&&ui.ultimaRotta!==location.hash);
   ui.ultimaRotta=location.hash;ui.ultimaSezione=r.sezione;ui.ultimoTitolo=titolo;
   if(ui.montaggi){for(const f of ui.montaggi)try{f(cont)}catch(e){console.error(e)}ui.montaggi=null}
+  // se le linguette non ci stanno tutte, quella aperta resta in vista
+  for(const a of tutti('.linguette .attiva',cont)){const b=a.parentNode;b.scrollLeft+=a.getBoundingClientRect().left-b.getBoundingClientRect().left-(b.clientWidth-a.offsetWidth)/2}
   aggiornaSpie();
   disegnaBriciole(r);
   document.title=titoloPagina(r);
@@ -3674,8 +3675,8 @@ function scegliFile(opz){
 // L'app lo controlla all'avvio, ogni mezz'ora e quando torna in primo piano: se è diversa avvisa,
 // e «Aggiorna ora» scarica la pagina nuova scavalcando le copie del browser. I dati non si toccano.
 // ---------------------------------------------------------------------
-const VERSIONE_APP='bb26fe8388';   // impronta del contenuto: dice se è cambiato qualcosa
-const NUMERO_VERSIONE='1.40'; // il numero per le persone: 1.0, 1.1…
+const VERSIONE_APP='d84246433f';   // impronta del contenuto: dice se è cambiato qualcosa
+const NUMERO_VERSIONE='1.41'; // il numero per le persone: 1.0, 1.1…
 function appPubblicata(){return location.protocol==='https:'}
 async function controllaAggiornamento(manuale){
   if(!appPubblicata()){if(manuale)avviso('Il controllo funziona sull\'app pubblicata, non su questa copia locale');return null}
@@ -4820,8 +4821,8 @@ function vistaCantiere(id,r){
   ${av&&av.ritardo?html`<div class="avviso-inline attenzione">${icona('calendario')}<div class="corpo"><b>La fine era prevista il ${fData(c.dataFine)}.</b> Se i lavori sono finiti chiudi il cantiere, altrimenti sposta la fine lavori.</div><button class="pulsante piccolo primario" data-azione="cantiere-chiudi" data-id="${c.id}">Chiudi cantiere</button><button class="pulsante piccolo" data-azione="cantiere-sposta-fine" data-id="${c.id}">Sposta la fine</button></div>`:''}
   ${ck.urgenti.length&&!cantiereChiuso(c)?html`<div class="avviso-inline critico">${icona('errore')}<div class="corpo"><b>Prima dell'ingresso in cantiere:</b> ${ck.urgenti.map(v=>html`${v.soggetto}: ${v.nome}${v.motivo?' ('+v.motivo+')':''}`).reduce((a,b)=>html`${a} · ${b}`)}</div></div>`:''}
   ${(()=>{const m=motiviApertura(c);return m.length&&!c.denuncia.data&&!cantiereChiuso(c)?html`<div class="avviso-inline attenzione">${icona('attenzione')}<div class="corpo"><b>Serve la denuncia di apertura cantiere:</b> ${m.join(' e ')}.</div><button class="pulsante piccolo" data-azione="apertura-stampa" data-id="${c.id}">${icona('stampa','piccola')}Prepara il foglio</button></div>`:''})()}
-  ${linguette('cantiere:'+c.id,[{id:'panoramica',testo:'Panoramica'},{id:'checklist',testo:'Documenti per la committenza',contatore:ck.pronti+'/'+ck.totale,critico:ck.urgenti.length>0},{id:'pagamenti',testo:'Pagamenti del mese'},...(eConsorzio()?[{id:'consorziate',testo:'Consorziate',contatore:affidamenti(c).length||null}]:[]),{id:'squadra',testo:eConsorzio()?'Squadra nostra':'Squadra',contatore:operaiPropri(c).length||null},{id:'scheda',testo:'Dati e figure'},{id:'documenti',testo:'Sicurezza e documenti'},{id:'economia',testo:'Economia'},{id:'diario',testo:'Diario e invii'}],ling)}
-  ${ling==='panoramica'?schedaCantierePanoramica(c,ck):ling==='scheda'?schedaCantiereAnagrafica(c):ling==='consorziate'?schedaCantiereConsorziate(c):ling==='squadra'?schedaCantiereSquadra(c):ling==='documenti'?schedaCantiereDocumenti(c):ling==='checklist'?schedaCantiereChecklist(c,ck):ling==='pagamenti'?schedaCantierePagamenti(c):ling==='economia'?schedaCantiereEconomia(c):schedaCantiereDiario(c)}`;
+  ${linguette('cantiere:'+c.id,[{id:'panoramica',testo:'Panoramica'},{id:'checklist',testo:'Documenti per la committenza',contatore:ck.pronti+'/'+ck.totale,critico:ck.urgenti.length>0},{id:'pagamenti',testo:'Pagamenti del mese'},...(eConsorzio()?[{id:'consorziate',testo:'Consorziate',contatore:affidamenti(c).length||null},{id:'ordini',testo:'Ordini e contratti',contatore:documentiOrdini().filter(x=>x.vivo&&x.k.cantiereId===c.id).length||null}]:[]),{id:'squadra',testo:eConsorzio()?'Squadra nostra':'Squadra',contatore:operaiPropri(c).length||null},{id:'scheda',testo:'Dati e figure'},{id:'documenti',testo:'Sicurezza e documenti'},{id:'economia',testo:'Economia'},{id:'diario',testo:'Diario e invii'}],ling)}
+  ${ling==='panoramica'?schedaCantierePanoramica(c,ck):ling==='scheda'?schedaCantiereAnagrafica(c):ling==='consorziate'?schedaCantiereConsorziate(c):ling==='ordini'?schedaCantiereOrdini(c):ling==='squadra'?schedaCantiereSquadra(c):ling==='documenti'?schedaCantiereDocumenti(c):ling==='checklist'?schedaCantiereChecklist(c,ck):ling==='pagamenti'?schedaCantierePagamenti(c):ling==='economia'?schedaCantiereEconomia(c):schedaCantiereDiario(c)}`;
 }
 function schedaCantierePanoramica(c,ck){
   // documenti pronti persona per persona (dalla checklist), più l'impresa
@@ -6692,13 +6693,10 @@ const pillolaContratto=k=>pillolaGenerica(STATI_CONTRATTO[k.stato],k.stato==='fi
 VISTE.contratti=function(r){
   if(r.id==='modelli') return vistaModelliContratto();
   if(r.id) return vistaContratto(r.id);
-  const attesa=stato.contratti.filter(k=>k.stato==='inviato').length;
-  const testa=html`<div class="testata"><div><div class="occhiello">Lavori</div><h1>Contratti</h1><p class="sotto">${attesa?plurale(attesa,'aspetta la firma','aspettano la firma'):'I contratti con le consorziate e gli accordi con i rappresentanti'}</p></div><div class="azioni"><a class="pulsante" href="#/contratti/modelli">Modelli</a><button class="pulsante primario" data-azione="contratto-nuovo">Nuovo contratto<span class="manopola">${icona('piu','piccola')}</span></button></div></div>`;
-  if(!stato.contratti.length) return html`${testa}${vuoto({icona:'firma',titolo:'Nessun contratto',testo:'Si preparano da una conferma d’ordine, con i dati già dentro. Oppure falli a mano.',azione:{testo:'Nuovo contratto',azione:'contratto-nuovo'}})}`;
-  return html`${testa}${tabella({id:'contratti',righe:stato.contratti.slice().sort((a,b)=>b.data.localeCompare(a.data)),href:k=>'#/contratti/'+k.id,colonne:[{chiave:'n',titolo:'Numero',principale:true,valore:k=>k.codice,formatta:k=>html`<b>${k.codice}</b>`},{chiave:'data',titolo:'Data',valore:k=>k.data,formatta:k=>fData(k.data)},{chiave:'d',titolo:'Con',valore:k=>nomeParte(k)},{chiave:'c',titolo:'Cantiere',valore:k=>k.rappresentanteId?'Accordo':nomeCantiere(k.cantiereId)},{chiave:'s',titolo:'Stato',valore:k=>k.stato,formatta:k=>pillolaContratto(k)},{chiave:'t',titolo:'Importo',num:true,valore:k=>importoContratto(k)||0,formatta:k=>importoContratto(k)!=null?fEuro(importoContratto(k)):'—'}]})}`;
+  return vistaOrdini();
 };
 function vistaContratto(id){
-  const k=perId('contratti',id);if(!k)return html`<div class="vuoto">${icona('attenzione')}<h3>Contratto non trovato</h3><a class="pulsante" href="#/contratti">Elenco</a></div>`;
+  const k=perId('contratti',id);if(!k)return html`<div class="vuoto">${icona('attenzione')}<h3>Contratto non trovato</h3><a class="pulsante" href="#/conferme">Elenco</a></div>`;
   const blocco=k.stato!=='bozza',c=cantiere(k.cantiereId),o=perId('conferme',k.confermaId),f=k.fileId&&fileMeta(k.fileId),imp=importoContratto(k),manca=blocco?[]:mancantiContratto(k),flusso=['bozza','inviato','firmato'],passo=flusso.indexOf(k.stato);
   const r=(et,v)=>html`<div class="campo"><span class="etichetta-campo">${et}</span><div>${v||daCompilare()}</div></div>`;
   return html`<div class="editor-prev"><div class="col-prev">
@@ -6740,7 +6738,7 @@ AZIONI['contratto-firmato']=async d=>{const fs=await scegliFile({multipli:false,
 AZIONI['contratto-firmato-togli']=async d=>{if(await conferma('Togliere il PDF dal contratto?',{ok:'Togli',pericolo:true}))esegui('Tolto il PDF del contratto',s=>{s.contratti.find(x=>x.id===d.id).fileId=null;cestinaFileOrfani(s)})};
 AZIONI['contratto-stampa']=d=>{const k=perId('contratti',d.id);anteprimaStampa({titolo:(k.rappresentanteId?'Accordo ':'Contratto ')+k.codice.replace(/\//g,'-')+' '+nomeParte(k),doc:docContratto(k),riferimento:k.rappresentanteId?'':nomeCantiere(k.cantiereId)})};
 function vistaModelliContratto(){
-  return html`<div class="testata"><div><div class="occhiello"><a href="#/contratti">Contratti</a></div><h1>Modelli</h1><p class="sotto">Cambiare un modello vale per i contratti nuovi: quelli già fatti restano come sono.</p></div><div class="azioni"><button class="pulsante primario" data-azione="contratto-modello">Nuovo modello<span class="manopola">${icona('piu','piccola')}</span></button></div></div>
+  return html`<div class="testata"><div><div class="occhiello"><a href="#/conferme">Ordini e contratti</a></div><h1>Modelli di contratto</h1><p class="sotto">Cambiare un modello vale per i contratti nuovi: quelli già fatti restano come sono.</p></div><div class="azioni"><button class="pulsante primario" data-azione="contratto-modello">Nuovo modello<span class="manopola">${icona('piu','piccola')}</span></button></div></div>
   ${stato.modelliContratto.length?html`<div class="griglia due">${stato.modelliContratto.map(m=>{const n=stato.contratti.filter(k=>k.modelloId===m.id).length;return html`<div class="scheda"><h3>${m.nome} <span class="azioni"><button class="pulsante piccolo" data-azione="contratto-modello" data-id="${m.id}">${icona('modifica','piccola')}Modifica</button></span></h3><p class="piccolo secondario">${m.per==='rappresentante'?'Per i rappresentanti · ':''}${n?plurale(n,'contratto fatto','contratti fatti'):'Mai usato'}</p></div>`})}</div>`:vuoto({icona:'firma',titolo:'Nessun modello',testo:'Incolla qui il testo del contratto che usi di solito.',azione:{testo:'Nuovo modello',azione:'contratto-modello'}})}`;
 }
 AZIONI['contratto-modello']=async d=>{
@@ -6904,11 +6902,12 @@ AZIONI['conferme-da-preventivo']=async d=>{
   const conto=ditte.map(id=>{const righe=righePerConsorziata(p,id);return nomeConsorziata(id)+': '+plurale(righe.length,'voce','voci')+', '+fEuro(totaliPreventivo({righe}).totale)});
   if(!(await conferma((p.stato==='accettato'?'':'Il preventivo non è ancora accettato. ')+'Preparo in bozza '+conto.join('; ')+'.',{ok:'Prepara'})))return;
   let fatte;esegui(ditte.length===1?'Nuova conferma d’ordine':'Nuove conferme d’ordine',s=>{fatte=ditte.map(id=>nuovaConferma(s,{consorziataId:id,cantiereId:p.cantiereId,preventivoId:p.id,righe:righePerConsorziata(p,id)}).id)});
-  vai(fatte.length===1?'conferme/'+fatte[0]:'conferme');
+  if(fatte.length===1)vai('conferme/'+fatte[0]);else apriOrdiniCantiere(p.cantiereId);
 };
 AZIONI['conferma-nuova']=async d=>{
-  let x={consorziataId:d.ditta,cantiereId:d.cantiere};
-  if(!d.ditta){x=await dialogoModulo('Nuova conferma d’ordine',[{nome:'consorziataId',etichetta:'Consorziata',tipo:'select',obbligatorio:true,opzioni:consorziateAttive().map(c=>({v:c.id,t:c.ragioneSociale}))},{nome:'cantiereId',etichetta:'Cantiere',tipo:'select',obbligatorio:true,opzioni:stato.cantieri.filter(c=>!cantiereChiuso(c)).map(c=>({v:c.id,t:c.nome}))}],{});if(!x)return}
+  const campi=[...(d.ditta?[]:[{nome:'consorziataId',etichetta:'Consorziata',tipo:'select',obbligatorio:true,opzioni:consorziateAttive().map(c=>({v:c.id,t:c.ragioneSociale}))}]),...(d.cantiere?[]:[{nome:'cantiereId',etichetta:'Cantiere',tipo:'select',obbligatorio:true,opzioni:stato.cantieri.filter(c=>!cantiereChiuso(c)).map(c=>({v:c.id,t:c.nome}))}])];
+  const v=campi.length?await dialogoModulo('Nuova conferma d’ordine',campi,{}):{};if(!v)return;
+  const x={consorziataId:d.ditta,cantiereId:d.cantiere,...v};
   let id;esegui('Nuova conferma d’ordine',s=>{id=nuovaConferma(s,x).id});vai('conferme/'+id);
 };
 const pillolaConferma=k=>pillolaGenerica(STATI_CONFERMA[k.stato],k.stato==='accettata'?'valido':k.stato==='inviata'?'pianificare':'neutro');
@@ -6939,7 +6938,7 @@ function esitoConfronto(x){
 }
 function vistaConfronto(){
   const xs=confrontoOrdini().sort((a,b)=>a.resta-b.resta),su=xs.filter(x=>x.cantiereId&&x.resta<-0.01);
-  return html`<div class="briciole"><a href="#/conferme">Conferme d’ordine</a> › Ordinato e fatturato</div><div class="testata"><div><h1>Ordinato e fatturato</h1><p class="sotto">${su.length?html`<b class="bad-t">${fEuro(-somma(su,x=>x.resta))}</b> fatturati in più di quanto ordinato`:'Quello che hai ordinato a ogni consorziata e quello che ti ha fatturato, IVA esclusa'}</p></div></div>
+  return html`<div class="briciole"><a href="#/conferme">Ordini e contratti</a> › Ordinato e fatturato</div><div class="testata"><div><h1>Ordinato e fatturato</h1><p class="sotto">${su.length?html`<b class="bad-t">${fEuro(-somma(su,x=>x.resta))}</b> fatturati in più di quanto ordinato`:'Quello che hai ordinato a ogni consorziata e quello che ti ha fatturato, IVA esclusa'}</p></div></div>
   ${xs.length?tabella({id:'confronto-ordini',righe:xs,colonne:[
     {chiave:'d',titolo:'Consorziata',principale:true,valore:x=>nomeConsorziata(x.consorziataId),formatta:x=>html`<b>${nomeConsorziata(x.consorziataId)}</b>`},
     {chiave:'c',titolo:'Cantiere',valore:x=>x.cantiereId?nomeCantiere(x.cantiereId):'',formatta:x=>x.cantiereId?html`<a href="#/cantieri/${x.cantiereId}">${nomeCantiere(x.cantiereId)}</a>`:html`<span class="da-compilare">non assegnato</span>`},
@@ -6951,11 +6950,54 @@ function vistaConfronto(){
 VISTE.conferme=function(r){
   if(r.id==='confronto') return vistaConfronto();
   if(r.id) return vistaConferma(r.id);
-  const righe=stato.conferme.map(k=>({k,tot:totaliPreventivo(k).totale})),vive=righe.filter(x=>x.k.stato!=='annullata'),attesa=vive.filter(x=>x.k.stato==='inviata').length;
-  const testa=html`<div class="testata"><div><div class="occhiello">Lavori</div><h1>Conferme d’ordine</h1><p class="sotto">${vive.length?html`<b>${fEuro(somma(vive,x=>x.tot),0)}</b> ordinati alle consorziate${attesa?' · '+plurale(attesa,'aspetta la firma','aspettano la firma'):''}`:'Gli ordini alle consorziate, uno per ditta'}</p></div><div class="azioni"><a class="pulsante" href="#/conferme/confronto">Ordinato e fatturato</a><button class="pulsante primario" data-azione="conferma-nuova">Nuova conferma<span class="manopola">${icona('piu','piccola')}</span></button></div></div>`;
-  if(!righe.length) return html`${testa}${vuoto({icona:'documenti',titolo:'Nessuna conferma d’ordine',testo:'Si preparano da sole da un preventivo, quando hai scelto chi fa ogni lavorazione. Oppure falla a mano.',azione:{testo:'Nuova conferma',azione:'conferma-nuova'}})}`;
-  return html`${testa}${tabella({id:'conferme',righe,href:x=>'#/conferme/'+x.k.id,colonne:[{chiave:'n',titolo:'Numero',principale:true,valore:x=>x.k.data+pad2(x.k.numero),formatta:x=>html`<b>${x.k.codice}</b>`},{chiave:'data',titolo:'Data',valore:x=>x.k.data,formatta:x=>fData(x.k.data)},{chiave:'d',titolo:'Consorziata',valore:x=>nomeConsorziata(x.k.consorziataId)},{chiave:'c',titolo:'Cantiere',valore:x=>nomeCantiere(x.k.cantiereId)},{chiave:'s',titolo:'Stato',valore:x=>x.k.stato,formatta:x=>pillolaConferma(x.k)},{chiave:'t',titolo:'Totale',num:true,valore:x=>x.tot,formatta:x=>fEuro(x.tot)}]})}`;
+  return vistaOrdini();
 };
+// ---- ordini e contratti: un elenco solo, e gli stessi documenti nel cantiere e nella consorziata ----
+// Una riga per documento, con lo stesso aspetto per conferme, contratti e accordi coi rappresentanti.
+function documentiOrdini(s){
+  return [...(s||stato).conferme.map(k=>({k,tipo:'conferma',href:'conferme/'+k.id,firma:k.stato==='inviata',vivo:k.stato!=='annullata'})),
+    ...(s||stato).contratti.map(k=>({k,tipo:k.rappresentanteId?'accordo':'contratto',href:'contratti/'+k.id,firma:k.stato==='inviato',vivo:k.stato!=='annullato'}))];
+}
+const TIPI_ORDINE={conferma:'Conferma d’ordine',contratto:'Contratto',accordo:'Accordo'};
+const importoOrdine=x=>x.tipo==='conferma'?totaliPreventivo(x.k).totale:importoContratto(x.k);
+const pillolaOrdine=x=>x.tipo==='conferma'?pillolaConferma(x.k):pillolaContratto(x.k);
+function vistaOrdini(){
+  const tutti=documentiOrdini(),f=ui.filtri.ordini=ui.filtri.ordini||{mostra:'tutti',ditta:''},firma=x=>f.mostra==='firma'?x.firma:f.mostra==='tutti'||(f.mostra==='conferma')===(x.tipo==='conferma');
+  const righe=tutti.filter(x=>firma(x)&&(!f.ditta||x.k.consorziataId===f.ditta)).sort((a,b)=>b.k.data.localeCompare(a.k.data)||b.k.numero-a.k.numero);
+  const ordinato=somma(confrontoOrdini().filter(x=>!f.ditta||x.consorziataId===f.ditta),x=>x.ordinato),attesa=tutti.filter(x=>x.firma&&(!f.ditta||x.k.consorziataId===f.ditta)).length;
+  const testa=html`<div class="testata"><div><div class="occhiello">Lavori</div><h1>Ordini e contratti</h1><p class="sotto">${tutti.length?html`<b>${fEuro(ordinato,0)}</b> ordinati ${f.ditta?'a '+nomeConsorziata(f.ditta):'alle consorziate'}${attesa?' · '+plurale(attesa,'aspetta la firma','aspettano la firma'):''}`:'Gli ordini e i contratti con le consorziate'}</p></div><div class="azioni"><a class="pulsante" href="#/conferme/confronto">Ordinato e fatturato</a><a class="pulsante" href="#/contratti/modelli">Modelli</a><button class="pulsante" data-azione="contratto-nuovo">Nuovo contratto</button><button class="pulsante primario" data-azione="conferma-nuova">Nuova conferma<span class="manopola">${icona('piu','piccola')}</span></button></div></div>`;
+  if(!tutti.length) return html`${testa}${vuoto({icona:'documenti',titolo:'Ancora nessun ordine',testo:'Le conferme d’ordine si preparano da sole da un preventivo, quando hai scelto chi fa ogni lavorazione. Il contratto si fa dalla conferma, con i dati già dentro.',azione:{testo:'Nuova conferma',azione:'conferma-nuova'}})}`;
+  const ditte=stato.consorziate.filter(c=>c.id===f.ditta||tutti.some(x=>x.k.consorziataId===c.id));
+  return html`${testa}<div class="strumenti-tabella"><div class="gruppo-pulsanti">${[['tutti','Tutti'],['conferma','Conferme'],['contratto','Contratti'],['firma','Da firmare']].map(([v,n])=>html`<button class="pulsante ${f.mostra===v?'attivo':''}" data-azione="ordini-mostra" data-valore="${v}">${n}</button>`)}</div><select data-cambio="ordini-ditta" aria-label="Consorziata"><option value="">Tutte le ditte</option>${ditte.map(c=>html`<option value="${c.id}" ${f.ditta===c.id?'selected':''}>${c.ragioneSociale}</option>`)}</select><span class="conteggio">${plurale(righe.length,'documento','documenti')}</span></div>
+  ${righe.length?tabella({id:'ordini',righe,href:x=>'#/'+x.href,classeRiga:x=>x.vivo?'':'secondario',colonne:[{chiave:'n',titolo:'Numero',principale:true,valore:x=>x.k.codice,formatta:x=>html`<span><b>${x.k.codice}</b><br><span class="piccolo secondario">${TIPI_ORDINE[x.tipo]}</span></span>`},{chiave:'data',titolo:'Data',valore:x=>x.k.data,formatta:x=>fData(x.k.data)},{chiave:'d',titolo:'Con',valore:x=>nomeParte(x.k)},{chiave:'c',titolo:'Cantiere',valore:x=>x.k.cantiereId?nomeCantiere(x.k.cantiereId):'',formatta:x=>x.k.cantiereId?nomeCantiere(x.k.cantiereId):'—'},{chiave:'s',titolo:'Stato',valore:x=>x.k.stato,formatta:pillolaOrdine},{chiave:'t',titolo:'Importo',num:true,valore:x=>importoOrdine(x)||0,formatta:x=>importoOrdine(x)!=null?html`<span style="white-space:nowrap">${fEuro(importoOrdine(x))}</span>`:'—'}]}):vuoto({icona:'documenti',titolo:f.mostra==='firma'?'Nessuno aspetta la firma':'Nessun documento',testo:'Cambia i filtri qui sopra per vedere gli altri.'})}`;
+}
+AZIONI['ordini-mostra']=d=>{ui.filtri.ordini.mostra=d.valore;render()};
+AZIONI['ordini-ditta']=(d,t)=>{ui.filtri.ordini.ditta=t.value;render()};
+// Una ditta in un cantiere: ogni conferma col suo contratto sotto, poi i contratti fatti senza conferma, in fondo i conti.
+function riquadroOrdini(cid,kid,testa,confronto){
+  const xs=documentiOrdini().filter(x=>x.k.consorziataId===cid&&(x.k.cantiereId||null)===kid).sort((a,b)=>b.vivo-a.vivo||a.k.data.localeCompare(b.k.data)),conf=xs.filter(x=>x.tipo==='conferma'),di=id=>xs.filter(x=>x.tipo==='contratto'&&x.k.confermaId===id);
+  const riga=(x,sotto)=>html`<li class="link" data-azione="vai" data-href="${x.href}"${sotto?html` style="padding-left:28px"`:''}><span class="spazio"><b>${x.k.codice}</b><br><span class="piccolo secondario">${TIPI_ORDINE[x.tipo]} · ${fData(x.k.data)}${importoOrdine(x)!=null?html` · <span style="white-space:nowrap">${fEuro(importoOrdine(x))}</span>`:''}</span></span>${pillolaOrdine(x)}</li>`;
+  const righe=[...conf.flatMap(x=>{const suoi=di(x.k.id);return [riga(x),...suoi.map(y=>riga(y,true)),x.vivo&&x.k.stato!=='bozza'&&!suoi.some(y=>y.vivo)?html`<li style="padding-left:28px"><button class="pulsante piccolo" data-azione="contratto-nuovo" data-conferma="${x.k.id}">${icona('firma','piccola')}Prepara il contratto</button></li>`:'']}),...xs.filter(x=>x.tipo==='contratto'&&!conf.some(y=>y.k.id===x.k.confermaId)).map(x=>riga(x))];
+  const y=confronto.find(z=>z.consorziataId===cid&&z.cantiereId===kid);
+  return html`<div class="guscio c-6"><div class="scheda"><div class="intesta">${testa}</div>
+    ${righe.length?html`<ul class="elenco-piatto">${righe}</ul>`:html`<p class="secondario">${kid?'Ancora nessun ordine.':'Fatture da assegnare a un cantiere.'}</p>`}
+    ${y?html`<dl class="dati-doc mt-s"><dt>Ordinato</dt><dd>${fEuro(y.ordinato)}${y.aMisura?' più voci a misura':''}</dd><dt>Ti ha fatturato</dt><dd>${fEuro(y.fatturato)} ${esitoConfronto(y)}</dd></dl>`:''}
+    ${kid?html`<div class="riga mt-s"><button class="pulsante piccolo" data-azione="conferma-nuova" data-cantiere="${kid}" data-ditta="${cid}">${icona('piu','piccola')}Conferma d’ordine</button><button class="pulsante piccolo" data-azione="contratto-nuovo" data-cantiere="${kid}" data-ditta="${cid}">${icona('piu','piccola')}Contratto</button></div>`:''}</div></div>`;
+}
+function schedaCantiereOrdini(c){
+  const confronto=confrontoOrdini(),ditte=unici([...affidamenti(c).map(a=>a.consorziataId),...documentiOrdini().filter(x=>x.k.cantiereId===c.id).map(x=>x.k.consorziataId),...confronto.filter(y=>y.cantiereId===c.id).map(y=>y.consorziataId)]).filter(Boolean);
+  if(!ditte.length) return vuoto({icona:'documenti',titolo:'Ancora nessun ordine',testo:'Scegli la consorziata: la conferma d’ordine e il contratto si fanno da qui.',azione:{testo:'Nuova conferma',azione:'conferma-nuova',dati:{cantiere:c.id}}});
+  return html`<div class="strumenti-tabella"><span class="secondario">Conferme e contratti di questo cantiere, ditta per ditta.</span><span class="spazio"></span><button class="pulsante" data-azione="conferma-nuova" data-cantiere="${c.id}">${icona('piu','piccola')}Ordine a un’altra ditta</button></div>
+  <div class="bento">${ditte.map(id=>riquadroOrdini(id,c.id,html`<a class="chi" href="#/consorziate/${id}">${siglaDitta(id)}<span><b>${nomeConsorziata(id)}</b></span></a>`,confronto))}</div>`;
+}
+function schedaConsorziataOrdini(c){
+  const confronto=confrontoOrdini(),suoi=confronto.filter(y=>y.consorziataId===c.id),data=kid=>(cantiere(kid)||{}).dataInizio||'';
+  const cc=unici([...documentiOrdini().filter(x=>x.k.consorziataId===c.id).map(x=>x.k.cantiereId||null),...suoi.map(y=>y.cantiereId)]).sort((a,b)=>!a-!b||cantiereChiuso(cantiere(a)||{})-cantiereChiuso(cantiere(b)||{})||data(b).localeCompare(data(a)));
+  if(!cc.length) return vuoto({icona:'documenti',titolo:'Ancora nessun ordine',testo:'Qui trovi le conferme d’ordine e i contratti di questa ditta, di tutti i cantieri.',azione:{testo:'Nuova conferma',azione:'conferma-nuova',dati:{ditta:c.id}}});
+  return html`<div class="strumenti-tabella"><span class="secondario"><b>${fEuro(somma(suoi,y=>y.ordinato))}</b> ordinati, <b>${fEuro(somma(suoi,y=>y.fatturato))}</b> fatturati</span><span class="spazio"></span><button class="pulsante" data-azione="conferma-nuova" data-ditta="${c.id}">${icona('piu','piccola')}Nuova conferma</button></div>
+  <div class="bento">${cc.map(kid=>riquadroOrdini(c.id,kid,kid?html`<h2><a href="#/cantieri/${kid}">${nomeCantiere(kid)}</a></h2>`:html`<h2>Senza cantiere</h2>`,confronto))}</div>`;
+}
+const apriOrdiniCantiere=id=>{ui.filtri['ling:cantiere:'+id]='ordini';vai('cantieri/'+id)};
 function vistaConferma(id){
   const k=perId('conferme',id);if(!k)return html`<div class="vuoto">${icona('attenzione')}<h3>Conferma non trovata</h3><a class="pulsante" href="#/conferme">Elenco</a></div>`;
   const tot=totaliPreventivo(k),blocco=k.stato!=='bozza',c=cantiere(k.cantiereId),flusso=[['bozza','Bozza'],['inviata','Inviata'],['accettata','Accettata']],passo=flusso.findIndex(x=>x[0]===k.stato),f=k.fileId&&fileMeta(k.fileId);
@@ -9572,8 +9614,8 @@ function vistaConsorziata(id){
   return html`<div class="briciole"><a href="#/consorziate">Consorziate</a> › ${c.ragioneSociale}</div>
   <div class="testata"><div class="testa-ditta"><button class="logo-ditta-bottone" data-azione="consorziata-logo" data-id="${c.id}" title="${c.logoImg?'Cambia il logo':'Aggiungi il logo'}" aria-label="${c.logoImg?'Cambia il logo':'Aggiungi il logo'} di ${c.ragioneSociale}">${siglaDitta(c.id,'grande')}${c.logoImg?'':html`<span class="piccolo">logo</span>`}</button><div><h1>${c.ragioneSociale}</h1><p class="sotto">${[c.attivita,c.attiva===false?'uscita dal consorzio':''].filter(Boolean).join(' · ')}${c.copiatoIl?html`${c.attivita?' · ':''}copiata dal suo archivio il ${fData(c.copiatoIl.slice(0,10))}`:''}</p></div></div>
     <div class="azioni">${arch?html`<button class="pulsante" data-azione="consorziata-copia" data-id="${c.id}" title="Copia qui operai e documenti validi dall'archivio di ${nomeDitta(arch)}">${icona('aggiorna','piccola')}${c.copiatoIl?'Aggiorna dal suo archivio':'Copia dal suo archivio'}</button>`:''}<button class="pulsante" data-azione="scadenzario-di" data-valore="${c.id}">${icona('scudo','piccola')}Scadenzario</button><button class="pulsante" data-azione="consorziata-modifica" data-id="${c.id}">${icona('modifica','piccola')}Modifica</button></div></div>
-  ${linguette('consorziata:'+c.id,[{id:'documenti',testo:'Documenti',contatore:n(suoi)||null,critico:true},{id:'operai',testo:'Operai',contatore:n(loro)||operaiConsorziata(c.id).filter(p=>p.attivo).length||null,critico:n(loro)>0},{id:'cantieri',testo:'Cantieri',contatore:stato.cantieri.filter(x=>!cantiereChiuso(x)&&affidamenti(x).some(a=>a.consorziataId===c.id)).length||null},{id:'dati',testo:'Dati'}],ling)}
-  ${ling==='operai'?schedaOperaiConsorziata(c):ling==='cantieri'?schedaCantieriConsorziata(c):ling==='dati'?schedaDatiConsorziata(c):schedaDocumentiConsorziata(c)}`;
+  ${linguette('consorziata:'+c.id,[{id:'documenti',testo:'Documenti',contatore:n(suoi)||null,critico:true},{id:'operai',testo:'Operai',contatore:n(loro)||operaiConsorziata(c.id).filter(p=>p.attivo).length||null,critico:n(loro)>0},{id:'cantieri',testo:'Cantieri',contatore:stato.cantieri.filter(x=>!cantiereChiuso(x)&&affidamenti(x).some(a=>a.consorziataId===c.id)).length||null},{id:'ordini',testo:'Ordini e contratti',contatore:documentiOrdini().filter(x=>x.vivo&&x.k.consorziataId===c.id).length||null},{id:'dati',testo:'Dati'}],ling)}
+  ${ling==='operai'?schedaOperaiConsorziata(c):ling==='cantieri'?schedaCantieriConsorziata(c):ling==='ordini'?schedaConsorziataOrdini(c):ling==='dati'?schedaDatiConsorziata(c):schedaDocumentiConsorziata(c)}`;
 }
 function schedaDocumentiConsorziata(c){
   const tutti=documentiDi('consorziata',c.id),vecchi=tutti.filter(documentoSuperato).length,mostra=!!ui.filtri.docPersonaArchiviati;
@@ -9728,7 +9770,7 @@ function operaiAffidamento(c,a){return (c.operai||[]).map(id=>persona(id)).filte
 const breviTipi=ids=>TIPI_LAVORAZIONE.filter(t=>(ids||[]).includes(t.id)).map(t=>t.breve);
 const periodoAffidamento=(c,a)=>{const x=a.dataInizio||c.dataInizio,y=a.dataFine||c.dataFine;return x||y?(x?fData(x):'…')+' → '+(y?fData(y):'…'):c.periodoTesto||'date da scrivere'};
 function schedaCantiereConsorziate(c){
-  const confronto=confrontoOrdini(),aff=affidamenti(c),di=t=>aff.find(a=>a.tipi.includes(t.id)),scoperte=tipiCantiere(c).filter(t=>!di(t));
+  const aff=affidamenti(c),di=t=>aff.find(a=>a.tipi.includes(t.id)),scoperte=tipiCantiere(c).filter(t=>!di(t));
   const libere=consorziateAttive().filter(x=>!aff.some(a=>a.consorziataId===x.id));
   return html`<div class="strumenti-tabella"><span class="secondario">${aff.length?plurale(aff.length,'ditta al lavoro','ditte al lavoro'):'Ogni lavorazione va a una ditta sola.'}</span><span class="spazio"></span>${libere.length?html`<button class="pulsante primario" data-azione="affidamento-nuovo" data-id="${c.id}">${icona('piu','piccola')}Aggiungi consorziata</button>`:''}</div>
   ${aff.length&&scoperte.length?html`<div class="avviso-inline attenzione">${icona('attenzione')}<div class="corpo"><b>Da affidare:</b> ${scoperte.map(t=>t.breve).join(', ')}.</div></div>`:''}
@@ -9737,9 +9779,7 @@ function schedaCantiereConsorziate(c){
       <p>${a.tipi.length?breviTipi(a.tipi).join(', '):daCompilare('lavorazioni da scegliere')}</p>${a.note?html`<p class="piccolo secondario">${a.note}</p>`:''}
       ${manca.length||scaduti.length?html`<p class="piccolo warn-t">Documenti della ditta: ${[...scaduti,...(manca.length?['manca '+manca.join(', ')]:[])].join(' · ')}</p>`:''}
       <ul class="elenco-piatto">${op.map(p=>{const i=idoneita(p);return html`<li class="link" data-azione="vai" data-href="operai/${p.id}">${avatar(p)}<span class="spazio"><b>${nomePersona(p)}</b><br><span class="piccolo secondario">${a.prepostoId===p.id?'Preposto':p.mansione||''}${i.idonea?'':html`${a.prepostoId===p.id||p.mansione?' · ':''}<span class="warn-t">${i.motivi.join('; ')}</span>`}</span></span>${i.idonea?html`<span class="pillola valido">${icona('ok')}Idoneo</span>`:html`<span class="pillola scaduto">${icona('blocco')}Non idoneo</span>`}</li>`})}${op.length?'':html`<li class="secondario">Nessun operaio scelto.</li>`}</ul>
-      <p class="piccolo mt-s">${stato.conferme.filter(k=>k.cantiereId===c.id&&k.consorziataId===a.consorziataId).map(k=>html`<a href="#/conferme/${k.id}">${k.codice}</a> · ${fEuro(totaliPreventivo(k).totale)} · ${STATI_CONFERMA[k.stato].toLowerCase()}<br>`)}<a class="vai" data-azione="conferma-nuova" data-cantiere="${c.id}" data-ditta="${a.consorziataId}">Nuova conferma d’ordine</a></p>
-      ${confronto.filter(y=>y.cantiereId===c.id&&y.consorziataId===a.consorziataId&&y.fatture.length).map(y=>html`<p class="piccolo mt-s"><a href="#/conferme/confronto">Ti ha fatturato</a> ${fEuro(y.fatturato)} su ${fEuro(y.ordinato)} ordinati ${esitoConfronto(y)}</p>`)}
-      <p class="piccolo mt-s">${stato.contratti.filter(k=>k.cantiereId===c.id&&k.consorziataId===a.consorziataId).map(k=>html`<a href="#/contratti/${k.id}">${k.codice}</a> · ${STATI_CONTRATTO[k.stato].toLowerCase()}<br>`)}<a class="vai" data-azione="contratto-nuovo" data-cantiere="${c.id}" data-ditta="${a.consorziataId}">Nuovo contratto</a></p>
+      <p class="piccolo mt-s"><a class="vai" data-azione="linguetta-cantiere" data-id="${c.id}" data-valore="ordini">Ordini e contratti ${icona('destra','piccola')}</a></p>
       ${a.nelSuoArchivio?html`<p class="piccolo secondario mt-s">${icona('ok','piccola')} Nell'archivio di ${nomeConsorziata(a.consorziataId)} dal ${fData(a.nelSuoArchivio.quando)}</p>`:arch?html`<div class="riga mt-s"><button class="pulsante piccolo" data-azione="affidamento-copia" data-id="${c.id}" data-ditta="${a.consorziataId}" title="Crea questo cantiere anche nell'archivio di ${nomeDitta(arch)}, con i suoi lavori e i suoi operai">${icona('copia','piccola')}Crea anche in ${nomeDitta(arch)}</button></div>`:''}</div></div>`})}</div>`
   :vuoto({icona:'azienda',titolo:'Nessuna consorziata in questo cantiere',testo:'Scegli chi fa i lavori: per ogni ditta le sue lavorazioni e i suoi operai.',azione:libere.length?{testo:'Aggiungi consorziata',azione:'affidamento-nuovo',dati:{id:c.id}}:null})}`;
 }

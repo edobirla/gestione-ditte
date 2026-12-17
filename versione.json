@@ -1,8 +1,15 @@
 {
- "versione": "1.40",
- "impronta": "bb26fe8388",
- "data": "2026-12-17T10:15:02+01:00",
+ "versione": "1.41",
+ "impronta": "d84246433f",
+ "data": "2026-12-17T10:24:09+01:00",
  "storico": [
+  {
+   "versione": "1.41",
+   "data": "2026-12-17T10:24:09+01:00",
+   "novita": [
+    "Nel consorzio conferme d'ordine e contratti stanno insieme: una linguetta «Ordini e contratti» nel cantiere e nella scheda della consorziata, e un solo elenco generale nel menu, con i filtri. Quando le linguette non ci stanno tutte, quella aperta resta in vista"
+   ]
+  },
   {
    "versione": "1.40",
    "data": "2026-12-17T10:15:02+01:00",
@@ -99,13 +106,6 @@
    "data": "2026-12-09T11:04:47+01:00",
    "novita": [
     "Fatture, presenze, PDF delle ore, POS e SwissTransfer"
-   ]
-  },
-  {
-   "versione": "1.26",
-   "data": "2026-11-17T23:46:59+01:00",
-   "novita": [
-    "Nelle tabelle da controllare tipo, mese e anno non sono più tagliati"
    ]
   }
  ]
