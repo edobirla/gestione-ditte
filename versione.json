@@ -1,8 +1,15 @@
 {
- "versione": "1.39",
- "impronta": "c14425c03b",
- "data": "2026-12-17T10:11:19+01:00",
+ "versione": "1.40",
+ "impronta": "bb26fe8388",
+ "data": "2026-12-17T10:15:02+01:00",
  "storico": [
+  {
+   "versione": "1.40",
+   "data": "2026-12-17T10:15:02+01:00",
+   "novita": [
+    "Sulla SOA si sceglie la classifica: dalla III in su la patente a crediti non viene più richiesta, con la I e la II sì. Corretto il salvataggio a mano dei documenti delle consorziate, che veniva rifiutato"
+   ]
+  },
   {
    "versione": "1.39",
    "data": "2026-12-17T10:11:19+01:00",
@@ -99,13 +106,6 @@
    "data": "2026-11-17T23:46:59+01:00",
    "novita": [
     "Nelle tabelle da controllare tipo, mese e anno non sono più tagliati"
-   ]
-  },
-  {
-   "versione": "1.25",
-   "data": "2026-11-17T20:48:00+01:00",
-   "novita": [
-    "Trascinamento ovunque, firma vettoriale, moduli Word, PSC letti meglio"
    ]
   }
  ]
