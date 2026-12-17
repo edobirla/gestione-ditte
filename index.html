@@ -42,6 +42,7 @@ MAPPA DELLE SEZIONI
   JS    ORDINI ............... solo per il consorzio: listini di rappresentanti e consorziate, conferme d'ordine, margine; testi e numerazione
   JS    PREVENTIVI ........... listino, editor, incolla da Excel, stampa, esportazioni
   JS    BUDGET ............... movimenti, quote per cantiere, quadratura, riepiloghi, grafici
+  JS    ELIMINA .............. un solo modo di eliminare: collegati, conferma scritta, niente riferimenti a vuoto
   JS    IMPOSTAZIONI ......... azienda, backup, peso, tipi documento, modelli, firme, soglie, esportazioni, azzeramento
   JS    STAMPA ............... impaginazione A4 in JS, anteprima, documenti (scadenzario, dichiarazioni, preventivo, libro presenze)
   JS    ESPORTA .............. XLSX, CSV, Markdown, pacchetto committenza, condivisione iOS
@@ -1216,15 +1217,13 @@ input.proposto,select.proposto{box-shadow:0 0 0 1.5px var(--accent) inset;backgr
 .doc.prev .prev-mittente{width:82mm;flex:none}
 .doc.prev .prev-mittente img{height:26mm;width:auto;display:block;margin:0 0 2mm}
 .doc.prev .prev-mittente .ind{font-style:italic;font-size:9.5pt;line-height:1.45;color:#111;margin:0 0 3mm}
-.doc.prev .prev-numero .barra{background:var(--m,#1F4E9C);color:#fff;font-size:10pt;padding:1.2mm 2.5mm;border-radius:1.5mm 1.5mm 0 0}
+.doc.prev .prev-numero .barra{background:var(--m,#1F4E9C);color:#fff;font-size:10pt;padding:1.2mm 2.5mm;border-radius:1.5mm 1.5mm 0 0;border:0;min-height:0;position:static}
 .doc.prev .prev-numero .celle{display:flex;flex-wrap:wrap;background:var(--m-chiaro,#DCE7F6);border-radius:0 0 1.5mm 1.5mm;padding:1mm 0}
 .doc.prev .prev-numero .celle>div{width:50%;padding:.8mm 2.5mm}
 .doc.prev .prev-numero .celle .et{display:block;font-size:6.5pt;color:var(--m,#1F4E9C);font-weight:700}
 .doc.prev .prev-numero .celle .vl{font-size:10pt;font-weight:700;display:block;text-align:right}
 .doc.prev .prev-destinatario{flex:1;display:flex;flex-direction:column;gap:3mm}
-.doc.prev .prev-condizioni{display:flex;gap:4mm;margin:0 0 2.5mm}
-.doc.prev .prev-condizioni .riq-prev{flex:1}
-.doc.prev .prev-condizioni .riq-prev:first-child{width:82mm;flex:none}
+.doc.prev .prev-condizioni{display:flex;flex-direction:column;gap:2mm;margin-top:auto} /* accanto al riquadro «Preventivo» */
 .doc.prev .riq-prev{background:var(--m-chiaro,#DCE7F6);border-radius:2mm;padding:1.2mm 3mm}
 .doc.prev .riq-prev .et{display:block;font-size:6.5pt;font-weight:700;color:var(--m,#1F4E9C)}
 .doc.prev .riq-prev .vl{font-size:10pt;line-height:1.4}
@@ -2024,6 +2023,10 @@ function quoteMovimentoPerCantiere(m){
   return [];
 }
 function importoConSegno(m){const v=+m.imponibile||0;return m.tipo==='nota_credito'?-v:v}
+// la nota di credito di un fornitore abbassa i costi, la nostra abbassa le entrate
+const eUscita=m=>m.tipo==='uscita'||(m.tipo==='nota_credito'&&m.notaSu==='uscita');
+const entrateNette=ms=>somma(ms.filter(m=>!eUscita(m)),importoConSegno);
+const usciteNette=ms=>somma(ms.filter(eUscita),importoConSegno);
 function economiaCantiere(cantiereId,movimenti){
   let entrate=0,uscite=0,note=0;const collegati=[];
   for(const m of movimenti){
@@ -2112,6 +2115,7 @@ function autoverifica(){
   t('presenze ferie contate',calc.perCodice.FE===1);
   const eco=economiaCantiere('c1',[{tipo:'entrata',imponibile:1000,quote:[{cantiereId:'c1',importo:600},{cantiereId:'c2',importo:400}]},{tipo:'uscita',imponibile:200,cantiereId:'c1'},{tipo:'nota_credito',imponibile:50,cantiereId:'c1'}]);
   t('economia cantiere margine 350',eco.margine===350);
+  {const ms=[{tipo:'entrata',imponibile:1000},{tipo:'nota_credito',imponibile:100},{tipo:'uscita',imponibile:300},{tipo:'nota_credito',notaSu:'uscita',imponibile:50}];t('nota del fornitore sui costi, la nostra sulle entrate',entrateNette(ms)===900&&usciteNette(ms)===250)}
   t('checkQuote differenza',checkQuote({imponibile:100,quote:[{importo:60},{importo:30}]}).differenza===10);
   {const o=proponiDatiDaPsc('Oggetto dei lavori: Scuola media\nCIG: Z1A2B3C4D5 CUP J12F34000560001\nImporto complessivo dei lavori: € 450.000,00\nData presunta di inizio lavori: 10/08/2026');
    t('PSC: CIG, CUP, importo e inizio',o.cig==='Z1A2B3C4D5'&&o.cup==='J12F34000560001'&&o.importoLavori===450000&&o.dataInizio==='2026-08-10')}
@@ -2151,6 +2155,9 @@ function autoverifica(){
    t('ordini: si propone solo chi fa quella lavorazione',ditteChe(1,s).map(c=>c.id)+''==='a'&&ditteChe(2,s).map(c=>c.id)+''==='c'&&ditteChe(7,s).length===3&&due.consorziataId==='c'&&['Battiscopa in legno','Massetto per gradini','Posa parquet','Gradino in gres','Trasporto'].map(x=>lavorazioniDi(x)[0]).join()==='6,1,3,5,')}
   {const s={lavorazioni:[],listino:[],consorziate:[{id:'a'},{id:'b'}],cantieri:[{id:'k',tipi:['m_autolivellante','p_gres']}],conferme:[{id:'o',preventivoId:'p',consorziataId:'a',stato:'inviata'},{id:'z',preventivoId:'altro',consorziataId:'b',stato:'inviata'}],contratti:[{id:'t',confermaId:'o'}]},p={id:'p',stato:'accettato',righe:[{consorziataId:'a',descrizione:'Massetto premiscelato autolivellante'},{consorziataId:'a',descrizione:'Massetto a mano'},{consorziataId:'b',descrizione:'Posa pavimento in gres'}]};
    collegaCantiere(s,p,'k');const af=s.cantieri[0].affidamenti;
+   const e={lavorazioni:[],listino:[],clienti:[{id:'c',ragioneSociale:'Ditta Esempio',piva:'1'}],cantieri:[{id:'k',committenteId:'c'}],preventivi:[{id:'p',cantiereId:'k',clienteId:'c',righe:[{quantita:2,prezzo:50}]}],conferme:[{id:'o',preventivoId:'p',cantiereId:'k',righe:[{quantita:1,prezzo:30}]}],contratti:[{id:'t',confermaId:'o',cantiereId:'k',importo:null}],movimenti:[{id:'m',clienteId:'c',quote:[{cantiereId:'k',importo:1},{cantiereId:'z',importo:2}],fatturaId:'f'},{id:'n',quote:[{cantiereId:'z',importo:3}]}],fatture:[{id:'f'}],pos:[{cantiereId:'k'}],documenti:[{soggettoTipo:'cantiere',soggettoId:'k'}]};
+   const leg=legatiA(e,'preventivi',e.preventivi[0]).map(x=>x[1].id)+'';eliminaDa(e,'conferme','o');eliminaDa(e,'cantieri','k');eliminaDa(e,'clienti','c');const p2=e.preventivi[0];eliminaDa(e,'movimenti','m');eliminaDa(e,'preventivi','p');
+   t('eliminare: niente resta agganciato a qualcosa che non c’è più',leg==='o,t'&&e.contratti[0].importo===30&&!e.contratti[0].confermaId&&!e.contratti[0].cantiereId&&!p2.cantiereId&&!p2.clienteId&&p2.cliente.ragioneSociale==='Ditta Esempio'&&e.movimenti.length===1&&!e.movimenti[0].daVerificare&&e.fatture[0].fuoriBudget&&!e.pos.length&&!e.documenti.length&&!e.preventivi.length);
    t('cantiere dal preventivo: conferme, contratti e affidamenti lo seguono',p.cantiereId==='k'&&s.conferme[0].cantiereId==='k'&&!s.conferme[1].cantiereId&&s.contratti[0].cantiereId==='k'&&af.map(x=>x.consorziataId+x.tipi).join()==='am_autolivellante,bp_gres')}
   {const x='# TITOLO\n> Tra\n**{{consorzio}}**, con sede in {{sede consorzio}}\n## ART. 1 – OGGETTO\n- Lavori: {{lavori}}\n[a corpo] - Il contratto è **a corpo**: niente di più\n{{firme Consorzio/Consorziata}}\n{{firma}}',d=document.createElement('div');d.innerHTML=foglioDaTesto(x,null,'consorziata');
    t('il foglio del contratto si rilegge identico',testoDaFoglio(d)===x);
@@ -3269,7 +3276,7 @@ function leggiModulo(radice,campi){
 // Dialogo con modulo: restituisce i valori o null
 function dialogoModulo(titolo,campi,valori,opz){
   opz=opz||{};
-  return dialogo({titolo,largo:opz.largo!==false,corpo:html`${opz.intro?grezzo(opz.intro):''}<form onsubmit="return false">${modulo(campi,valori)}</form>${opz.coda?grezzo(opz.coda):''}`,pulsanti:[...(opz.pulsantiExtra||[]),{testo:'Annulla',valore:null},{testo:opz.ok||'Salva',classe:'primario',primario:true,fn:v=>{const {valori:val,errori}=leggiModulo(v.querySelector('form'),campi);if(errori.length)return false;if(opz.validaTutto){const err=opz.validaTutto(val,v);if(err){avviso(err,{tipo:'errore'});return false}}return val}}],alMontaggio:v=>{ attivaChip(v); if(opz.alMontaggio) opz.alMontaggio(v); }});
+  return dialogo({titolo,largo:opz.largo!==false,corpo:html`${opz.intro?grezzo(opz.intro):''}<form onsubmit="return false">${modulo(campi,valori)}</form>${opz.coda?grezzo(opz.coda):''}`,pulsanti:[...(opz.pulsantiExtra||[]),{testo:'Annulla',valore:null},{testo:opz.ok||'Salva',classe:opz.classeOk||'primario',primario:true,fn:v=>{const {valori:val,errori}=leggiModulo(v.querySelector('form'),campi);if(errori.length)return false;if(opz.validaTutto){const err=opz.validaTutto(val,v);if(err){avviso(err,{tipo:'errore'});return false}}return val}}],alMontaggio:v=>{ attivaChip(v); if(opz.alMontaggio) opz.alMontaggio(v); }});
 }
 // ---- date scritte di fila ----
 // Safari non passa da solo da giorno a mese ad anno. Sopra ogni input[type=date] si mette un campo di
@@ -3826,8 +3833,8 @@ function scegliFile(opz){
 // L'app lo controlla all'avvio, ogni mezz'ora e quando torna in primo piano: se è diversa avvisa,
 // e «Aggiorna ora» scarica la pagina nuova scavalcando le copie del browser. I dati non si toccano.
 // ---------------------------------------------------------------------
-const VERSIONE_APP='fd7e09e25e';   // impronta del contenuto: dice se è cambiato qualcosa
-const NUMERO_VERSIONE='1.43'; // il numero per le persone: 1.0, 1.1…
+const VERSIONE_APP='62e3341514';   // impronta del contenuto: dice se è cambiato qualcosa
+const NUMERO_VERSIONE='1.44'; // il numero per le persone: 1.0, 1.1…
 function appPubblicata(){return location.protocol==='https:'}
 async function controllaAggiornamento(manuale){
   if(!appPubblicata()){if(manuale)avviso('Il controllo funziona sull\'app pubblicata, non su questa copia locale');return null}
@@ -4727,7 +4734,7 @@ function dialogoPersona(p){
   return dialogoModulo(nuovo?(cid?'Nuovo operaio di '+nomeConsorziata(cid):'Nuova persona'):'Modifica '+nomePersona(p),campi,val,{validaTutto:v=>{if(v.dataAssunzione&&v.dataCessazione&&v.dataCessazione<v.dataAssunzione)return 'La cessazione non può precedere l\'assunzione';return null},pulsantiExtra:nuovo?[]:[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>{
     const a=stato.azienda;
     if(p.id===a.legaleRappresentanteId||p.id===a.rsppId||p.id===a.rlsId){avviso('È il Legale Rappresentante, RSPP o RLS: cambialo prima nei Dati aziendali (Impostazioni)',{tipo:'errore'});return false}
-    if(!(await conferma('Eliminare definitivamente '+nomePersona(p)+'? Vengono cancellati anche i suoi documenti, le buste paga e le presenze registrate. Non si può annullare.',{pericolo:true,ok:'Elimina'})))return false;
+    if(!(await confermaElimina('Eliminare '+nomePersona(p)+'?','Vengono cancellati anche i suoi documenti, le buste paga e le presenze registrate.')))return false;
     esegui('Eliminata '+nomePersona(p),s=>{
       s.persone=s.persone.filter(x=>x.id!==p.id);
       s.documenti=s.documenti.filter(d=>!(d.soggettoTipo==='persona'&&d.soggettoId===p.id));
@@ -4966,7 +4973,7 @@ function vistaCantiere(id,r){
     <div class="chip-cantiere"><span class="pillola"><span class="punto-stato ${c.stato==='attivo'?'valido':c.stato==='sospeso'?'scadenza':''}"></span>${STATI_CANTIERE[c.stato]||c.stato}</span>${c.anno?html`<span class="pillola">${c.anno}</span>`:''}${(c.lavorazioni||[]).length?html`<span class="pillola">${plurale(c.lavorazioni.length,'lavorazione','lavorazioni')}</span>`:''}</div>
     <h1>${c.nome}</h1>
     <div class="meta-cantiere"><span>${icona('luogo','piccola')}${indirizzoTesto(c.indirizzo)||'indirizzo da scrivere'}</span>${cliente_||aff?html`<span>${icona('clienti','piccola')}${[cliente_,aff&&aff!==cliente_?aff:''].filter(Boolean).join(' · ')}</span>`:''}<span>${icona('calendario','piccola')}${c.dataInizio?fData(c.dataInizio)+' → '+(fineCantiere(c)?fData(fineCantiere(c)):'…'):(c.periodoTesto||'date da scrivere')}</span>
-      <span class="spazio"></span><a class="pulsante piccolo" href="#/cantieri/${c.id}/pos">${icona('scudo','piccola')}Genera POS</a><a class="pulsante piccolo" href="#/cantieri/${c.id}/pacchetto">${icona('pacchetto','piccola')}Pacchetto committenza</a>${cantiereChiuso(c)?html`<button class="pulsante piccolo" data-azione="cantiere-riapri" data-id="${c.id}">${icona('aggiorna','piccola')}Riapri</button>`:html`<button class="pulsante piccolo" data-azione="cantiere-chiudi" data-id="${c.id}">${icona('spunta','piccola')}Chiudi cantiere</button>`}<button class="pulsante piccolo" data-azione="cantiere-modifica" data-id="${c.id}">${icona('modifica','piccola')}Modifica</button></div>
+      <span class="spazio"></span><a class="pulsante piccolo" href="#/cantieri/${c.id}/pos">${icona('scudo','piccola')}Genera POS</a><a class="pulsante piccolo" href="#/cantieri/${c.id}/pacchetto">${icona('pacchetto','piccola')}Pacchetto committenza</a>${cantiereChiuso(c)?html`<button class="pulsante piccolo" data-azione="cantiere-riapri" data-id="${c.id}">${icona('aggiorna','piccola')}Riapri</button>`:html`<button class="pulsante piccolo" data-azione="cantiere-chiudi" data-id="${c.id}">${icona('spunta','piccola')}Chiudi cantiere</button>`}<button class="pulsante piccolo" data-azione="cantiere-modifica" data-id="${c.id}">${icona('modifica','piccola')}Modifica</button>${pulsanteElimina('cantieri',c.id,'piccolo')}</div>
   </div>
   ${av&&av.ritardo?html`<div class="avviso-inline attenzione">${icona('calendario')}<div class="corpo"><b>La fine era prevista il ${fData(c.dataFine)}.</b> Se i lavori sono finiti chiudi il cantiere, altrimenti sposta la fine lavori.</div><button class="pulsante piccolo primario" data-azione="cantiere-chiudi" data-id="${c.id}">Chiudi cantiere</button><button class="pulsante piccolo" data-azione="cantiere-sposta-fine" data-id="${c.id}">Sposta la fine</button></div>`:''}
   ${ck.urgenti.length&&!cantiereChiuso(c)?html`<div class="avviso-inline critico">${icona('errore')}<div class="corpo"><b>Prima dell'ingresso in cantiere:</b> ${ck.urgenti.map(v=>html`${v.soggetto}: ${v.nome}${v.motivo?' ('+v.motivo+')':''}`).reduce((a,b)=>html`${a} · ${b}`)}</div></div>`:''}
@@ -5263,7 +5270,7 @@ function movimentiCliente(id){
 }
 function fatturatoCliente(id,anno){
   let tot=0;
-  for(const m of movimentiCliente(id)){ if(m.tipo==='uscita') continue; if(anno&&!(m.data||'').startsWith(String(anno))) continue; tot+=importoConSegno(m); }
+  for(const m of movimentiCliente(id)){ if(eUscita(m)) continue; if(anno&&!(m.data||'').startsWith(String(anno))) continue; tot+=importoConSegno(m); }
   return tot;
 }
 function fatturatoPerCliente(anno){return stato.clienti.map(c=>({cliente:c,fatturato:fatturatoCliente(c.id,anno)})).filter(x=>x.fatturato>0).sort((a,b)=>b.fatturato-a.fatturato)}
@@ -5297,10 +5304,10 @@ VISTE.clienti=function(r){
   }
   if(!righe.length) return html`${testa}${vuoto({icona:'clienti',titolo:'Nessun cliente',testo:'Committenti, imprese affidatarie e privati: da qui partono cantieri e preventivi.',azione:{testo:'Nuovo cliente',azione:'cliente-nuovo'}})}`;
   const ord=righe.slice().sort((a,b)=>(b.st.fatturato||0)-(a.st.fatturato||0)||a.c.ragioneSociale.localeCompare(b.c.ragioneSociale));
-  return html`${testa}<div class="griglia-clienti">${ord.map(x=>{const c=x.c;const u=x.st.ultimoLavoro;const fermo=c.stato!=='chiuso'&&(!u||giorniTra(u,oggi())>180);const ref=(c.referenti||[])[0];return html`<a class="carta-cliente" href="#/clienti/${c.id}">
+  return html`${testa}<div class="griglia-clienti">${ord.map(x=>{const c=x.c;const u=x.st.ultimoLavoro;const fermo=c.stato!=='chiuso'&&(!u||giorniTra(u,oggi())>180);const ref=(c.referenti||[])[0],vivi=x.st.cantieri.filter(y=>!cantiereChiuso(y.c));return html`<a class="carta-cliente" href="#/clienti/${c.id}">
     <span class="riga stretta" style="align-items:flex-start"><span class="sigla ${coloreDa(c.id)}">${iniziali(c.ragioneSociale)}</span><span style="min-width:0;flex:1"><b>${c.ragioneSociale}</b><span class="sotto-cliente">${[(c.ruoli||[]).map(r=>RUOLI_CLIENTE[r]||r).join(', '),c.indirizzo.comune].filter(Boolean).join(' · ')}</span></span>${c.stato==='chiuso'?html`<span class="pillola">chiuso</span>`:fermo?html`<span class="pillola scadenza">fermo</span>`:''}</span>
     <span class="coppia"><span><span class="k">Fatturato</span><span class="v">${x.st.fatturato?fEuro(x.st.fatturato,0):'—'}</span></span><span><span class="k">Ultimo lavoro</span><span class="v piccolo-v">${u?fData(u):'—'}</span></span></span>
-    <span class="riga mt-s">${x.st.cantieri.length?x.st.cantieri.slice(0,4).map(y=>html`<span class="cantiere-tag ${coloreCantiere(y.c)}">${y.c.nome}</span>`):html`<span class="piccolo silenzioso">Nessun cantiere</span>`}${x.st.cantieri.length>4?html`<span class="piccolo silenzioso">+${x.st.cantieri.length-4}</span>`:''}</span>
+    <span class="riga mt-s">${vivi.length?vivi.slice(0,4).map(y=>html`<span class="cantiere-tag ${coloreCantiere(y.c)}">${y.c.nome}</span>`):html`<span class="piccolo silenzioso">Nessun cantiere attivo</span>`}${vivi.length>4?html`<span class="piccolo silenzioso">+${vivi.length-4}</span>`:''}</span>
     ${ref?html`<span class="piccolo silenzioso mt-s riga stretta">${icona('persona','piccola')}${ref.nome||''}${ref.ruolo?' · '+ref.ruolo:''}</span>`:''}</a>`})}</div>`;
 };
 AZIONI['clienti-vista']=d=>{ui.filtri.clientiVista=d.valore;render()};
@@ -5311,7 +5318,7 @@ function vistaCliente(id){
   const st=statisticheCliente(id);
   const ling=linguettaAttiva('cliente:'+c.id,'scheda');
   return html`<div class="briciole"><a href="#/clienti">Clienti</a> › ${c.ragioneSociale}</div>
-  <div class="testata"><div><h1>${c.ragioneSociale}</h1><div class="sotto">${(c.ruoli||[]).map(r=>RUOLI_CLIENTE[r]||r).join(', ')||''} · ${STATI_CLIENTE[c.stato]||''}${c.piva?' · P.IVA '+c.piva:''}</div></div><div class="azioni"><button class="pulsante" data-azione="interazione-nuova" data-id="${c.id}">${icona('piu')}Interazione</button><button class="pulsante primario" data-azione="cliente-modifica" data-id="${c.id}">${icona('modifica')}Modifica</button></div></div>
+  <div class="testata"><div><h1>${c.ragioneSociale}</h1><div class="sotto">${(c.ruoli||[]).map(r=>RUOLI_CLIENTE[r]||r).join(', ')||''} · ${STATI_CLIENTE[c.stato]||''}${c.piva?' · P.IVA '+c.piva:''}</div></div><div class="azioni"><button class="pulsante" data-azione="interazione-nuova" data-id="${c.id}">${icona('piu')}Interazione</button><button class="pulsante primario" data-azione="cliente-modifica" data-id="${c.id}">${icona('modifica')}Modifica</button>${pulsanteElimina('clienti',c.id)}</div></div>
   <div class="griglia quattro mb">
     <div class="indicatore" style="cursor:default"><span class="etichetta">Fatturato totale</span><span class="valore md">${fEuro(st.fatturato,0)}</span></div>
     <div class="indicatore ${st.margineMedioPct!=null&&st.margineMedioPct<0?'critico':''}" style="cursor:default"><span class="etichetta">Margine medio</span><span class="valore md">${st.margineMedioPct!=null?fPct(st.margineMedioPct,0):'—'}</span></div>
@@ -5340,7 +5347,7 @@ function schedaClienteAndamento(c,st){
   const anni=Array.from(perAnno.entries()).sort();
   const mesi=Array.from(perMese.entries()).sort().slice(-24);
   const conMov=st.cantieri.filter(x=>x.eco.entrate||x.eco.uscite).sort((a,b)=>b.eco.margine-a.eco.margine);
-  const entrate=somma(mov.filter(m=>m.tipo==='entrata'),m=>+m.imponibile||0),uscite=somma(mov.filter(m=>m.tipo==='uscita'),m=>+m.imponibile||0),note=somma(mov.filter(m=>m.tipo==='nota_credito'),m=>+m.imponibile||0);
+  const entrate=somma(mov.filter(m=>m.tipo==='entrata'),m=>+m.imponibile||0),uscite=usciteNette(mov),note=somma(mov.filter(m=>m.tipo==='nota_credito'&&!eUscita(m)),m=>+m.imponibile||0);
   const pag=mov.filter(m=>m.tipo==='entrata'&&m.data).sort((a,b)=>a.data<b.data?-1:1).map(m=>({x:fDataBreve(m.data),y:giorniPagamento(m)}));
   return html`<div class="griglia due">
     <div class="scheda"><h3>Fatturato per anno</h3>${graficoBarre(anni.map(([a,v])=>({etichetta:a,valore:Math.round(v)})),{formatta:v=>fEuro(v,0),altezza:200})}</div>
@@ -5361,21 +5368,7 @@ function schedaClientePreventivi(c,st){
 function dialogoCliente(c){
   const nuovo=!c; c=c||{ruoli:[],stato:'attivo',indirizzo:{},referenti:[],interazioni:[]};
   const campi=[{nome:'ragioneSociale',etichetta:'Ragione sociale',obbligatorio:true,largo:true},{nome:'ruoli',etichetta:'Ruoli',tipo:'chip',largo:true,opzioni:Object.entries(RUOLI_CLIENTE).map(([v,t])=>({v,t}))},{nome:'piva',etichetta:'Partita IVA',valida:validatorePIVA},{nome:'cf',etichetta:'Codice fiscale',maiuscolo:true},{nome:'legaleRappresentante',etichetta:'Legale rappresentante'},{nome:'indirizzo.via',etichetta:'Indirizzo',largo:true},{nome:'indirizzo.cap',etichetta:'CAP'},{nome:'indirizzo.comune',etichetta:'Comune'},{nome:'indirizzo.provincia',etichetta:'Provincia',maiuscolo:true},{nome:'telefono',etichetta:'Telefono',tipo:'tel'},{nome:'email',etichetta:'Email',tipo:'email',valida:validatoreEmail},{nome:'pec',etichetta:'PEC',tipo:'email',valida:validatoreEmail},{nome:'sito',etichetta:'Sito web'},{nome:'condizioniPagamento',etichetta:'Condizioni di pagamento',segnaposto:'es. 60 gg d.f.f.m.'},{nome:'valutazione',etichetta:'Valutazione (1–5)',tipo:'select',opzioni:[1,2,3,4,5].map(v=>({v,t:'★'.repeat(v)}))},{nome:'stato',etichetta:'Stato',tipo:'select',vuoto:false,opzioni:Object.entries(STATI_CLIENTE).map(([v,t])=>({v,t}))},{nome:'note',etichetta:'Note',tipo:'textarea',largo:true}];
-  return dialogoModulo(nuovo?'Nuovo cliente':'Modifica '+c.ragioneSociale,campi,c,{pulsantiExtra:nuovo?[]:[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>{if(await eliminaCliente(c)){vai('clienti');return null}return false}}]}).then(v=>{if(!v)return;if(v.valutazione)v.valutazione=+v.valutazione;if(nuovo){const id=nuovoId('cl');esegui('Nuovo cliente '+v.ragioneSociale,s=>{s.clienti.push(Object.assign({id,referenti:[],interazioni:[],documenti:[]},v))});vai('clienti/'+id)}else esegui('Modificato cliente '+v.ragioneSociale,s=>{Object.assign(s.clienti.find(x=>x.id===c.id),v)})});
-}
-// Eliminare un cliente: cantieri, preventivi e fatture che lo nominano restano, ma senza quel cliente
-// (tornano «da compilare»), così niente punta a un cliente che non esiste più. Si può annullare.
-async function eliminaCliente(c){
-  const usi=[[stato.cantieri.filter(x=>x.committenteId===c.id||x.affidatariaId===c.id).length,'cantiere','cantieri'],[stato.preventivi.filter(x=>x.clienteId===c.id).length,'preventivo','preventivi'],[stato.movimenti.filter(x=>x.clienteId===c.id||x.controparteId===c.id).length,'fattura','fatture']].filter(u=>u[0]);
-  const testo='Eliminare il cliente '+c.ragioneSociale+'?'+(usi.length?' È collegato a '+usi.map(u=>plurale(u[0],u[1],u[2])).join(', ')+': resteranno, ma senza cliente.':'');
-  if(!await conferma(testo,{pericolo:true}))return false;
-  esegui('Eliminato cliente '+c.ragioneSociale,s=>{
-    s.clienti=s.clienti.filter(x=>x.id!==c.id);
-    for(const x of s.cantieri){if(x.committenteId===c.id)x.committenteId=null;if(x.affidatariaId===c.id)x.affidatariaId=null}
-    for(const x of s.preventivi)if(x.clienteId===c.id)x.clienteId=null;
-    for(const x of s.movimenti){if(x.clienteId===c.id)x.clienteId=null;if(x.controparteId===c.id){x.controparte=x.controparte||c.ragioneSociale;x.controparteId=null}}
-  });
-  return true;
+  return dialogoModulo(nuovo?'Nuovo cliente':'Modifica '+c.ragioneSociale,campi,c,{}).then(v=>{if(!v)return;if(v.valutazione)v.valutazione=+v.valutazione;if(nuovo){const id=nuovoId('cl');esegui('Nuovo cliente '+v.ragioneSociale,s=>{s.clienti.push(Object.assign({id,referenti:[],interazioni:[],documenti:[]},v))});vai('clienti/'+id)}else esegui('Modificato cliente '+v.ragioneSociale,s=>{Object.assign(s.clienti.find(x=>x.id===c.id),v)})});
 }
 const CAMPI_REFERENTE=[{nome:'nome',etichetta:'Nome',obbligatorio:true},{nome:'ruolo',etichetta:'Ruolo'},{nome:'telefono',etichetta:'Telefono',tipo:'tel'},{nome:'email',etichetta:'Email',tipo:'email',valida:validatoreEmail},{nome:'note',etichetta:'Note',tipo:'textarea',largo:true}];
 AZIONI['referente-nuovo']=async d=>{const v=await dialogoModulo('Nuovo referente',CAMPI_REFERENTE,{});if(!v)return;esegui('Aggiunto referente '+v.nome,s=>{s.clienti.find(x=>x.id===d.id).referenti.push(v)})};
@@ -7122,7 +7115,7 @@ function vistaContratto(id){
     ${k.rappresentanteId?'':html`<div class="totali-prev"><div class="r t"><span>${k.modo==='corpo'?'A corpo':'Importo presunto'}<small>IVA esclusa</small></span><b>${imp!=null?fEuro(imp):'—'}</b></div></div>`}
     <div class="colonna mt">${k.testo||k.definitivo?html`<button class="pulsante primario" data-azione="contratto-stampa" data-id="${k.id}">${icona('stampa','piccola')}Anteprima e stampa</button>`:''}<button class="pulsante" data-azione="mail-contratto" data-id="${k.id}">${icona('mail','piccola')}Manda per mail</button>
     ${f?html`<div class="riga stretta"><button class="pulsante" style="flex:1" data-azione="file-apri" data-id="${f.id}">${icona('firma','piccola')}${k.stato==='firmato'?'Copia firmata':'PDF mandato'}</button><button class="pulsante icona" data-azione="contratto-firmato-togli" data-id="${k.id}" aria-label="Togli il PDF" title="Togli il PDF">${icona('chiudi','piccola')}</button></div>`:''}${!f||k.stato!=='firmato'?html`<button class="pulsante" data-azione="contratto-firmato" data-id="${k.id}">${icona('carica','piccola')}Carica la copia firmata</button>`:''}
-    <button class="pulsante discreto" data-azione="contratto-intestazione" data-id="${k.id}">${icona('modifica','piccola')}Numero, data e stato</button></div></div></div></aside></div>`;
+    <button class="pulsante discreto" data-azione="contratto-intestazione" data-id="${k.id}">${icona('modifica','piccola')}Numero, data e stato</button>${pulsanteElimina('contratti',k.id)}</div></div></div></aside></div>`;
 }
 function modificaContratto(id,descr,fn,opz){esegui(descr,s=>fn(s.contratti.find(x=>x.id===id)),opz)}
 // fuori dalla bozza il testo si ferma com'è; tornando in bozza riprende a seguire i dati
@@ -7141,8 +7134,7 @@ AZIONI['contratto-modifica']=async d=>{
 AZIONI['contratto-intestazione']=async d=>{
   const k=perId('contratti',d.id);
   const v=await dialogoModulo(k.codice,[{nome:'codice',etichetta:'Numero',obbligatorio:true},...(k.stato==='bozza'?[{nome:'data',etichetta:'Data',tipo:'data',obbligatorio:true}]:[]),{nome:'stato',etichetta:'Stato',tipo:'select',vuoto:false,opzioni:Object.entries(STATI_CONTRATTO).filter(([v])=>v!=='bozza'||k.testo).map(([v,t])=>({v,t}))},{nome:'note',etichetta:'Note interne',tipo:'textarea',largo:true}],k,{
-    validaTutto:v=>v.codice!==k.codice&&stato.contratti.some(x=>x.id!==k.id&&x.codice===v.codice)?'C’è già un contratto con questo numero':null,
-    pulsantiExtra:[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>{if(!(await conferma('Eliminare il contratto '+k.codice+'?'+(k.stato==='bozza'?'':' È già stato mandato: se non vale più, mettilo «Annullato», così il numero resta.'),{pericolo:true,ok:'Elimina'})))return false;esegui('Eliminato contratto '+k.codice,s=>{s.contratti=s.contratti.filter(x=>x.id!==k.id);cestinaFileOrfani(s)});vai('contratti');return null}}]});
+    validaTutto:v=>v.codice!==k.codice&&stato.contratti.some(x=>x.id!==k.id&&x.codice===v.codice)?'C’è già un contratto con questo numero':null});
   if(v)modificaContratto(k.id,'Modificato '+k.codice,x=>{const {stato:st,...y}=v;Object.assign(x,y);if(st!==x.stato)cambiaStatoContratto(x,st)});
 };
 AZIONI['contratto-firmato']=async d=>{const fs=await scegliFile({multipli:false,accetta:'.pdf,image/*'});if(!fs.length)return;try{const es=await acquisisciFile(fs[0],{});esegui('Caricata la copia firmata',s=>{const x=s.contratti.find(y=>y.id===d.id);cambiaStatoContratto(x,'firmato');x.fileId=es.rec.id;cestinaFileOrfani(s)})}catch(e){segnalaErrore(e,'File non caricato')}};
@@ -7318,7 +7310,7 @@ function docListino(l){
 async function dialogoListino(l){
   const v=await dialogoModulo(l?'Modifica listino':'Nuovo listino',[{nome:'di',etichetta:'Di chi',tipo:'select',vuoto:false,obbligatorio:true,opzioni:[{v:'rappresentanti',t:'Rappresentanti'},...stato.consorziate.map(c=>({v:c.id,t:c.ragioneSociale}))]},{nome:'nome',etichetta:'Nome',obbligatorio:true},{nome:'validoDal',etichetta:'Valido dal',tipo:'data'},{nome:'validoAl',etichetta:'Valido fino al',tipo:'data'},{nome:'note',etichetta:'Condizioni',tipo:'textarea',largo:true}],
     l?Object.assign({},l,{di:l.consorziataId||'rappresentanti'}):{di:'rappresentanti'},{validaTutto:v=>v.validoDal&&v.validoAl&&v.validoAl<v.validoDal?'La fine precede l’inizio':null,
-    pulsantiExtra:l?[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>{if(!(await conferma('Eliminare il listino '+nomeListino(l)+'? Preventivi e conferme già fatti tengono i loro prezzi.',{pericolo:true,ok:'Elimina'})))return false;esegui('Eliminato listino '+nomeListino(l),s=>{s.listini=s.listini.filter(x=>x.id!==l.id);for(const p of s.preventivi)if(p.listinoId===l.id)p.listinoId=null});vai('preventivi/listino');return null}}]:[]});
+    pulsantiExtra:l?[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>{if(!(await confermaElimina('Eliminare il listino '+nomeListino(l)+'?','Preventivi e conferme già fatti tengono i loro prezzi.')))return false;esegui('Eliminato listino '+nomeListino(l),s=>{s.listini=s.listini.filter(x=>x.id!==l.id);for(const p of s.preventivi)if(p.listinoId===l.id)p.listinoId=null});vai('preventivi/listino');return null}}]:[]});
   if(!v)return;
   const {di,...x}=v;x.tipo=di==='rappresentanti'?di:'consorziata';x.consorziataId=x.tipo==='consorziata'?di:null;const id=l?l.id:nuovoId('ls');
   esegui((l?'Modificato listino ':'Nuovo listino ')+x.nome,s=>{if(l)Object.assign(s.listini.find(y=>y.id===id),x);else s.listini.push(Object.assign({id,voci:[]},x))});vai('preventivi/listino/'+id);
@@ -7331,7 +7323,6 @@ AZIONI['listini-voce']=async d=>{
   const v=await dialogoModulo(x?'Modifica voce':'Nuova voce',[{nome:'codice',etichetta:'Codice',aiuto:'Con lo stesso codice negli altri listini, il costo della consorziata si trova da solo'},{nome:'gruppo',etichetta:'Gruppo',aiuto:'Es. Massetti autolivellanti'},{nome:'descrizione',etichetta:'Descrizione',obbligatorio:true,largo:true},{nome:'um',etichetta:'Unità di misura',tipo:'select',vuoto:false,opzioni:opzioniUm(x&&x.um)},{nome:'prezzo',etichetta:'Prezzo',tipo:'euro'},{nome:'minimo',etichetta:'Quantità minima',tipo:'numero',decimali:0},{nome:'note',etichetta:'Note',largo:true}],
     x||{um:'mq',gruppo:ultimo?ultimo.gruppo:''},{pulsantiExtra:x?[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:()=>{esegui('Eliminata voce dal listino',s=>{const y=s.listini.find(z=>z.id===l.id);y.voci=y.voci.filter(z=>z.id!==x.id)});return null}}]:[]});
   if(!v)return;
-  v.um=await umScelta(v.um,x?x.um:'mq');
   esegui(x?'Modificata voce di listino':'Nuova voce di listino',s=>{const y=s.listini.find(z=>z.id===l.id);if(x)Object.assign(y.voci.find(z=>z.id===x.id),v);else y.voci.push(Object.assign({id:nuovoId('v')},v))});
 };
 
@@ -7549,7 +7540,7 @@ function vistaConferma(id){
     <div class="colonna mt"><button class="pulsante primario" data-azione="conferma-stampa" data-id="${k.id}">${icona('stampa','piccola')}Anteprima e stampa</button><button class="pulsante" data-azione="mail-conferma" data-id="${k.id}">${icona('mail','piccola')}Manda per mail</button>
     ${f?html`<div class="riga stretta"><button class="pulsante" style="flex:1" data-azione="file-apri" data-id="${f.id}">${icona('firma','piccola')}Copia firmata</button><button class="pulsante icona" data-azione="conferma-firmata-togli" data-id="${k.id}" aria-label="Togli la copia firmata" title="Togli la copia firmata">${icona('chiudi','piccola')}</button></div>`:html`<button class="pulsante" data-azione="conferma-firmata" data-id="${k.id}">${icona('carica','piccola')}Carica la copia firmata</button>`}
     ${stato.contratti.filter(x=>x.confermaId===k.id&&x.stato!=='annullato').map(x=>html`<a class="pulsante" href="#/contratti/${x.id}">${icona('firma','piccola')}${x.codice}</a>`)}${k.stato==='accettata'&&!stato.contratti.some(x=>x.confermaId===k.id&&x.stato!=='annullato')?html`<button class="pulsante" data-azione="contratto-nuovo" data-conferma="${k.id}">${icona('firma','piccola')}Prepara l’assegnazione lavori</button>`:''}
-    <button class="pulsante discreto" data-azione="conferma-modifica" data-id="${k.id}">${icona('modifica','piccola')}Numero, data e cantiere</button></div></div></div></aside></div>`;
+    <button class="pulsante discreto" data-azione="conferma-modifica" data-id="${k.id}">${icona('modifica','piccola')}Numero, data e cantiere</button>${pulsanteElimina('conferme',k.id)}</div></div></div></aside></div>`;
 }
 AZIONI['conferma-campo']=(d,t)=>esegui('Modificata conferma d’ordine',s=>{s.conferme.find(x=>x.id===d.id)[d.campo]=t.value},{silenzioso:true,senzaRender:true});
 AZIONI['conferma-stato']=d=>{const k=perId('conferme',d.id);if(!k||k.stato===d.valore)return;if(d.valore!=='bozza'&&(!k.righe.length||totaliPreventivo(k).daQuotare.length))return avviso(k.righe.length?'Ci sono voci senza prezzo':'Non c’è ancora nessuna voce',{tipo:'errore'});esegui(k.codice+': '+STATI_CONFERMA[d.valore].toLowerCase(),s=>{cambiaStatoConferma(s.conferme.find(x=>x.id===k.id),d.valore)})};
@@ -7560,8 +7551,7 @@ const clausolaDi=k=>k.stato==='bozza'?clausolaNuova(k):k.clausola||'';
 AZIONI['conferma-modifica']=async d=>{
   const k=perId('conferme',d.id);
   const v=await dialogoModulo(k.codice,[{nome:'codice',etichetta:'Numero',obbligatorio:true},{nome:'data',etichetta:'Data',tipo:'data',obbligatorio:true},{nome:'cantiereId',etichetta:'Cantiere',tipo:'select',obbligatorio:!k.preventivoId,vuotoTesto:'Non ancora aperto',opzioni:stato.cantieri.filter(c=>!cantiereChiuso(c)||c.id===k.cantiereId).map(c=>({v:c.id,t:c.nome}))},{nome:'stato',etichetta:'Stato',tipo:'select',vuoto:false,opzioni:Object.entries(STATI_CONFERMA).map(([v,t])=>({v,t}))},{nome:'note',etichetta:'Note interne',tipo:'textarea',largo:true}],k,{
-    validaTutto:v=>stato.conferme.some(x=>x.id!==k.id&&x.codice===v.codice)?'C’è già una conferma con questo numero':null,
-    pulsantiExtra:[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>{if(stato.contratti.some(x=>x.confermaId===k.id)){avviso('C’è un contratto che la cita: mettila «Annullata» invece di eliminarla',{tipo:'errore'});return false}if(!(await conferma('Eliminare la conferma '+k.codice+'?'+(k.stato==='bozza'?'':' È già stata mandata: se non vale più, mettila «Annullata», così il numero resta.'),{pericolo:true,ok:'Elimina'})))return false;esegui('Eliminata conferma '+k.codice,s=>{s.conferme=s.conferme.filter(x=>x.id!==k.id);cestinaFileOrfani(s)});vai('conferme');return null}}]});
+    validaTutto:v=>stato.conferme.some(x=>x.id!==k.id&&x.codice===v.codice)?'C’è già una conferma con questo numero':null});
   if(v)esegui('Modificata '+k.codice,s=>{const x=s.conferme.find(y=>y.id===k.id),{stato:st,...y}=v;Object.assign(x,y,{cantiereId:v.cantiereId||null});if(st!==x.stato)cambiaStatoConferma(x,st)});
 };
 AZIONI['conferma-firmata']=async d=>{const fs=await scegliFile({multipli:false,accetta:'.pdf,image/*'});if(!fs.length)return;try{const es=await acquisisciFile(fs[0],{});let nuovo=null;
@@ -7626,6 +7616,15 @@ function regimeIva(p){
 }
 const nomeIva=c=>+c>0?String(c).replace('.',',')+'%':c+' · '+regimeIva({iva:c}).descrizione;
 const campoIva=x=>({nome:'iva',etichetta:'IVA',tipo:'select',vuoto:false,opzioni:[{v:'',t:'Inversione contabile'},...unici([...IVA_VOCI,...(stato.impostazioni.iva||[]).map(r=>r.codice),...(x?[String(x)]:[])]).map(c=>({v:c,t:nomeIva(c)})),{v:'+',t:'Aggiungi o togli un regime…'}]});
+// «Aggiungi o togli…» nei menu dell'IVA e delle unità di misura: si apre subito, appena scelto
+document.addEventListener('change',async e=>{
+  const t=e.target;if(t.tagName!=='SELECT'||t.value!=='+'||!['iva','um'].includes(t.name))return;
+  const prima=t.dataset.prima!==undefined?t.dataset.prima:(tutti('option',t).find(o=>o.defaultSelected)||{value:''}).value;
+  t.value=prima;let nuovo,opzioni;
+  if(t.name==='iva'){const v={iva:'+'};await ivaScelta(v,{iva:prima});nuovo=v.iva;opzioni=campoIva(nuovo).opzioni}
+  else{nuovo=await umScelta('+',prima);opzioni=opzioniUm(nuovo)}
+  t.innerHTML=opzioni.map(o=>html`<option value="${o.v}">${o.t}</option>`).join('');t.value=t.dataset.prima=nuovo||'';
+});
 async function ivaScelta(v,p){
   p=p||{};
   if(v.iva==='+'){
@@ -7745,7 +7744,7 @@ function vistaPreventivo(id){
     <div class="flusso">${flusso.map(([v,t],i)=>html`<button class="${i===passo?'attivo':i<passo?'fatto':''}" data-azione="preventivo-stato-imposta" data-id="${p.id}" data-valore="${v}"><i></i>${t}</button>`)}</div>
     ${p.stato==='rifiutato'||p.stato==='scaduto'?html`<div class="avviso-inline critico mt-s">${icona('chiudi')}<div class="corpo">${p.stato==='scaduto'?'Scaduto senza risposta.':'Il cliente non l’ha preso.'}</div></div>`:''}
     <div class="totali-prev"><div class="r"><span>Somma delle voci</span><span>${fEuro(tot.imponibile)}</span></div><div class="r"><span class="riga stretta">Sconto <label class="sconto"><input type="text" inputmode="decimal" value="${fNum(p.scontoPct||0,0)}" data-cambio="preventivo-sconto" data-id="${p.id}" aria-label="Sconto in percentuale"><span>%</span></label></span><span>${tot.sconto?'− '+fEuro(tot.sconto):'—'}</span></div><div class="r t"><span>Totale<small>IVA esclusa</small></span><b>${fEuro(tot.totale)}</b></div></div>
-    <div class="colonna mt"><button class="pulsante primario" data-azione="preventivo-stampa" data-id="${p.id}">${icona('stampa','piccola')}Anteprima e stampa</button><button class="pulsante" data-azione="mail-preventivo" data-id="${p.id}">${icona('mail','piccola')}Manda per mail</button><div class="riga stretta"><button class="pulsante" style="flex:1" data-azione="preventivo-xlsx" data-id="${p.id}">${icona('scarica','piccola')}Excel</button><button class="pulsante" style="flex:1" data-azione="preventivo-csv" data-id="${p.id}">CSV</button></div><button class="pulsante discreto" data-azione="preventivo-modifica" data-id="${p.id}">${icona('modifica','piccola')}Intestazione, cliente e indirizzo</button>${p.stato==='inviato'?html`<button class="pulsante discreto pericolo" data-azione="preventivo-stato-imposta" data-id="${p.id}" data-valore="rifiutato">Il cliente non l’ha preso</button>`:''}</div>
+    <div class="colonna mt"><button class="pulsante primario" data-azione="preventivo-stampa" data-id="${p.id}">${icona('stampa','piccola')}Anteprima e stampa</button><button class="pulsante" data-azione="mail-preventivo" data-id="${p.id}">${icona('mail','piccola')}Manda per mail</button><div class="riga stretta"><button class="pulsante" style="flex:1" data-azione="preventivo-xlsx" data-id="${p.id}">${icona('scarica','piccola')}Excel</button><button class="pulsante" style="flex:1" data-azione="preventivo-csv" data-id="${p.id}">CSV</button></div><button class="pulsante discreto" data-azione="preventivo-modifica" data-id="${p.id}">${icona('modifica','piccola')}Intestazione, cliente e indirizzo</button>${p.stato==='inviato'?html`<button class="pulsante discreto pericolo" data-azione="preventivo-stato-imposta" data-id="${p.id}" data-valore="rifiutato">Il cliente non l’ha preso</button>`:''}${pulsanteElimina('preventivi',p.id)}</div>
   </div></div>${riquadroMargine(p)}${passiPreventivo(p)}</aside></div>`;
 }
 // barra «aggiungi una voce»: cerca nel listino mentre scrivi; Invio prende la prima
@@ -7772,7 +7771,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||t.d
 AZIONI['preventivo-listino']=d=>esegui('Listino del preventivo',s=>{s.preventivi.find(x=>x.id===d.id).listinoId=d.valore||null},{silenzioso:true});
 AZIONI['preventivo-sconto']=(d,t)=>{const v=leggiNumero(t.value)||0;esegui('Sconto preventivo',s=>{s.preventivi.find(x=>x.id===d.id).scontoPct=v},{silenzioso:true})};
 AZIONI['preventivo-campo']=(d,t)=>{esegui('Modificato preventivo',s=>{s.preventivi.find(x=>x.id===d.id)[d.campo]=t.value},{silenzioso:true,senzaRender:true})};
-AZIONI['preventivo-modifica']=async d=>{const p=perId('preventivi',d.id);const v=await dialogoModulo('Intestazione preventivo',[{nome:'numero',etichetta:'Numero',tipo:'numero',decimali:0,obbligatorio:true},{nome:'anno',etichetta:'Anno',tipo:'numero',decimali:0,obbligatorio:true},{nome:'data',etichetta:'Data',tipo:'data',obbligatorio:true},{nome:'stato',etichetta:'Stato',tipo:'select',vuoto:false,opzioni:Object.entries(STATI_PREVENTIVO).map(([v,t])=>({v,t}))},...campiClientePrev(p),...(p.stato==='accettato'||p.cantiereId?[{nome:'cantiereId',etichetta:'Cantiere già aperto',tipo:'scegli',opzioni:stato.cantieri.map(c=>({v:c.id,t:c.nome}))}]:[]),{nome:'oggetto',etichetta:'Oggetto',largo:true,obbligatorio:true},{nome:'validitaGiorni',etichetta:'Validità (giorni)',tipo:'numero',decimali:0},campoIva(p.iva),...(eConsorzio()&&stato.rappresentanti.length?[{nome:'rappresentanteId',etichetta:'Portato da',tipo:'select',vuotoTesto:'Nessun rappresentante',opzioni:opzioniRappresentante(p.rappresentanteId)}]:[]),...CAMPI_LUOGO],Object.assign({},p,{indirizzo:p.indirizzo||{},cli:datiClientePrev(p.cliente),clienteId:p.clienteId||(p.cliente?'p:'+p.id:'')}),{alMontaggio:montaClientePrev,pulsantiExtra:[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>{if(await conferma('Eliminare il preventivo '+p.numero+'/'+p.anno+'?',{pericolo:true})){esegui('Eliminato preventivo',s=>{s.preventivi=s.preventivi.filter(x=>x.id!==p.id)});vai('preventivi');return null}return false}}]});if(!v)return;leggiClientePrev(v);await ivaScelta(v,p);if(+v.numero!==+p.numero||+v.anno!==+p.anno)v.codice=codiceNumero(testiOrdini().formatoPV,v.numero,v.anno);esegui('Modificato preventivo',s=>{const x=s.preventivi.find(y=>y.id===p.id),prima=x.cantiereId||null;Object.assign(x,v);if((x.cantiereId||null)!==prima)collegaCantiere(s,x,x.cantiereId);mettiBase(x,s)});if(v.stato==='accettato'&&p.stato!=='accettato')dopoAccettato(p.id)};
+AZIONI['preventivo-modifica']=async d=>{const p=perId('preventivi',d.id);const v=await dialogoModulo('Intestazione preventivo',[{nome:'numero',etichetta:'Numero',tipo:'numero',decimali:0,obbligatorio:true},{nome:'anno',etichetta:'Anno',tipo:'numero',decimali:0,obbligatorio:true},{nome:'data',etichetta:'Data',tipo:'data',obbligatorio:true},{nome:'stato',etichetta:'Stato',tipo:'select',vuoto:false,opzioni:Object.entries(STATI_PREVENTIVO).map(([v,t])=>({v,t}))},...campiClientePrev(p),...(p.stato==='accettato'||p.cantiereId?[{nome:'cantiereId',etichetta:'Cantiere già aperto',tipo:'scegli',opzioni:stato.cantieri.map(c=>({v:c.id,t:c.nome}))}]:[]),{nome:'oggetto',etichetta:'Oggetto',largo:true,obbligatorio:true},{nome:'validitaGiorni',etichetta:'Validità (giorni)',tipo:'numero',decimali:0},campoIva(p.iva),...(eConsorzio()&&stato.rappresentanti.length?[{nome:'rappresentanteId',etichetta:'Portato da',tipo:'select',vuotoTesto:'Nessun rappresentante',opzioni:opzioniRappresentante(p.rappresentanteId)}]:[]),...CAMPI_LUOGO],Object.assign({},p,{indirizzo:p.indirizzo||{},cli:datiClientePrev(p.cliente),clienteId:p.clienteId||(p.cliente?'p:'+p.id:'')}),{alMontaggio:montaClientePrev});if(!v)return;leggiClientePrev(v);await ivaScelta(v,p);if(+v.numero!==+p.numero||+v.anno!==+p.anno)v.codice=codiceNumero(testiOrdini().formatoPV,v.numero,v.anno);esegui('Modificato preventivo',s=>{const x=s.preventivi.find(y=>y.id===p.id),prima=x.cantiereId||null;Object.assign(x,v);if((x.cantiereId||null)!==prima)collegaCantiere(s,x,x.cantiereId);mettiBase(x,s)});if(v.stato==='accettato'&&p.stato!=='accettato')dopoAccettato(p.id)};
 // accettato dal cliente: se le ditte sono scelte, propone subito le conferme d'ordine
 function dopoAccettato(id){if(eConsorzio()&&ditteSenzaConferma(perId('preventivi',id)).length)return AZIONI['conferme-da-preventivo']({id})}
 function statoPreventivo(id,st){const p=perId('preventivi',id);if(!p||p.stato===st)return;esegui('Preventivo '+numeroPrev(p)+': '+STATI_PREVENTIVO[st],s=>{s.preventivi.find(x=>x.id===id).stato=st});if(st==='accettato')dopoAccettato(id)}
@@ -7821,7 +7820,7 @@ AZIONI['preventivo-csv']=d=>{const p=perId('preventivi',d.id);const righe=[['Cod
 function vistaListino(r){return vistaListinoAltro(r.sotto)}
 function dialogoVoceListino(l){
   const nuovo=!l; l=l||{um:'mq'};
-  return dialogoModulo(nuovo?'Nuova voce':'Modifica voce',[{nome:'codice',etichetta:'Codice',aiuto:eConsorzio()?'Con lo stesso codice negli altri listini, il costo della consorziata si trova da solo':''},{nome:'gruppo',etichetta:'Gruppo',tipo:'scegli',nuovo:true,segnaposto:'Es. Massetti',opzioni:unici([...stato.listino.map(gruppoVoce),...stato.lavorazioni.map(x=>x.breve)]).filter(Boolean).map(t=>({v:t,t}))},{nome:'descrizione',etichetta:'Descrizione',obbligatorio:true,largo:true},{nome:'descrizioneEstesa',etichetta:'Descrizione estesa',tipo:'textarea',largo:true},{nome:'um',etichetta:'Unità di misura',tipo:'select',vuoto:false,opzioni:opzioniUm(l.um)},{nome:'prezzoPosa',etichetta:'Prezzo sola posa',tipo:'euro'},{nome:'prezzoFornituraPosa',etichetta:'Prezzo fornitura e posa',tipo:'euro'},{nome:'note',etichetta:'Note',tipo:'textarea',largo:true}],Object.assign({},l,{gruppo:gruppoVoce(l)}),{pulsantiExtra:nuovo?[]:[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>{if(await conferma('Eliminare la voce '+(l.codice||l.descrizione)+'?',{pericolo:true})){esegui('Eliminata voce listino',s=>{s.listino=s.listino.filter(x=>x.id!==l.id)});return null}return false}}]}).then(async v=>{if(!v)return;v.um=await umScelta(v.um,l.um);v.gruppo=v.gruppo&&v.gruppo.nuovo||v.gruppo||'';v.categoriaId=lavorazioneRiga(v)||l.categoriaId||null;if(nuovo)esegui('Nuova voce di listino',s=>{s.listino.push(Object.assign({id:nuovoId('l')},v))});else esegui('Modificata voce di listino',s=>{Object.assign(s.listino.find(x=>x.id===l.id),v)})});
+  return dialogoModulo(nuovo?'Nuova voce':'Modifica voce',[{nome:'codice',etichetta:'Codice',aiuto:eConsorzio()?'Con lo stesso codice negli altri listini, il costo della consorziata si trova da solo':''},{nome:'gruppo',etichetta:'Gruppo',tipo:'scegli',nuovo:true,segnaposto:'Es. Massetti',opzioni:unici([...stato.listino.map(gruppoVoce),...stato.lavorazioni.map(x=>x.breve)]).filter(Boolean).map(t=>({v:t,t}))},{nome:'descrizione',etichetta:'Descrizione',obbligatorio:true,largo:true},{nome:'descrizioneEstesa',etichetta:'Descrizione estesa',tipo:'textarea',largo:true},{nome:'um',etichetta:'Unità di misura',tipo:'select',vuoto:false,opzioni:opzioniUm(l.um)},{nome:'prezzoPosa',etichetta:'Prezzo sola posa',tipo:'euro'},{nome:'prezzoFornituraPosa',etichetta:'Prezzo fornitura e posa',tipo:'euro'},{nome:'note',etichetta:'Note',tipo:'textarea',largo:true}],Object.assign({},l,{gruppo:gruppoVoce(l)}),{pulsantiExtra:nuovo?[]:[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>{if(await conferma('Eliminare la voce '+(l.codice||l.descrizione)+'?',{pericolo:true})){esegui('Eliminata voce listino',s=>{s.listino=s.listino.filter(x=>x.id!==l.id)});return null}return false}}]}).then(v=>{if(!v)return;v.gruppo=v.gruppo&&v.gruppo.nuovo||v.gruppo||'';v.categoriaId=lavorazioneRiga(v)||l.categoriaId||null;if(nuovo)esegui('Nuova voce di listino',s=>{s.listino.push(Object.assign({id:nuovoId('l')},v))});else esegui('Modificata voce di listino',s=>{Object.assign(s.listino.find(x=>x.id===l.id),v)})});
 }
 AZIONI['listino-esporta']=()=>{const righe=[['Codice','Categoria','Descrizione','Descrizione estesa','UM','Prezzo posa','Prezzo fornitura e posa','Note']];for(const l of stato.listino)righe.push([l.codice,gruppoVoce(l),l.descrizione,l.descrizioneEstesa||'',l.um,l.prezzoPosa,l.prezzoFornituraPosa,l.note||'']);scaricaCsv(righe,nomeFileData('Listino '+nomeImpresa(true),'csv'))};
 AZIONI['listino-importa']=async()=>{const fs=await scegliFile({multipli:false,accetta:'.csv,.txt'});if(!fs.length)return;const testo=await leggiComeTesto(fs[0]);const righe=leggiCsv(testo);if(righe.length<2)return avviso('CSV vuoto',{tipo:'errore'});const testa=righe[0].map(normalizzaTesto);const col=n=>testa.findIndex(x=>x.includes(n));const iC=col('codice'),iCat=col('categoria'),iD=col('descrizione'),iE=testa.findIndex(x=>x.includes('estesa')),iU=testa.findIndex(x=>x==='um'||x.includes('unita')),iP=testa.findIndex(x=>x.includes('posa')&&!x.includes('fornitura')),iF=testa.findIndex(x=>x.includes('fornitura')),iN=col('note');const nuove=[],agg=[];for(const r of righe.slice(1)){if(!r[iC]&&!r[iD])continue;const catNome=normalizzaTesto(r[iCat]||'');const cat=stato.lavorazioni.find(l=>normalizzaTesto(l.breve)===catNome||String(l.id)===r[iCat])||null;const v={codice:r[iC]||'',gruppo:cat?cat.breve:r[iCat]||'',categoriaId:cat?cat.id:lavorazioniDi(r[iD])[0]||null,descrizione:r[iD]||'',descrizioneEstesa:iE>=0?r[iE]:'',um:iU>=0?umPulita(r[iU]):'mq',prezzoPosa:iP>=0?leggiNumero(r[iP]):null,prezzoFornituraPosa:iF>=0?leggiNumero(r[iF]):null,note:iN>=0?r[iN]:''};const es=stato.listino.find(l=>v.codice?l.codice===v.codice:normalizzaTesto(l.descrizione)===normalizzaTesto(v.descrizione));if(es)agg.push({id:es.id,v});else nuove.push(Object.assign({id:nuovoId('l')},v))}if(!(await conferma(`Importare ${nuove.length} voci nuove e aggiornarne ${agg.length}?`)))return;esegui('Importato listino',s=>{for(const n of nuove)s.listino.push(n);for(const a of agg)Object.assign(s.listino.find(x=>x.id===a.id),a.v)})};
@@ -7898,7 +7897,7 @@ AZIONI['preventivo-importa-voci']=async d=>{
 const TIPI_MOVIMENTO={entrata:'Entrata',uscita:'Uscita',nota_credito:'Nota di credito'};
 const pillolaTipo=m=>html`<span class="pillola ${{entrata:'valido',uscita:'scaduto'}[m.tipo]||'pianificare'}">${m.tipo==='nota_credito'?icona('meno','piccola'):''}${TIPI_MOVIMENTO[m.tipo]}</span>`;
 // quello che fatturiamo noi ha le sue categorie, non quelle dei costi
-const eEntrata=m=>m.tipo==='entrata'||(m.tipo==='nota_credito'&&m.notaSu!=='uscita');
+const eEntrata=m=>!eUscita(m);
 const categoriePer=m=>Object.entries(CATEGORIE_MOVIMENTO).filter(([k])=>k===m.categoria||(eEntrata(m)?['lavori','spese_generali','altro'].includes(k):k!=='lavori'));
 VISTE.budget=function(r){
   if(r.query.nuovo){setTimeout(()=>dialogoMovimento(null),0);history.replaceState(null,'','#/budget')}
@@ -7915,11 +7914,11 @@ AZIONI['budget-anno']=(d,t)=>{ui.filtri.budgetAnno=t.value;render()};
 AZIONI['movimento-nuovo']=d=>dialogoMovimento(null,d.cantiere);
 function riepilogoBudget(anno){
   const mm=stato.movimenti.filter(m=>(m.data||'').startsWith(anno));
-  const E=somma(mm.filter(m=>m.tipo==='entrata'),m=>+m.imponibile||0)-somma(mm.filter(m=>m.tipo==='nota_credito'),m=>+m.imponibile||0),U=somma(mm.filter(m=>m.tipo==='uscita'),m=>+m.imponibile||0),M=E-U;
-  const prec=stato.movimenti.filter(m=>(m.data||'').startsWith(String(+anno-1))&&(m.data||'').slice(5)<=oggi().slice(5));const Ep=somma(prec.filter(m=>m.tipo==='entrata'),m=>+m.imponibile||0);
-  const mesi=Array.from({length:12},(_,i)=>{const k=anno+'-'+pad2(i+1);const x=mm.filter(m=>(m.data||'').startsWith(k));return {e:somma(x.filter(m=>m.tipo==='entrata'),m=>+m.imponibile||0),u:somma(x.filter(m=>m.tipo==='uscita'),m=>+m.imponibile||0)}});
+  const E=entrateNette(mm),U=usciteNette(mm),M=E-U;
+  const prec=stato.movimenti.filter(m=>(m.data||'').startsWith(String(+anno-1))&&(m.data||'').slice(5)<=oggi().slice(5));const Ep=entrateNette(prec);
+  const mesi=Array.from({length:12},(_,i)=>{const k=anno+'-'+pad2(i+1);const x=mm.filter(m=>(m.data||'').startsWith(k));return {e:Math.max(0,entrateNette(x)),u:Math.max(0,usciteNette(x))}});
   const mx=Math.max(...mesi.flatMap(x=>[x.e,x.u]),1);
-  const cat=Object.entries(CATEGORIE_MOVIMENTO).map(([k,t])=>({t,v:somma(mm.filter(m=>m.tipo==='uscita'&&m.categoria===k),m=>+m.imponibile||0)})).filter(x=>x.v).sort((a,b)=>b.v-a.v).slice(0,3);
+  const cat=Object.entries(CATEGORIE_MOVIMENTO).map(([k,t])=>({t,v:usciteNette(mm.filter(m=>m.categoria===k))})).filter(x=>x.v).sort((a,b)=>b.v-a.v).slice(0,3);
   return html`<div class="bento mb">
     <div class="guscio c-4"><div class="scheda riq-entrata"><div class="intesta"><h2>Fatturato</h2></div><div class="grande-numero">${fEuro(E,0).replace(' €','')}<small>€</small></div>${Ep?html`<div class="piccolo mt-s ${E>=Ep?'ok-t':'bad-t'}">${E>=Ep?'+':''}${fNum((E-Ep)/Ep*100,0)}% sul ${+anno-1} a questa data</div>`:''}</div></div>
     <div class="guscio c-4"><div class="scheda riq-uscita"><div class="intesta"><h2>Costi</h2></div><div class="grande-numero">${fEuro(U,0).replace(' €','')}<small>€</small></div>${cat.length&&U?html`<div class="piccolo silenzioso mt-s">${cat.map(x=>x.t.toLowerCase()+' '+fNum(x.v/U*100,0)+'%').join(' · ')}</div>`:''}</div></div>
@@ -7936,8 +7935,8 @@ function budgetMovimenti(anno,r){
   if(f.tipo) mov=mov.filter(m=>m.tipo===f.tipo);
   if(f.categoria) mov=mov.filter(m=>m.categoria===f.categoria);
   if(f.cerca){const q=normalizzaTesto(f.cerca);mov=mov.filter(m=>normalizzaTesto([m.numero,m.controparte,m.note,nomeCliente(m.clienteId)].join(' ')).includes(q))}
-  const tot={entrate:somma(mov.filter(m=>m.tipo==='entrata'),m=>+m.imponibile||0),uscite:somma(mov.filter(m=>m.tipo==='uscita'),m=>+m.imponibile||0),note:somma(mov.filter(m=>m.tipo==='nota_credito'),m=>+m.imponibile||0)};
-  return html`${riepilogoBudget(anno)}<div class="strumenti-tabella"><input type="search" placeholder="Cerca numero, controparte, note" value="${f.cerca||''}" data-cambio="budget-filtro" data-campo="cerca"><select data-cambio="budget-filtro" data-campo="tipo"><option value="">Tutti i tipi</option>${Object.entries(TIPI_MOVIMENTO).map(([v,t])=>html`<option value="${v}" ${f.tipo===v?'selected':''}>${t}</option>`)}</select><select data-cambio="budget-filtro" data-campo="categoria"><option value="">Tutte le categorie</option>${Object.entries(CATEGORIE_MOVIMENTO).map(([v,t])=>html`<option value="${v}" ${f.categoria===v?'selected':''}>${t}</option>`)}</select><div class="gruppo-pulsanti"><button class="pulsante piccolo ${!f.filtro?'attivo':''}" data-azione="budget-filtro-rapido" data-valore="">Anno ${anno}</button><button class="pulsante piccolo ${f.filtro==='nonassegnate'?'attivo':''}" data-azione="budget-filtro-rapido" data-valore="nonassegnate">Non assegnate</button><button class="pulsante piccolo ${f.filtro==='daverificare'?'attivo':''}" data-azione="budget-filtro-rapido" data-valore="daverificare">Da verificare</button></div>${pulsanteCancellaFiltri(!!(f.cerca||f.tipo||f.categoria),'budget-filtro-reset')}<span class="conteggio">${mov.length} movimenti · <span class="ok-t">entrate</span> ${fEuro(tot.entrate,0)} · <span class="bad-t">uscite</span> ${fEuro(tot.uscite,0)}${tot.note?' · note di credito '+fEuro(tot.note,0):''}</span></div>
+  const tot={entrate:entrateNette(mov),uscite:usciteNette(mov)};
+  return html`${riepilogoBudget(anno)}<div class="strumenti-tabella"><input type="search" placeholder="Cerca numero, controparte, note" value="${f.cerca||''}" data-cambio="budget-filtro" data-campo="cerca"><select data-cambio="budget-filtro" data-campo="tipo"><option value="">Tutti i tipi</option>${Object.entries(TIPI_MOVIMENTO).map(([v,t])=>html`<option value="${v}" ${f.tipo===v?'selected':''}>${t}</option>`)}</select><select data-cambio="budget-filtro" data-campo="categoria"><option value="">Tutte le categorie</option>${Object.entries(CATEGORIE_MOVIMENTO).map(([v,t])=>html`<option value="${v}" ${f.categoria===v?'selected':''}>${t}</option>`)}</select><div class="gruppo-pulsanti"><button class="pulsante piccolo ${!f.filtro?'attivo':''}" data-azione="budget-filtro-rapido" data-valore="">Anno ${anno}</button><button class="pulsante piccolo ${f.filtro==='nonassegnate'?'attivo':''}" data-azione="budget-filtro-rapido" data-valore="nonassegnate">Non assegnate</button><button class="pulsante piccolo ${f.filtro==='daverificare'?'attivo':''}" data-azione="budget-filtro-rapido" data-valore="daverificare">Da verificare</button></div>${pulsanteCancellaFiltri(!!(f.cerca||f.tipo||f.categoria),'budget-filtro-reset')}<span class="conteggio">${mov.length} movimenti · <span class="ok-t">entrate</span> ${fEuro(tot.entrate,0)} · <span class="bad-t">uscite</span> ${fEuro(tot.uscite,0)}</span></div>
   ${tabella({id:'movimenti',righe:mov,chiaveOrd:'data',dir:'desc',onRiga:m=>dialogoMovimento(m),classeRiga:m=>m.daVerificare?'riga-scadenza':m.tipo==='nota_credito'?'riga-pianificare':'',colonne:[
     {chiave:'data',titolo:'Data',principale:true,formatta:m=>html`<b>${fData(m.data)}</b>${m.daVerificare?html` <span class="pillola scadenza">${icona('attenzione','piccola')}da verificare</span>`:''}`},
     {chiave:'tipo',titolo:'Tipo',formatta:m=>pillolaTipo(m)},
@@ -7961,24 +7960,24 @@ function budgetPerCantiere(anno){
   ${tabella({righe:cs,href:x=>'#/cantieri/'+x.c.id,colonne:[{chiave:'n',titolo:'Cantiere',principale:true,formatta:x=>html`<b>${x.c.nome}</b> <span class="piccolo secondario">${STATI_CANTIERE[x.c.stato]}</span>`},{chiave:'cl',titolo:'Cliente',formatta:x=>nomeCliente(x.c.affidatariaId)||nomeCliente(x.c.committenteId)},{chiave:'contr',titolo:'Contratto',num:true,formatta:x=>x.c.importoContratto?fEuro(x.c.importoContratto,0):''},{chiave:'e',titolo:'Entrate',classe:'ok-t',num:true,formatta:x=>fEuro(x.eco.entrate,0)},{chiave:'u',titolo:'Uscite',classe:'bad-t',num:true,formatta:x=>fEuro(x.eco.uscite,0)},{chiave:'m',titolo:'Margine',num:true,formatta:x=>html`<span class="${x.eco.margine<0?'da-compilare':''}">${fEuro(x.eco.margine,0)}</span>`},{chiave:'p',titolo:'%',num:true,formatta:x=>x.eco.marginePct!=null?fPct(x.eco.marginePct,0):''}],piede:html`<tr><td colspan="3">Totale</td><td class="num">${fEuro(somma(cs,x=>x.eco.entrate),0)}</td><td class="num">${fEuro(somma(cs,x=>x.eco.uscite),0)}</td><td class="num">${fEuro(somma(cs,x=>x.eco.margine),0)}</td><td></td></tr>`})}</div>`;
 }
 function budgetPerCliente(anno){
-  const righe=stato.clienti.map(c=>{const mov=movimentiCliente(c.id).filter(m=>(m.data||'').startsWith(anno));return {c,entrate:somma(mov.filter(m=>m.tipo==='entrata'),m=>+m.imponibile||0),uscite:somma(mov.filter(m=>m.tipo==='uscita'),m=>+m.imponibile||0),note:somma(mov.filter(m=>m.tipo==='nota_credito'),m=>+m.imponibile||0),n:mov.length}}).filter(x=>x.n);
+  const righe=stato.clienti.map(c=>{const mov=movimentiCliente(c.id).filter(m=>(m.data||'').startsWith(anno));return {c,entrate:somma(mov.filter(m=>m.tipo==='entrata'),m=>+m.imponibile||0),uscite:usciteNette(mov),note:somma(mov.filter(m=>m.tipo==='nota_credito'&&!eUscita(m)),m=>+m.imponibile||0),n:mov.length}}).filter(x=>x.n);
   return html`<div class="scheda"><h3>Per cliente · fatture datate ${anno}</h3>${righe.length?html`${graficoBarre(righe.sort((a,b)=>b.entrate-a.entrate).map(x=>({etichetta:x.c.ragioneSociale,valore:Math.round(x.entrate-x.note)})),{formatta:v=>fEuro(v,0)})}${tabella({righe,href:x=>'#/clienti/'+x.c.id,colonne:[{chiave:'n',titolo:'Cliente',principale:true,formatta:x=>x.c.ragioneSociale},{chiave:'e',titolo:'Fatturato (entrate − note)',num:true,formatta:x=>fEuro(x.entrate-x.note,0)},{chiave:'u',titolo:'Uscite collegate',num:true,formatta:x=>fEuro(x.uscite,0)},{chiave:'m',titolo:'Movimenti',num:true,valore:x=>x.n}]})}`:html`<p class="secondario">Nessun movimento nel ${anno}.</p>`}</div>`;
 }
 // Riepilogo annuale: doppia lettura (per data fattura, come il commercialista; per cantiere, per anno di inizio) con quadratura
 function budgetAnnuale(anno){
   const perData=stato.movimenti.filter(m=>(m.data||'').startsWith(anno));
-  const E=somma(perData.filter(m=>m.tipo==='entrata'),m=>+m.imponibile||0),U=somma(perData.filter(m=>m.tipo==='uscita'),m=>+m.imponibile||0),N=somma(perData.filter(m=>m.tipo==='nota_credito'),m=>+m.imponibile||0),SG=somma(perData.filter(m=>m.tipo==='uscita'&&m.categoria==='spese_generali'),m=>+m.imponibile||0);
+  const E=somma(perData.filter(m=>m.tipo==='entrata'),m=>+m.imponibile||0),U=usciteNette(perData),N=somma(perData.filter(m=>m.tipo==='nota_credito'&&!eUscita(m)),m=>+m.imponibile||0),SG=usciteNette(perData.filter(m=>m.categoria==='spese_generali'));
   const cantAnno=new Set(stato.cantieri.filter(c=>String(c.anno)===String(anno)).map(c=>c.id));
   let Ec=0,Uc=0;const fuoriAnno=[];const inAnnoAltri=[];
-  for(const m of stato.movimenti){for(const q of quoteMovimentoPerCantiere(m)){if(!cantAnno.has(q.cantiereId))continue;const imp=+q.importo||0;if(m.tipo==='entrata')Ec+=imp;else if(m.tipo==='uscita')Uc+=imp;else Ec-=imp;if(!(m.data||'').startsWith(anno))fuoriAnno.push({m,q})}}
+  for(const m of stato.movimenti){for(const q of quoteMovimentoPerCantiere(m)){if(!cantAnno.has(q.cantiereId))continue;const imp=+q.importo||0;const v=m.tipo==='nota_credito'?-imp:imp;if(eUscita(m))Uc+=v;else Ec+=v;if(!(m.data||'').startsWith(anno))fuoriAnno.push({m,q})}}
   for(const m of perData){for(const q of quoteMovimentoPerCantiere(m)){if(!cantAnno.has(q.cantiereId))inAnnoAltri.push({m,q})}}
-  const perMese=Array.from({length:12},(_,i)=>{const k=anno+'-'+pad2(i+1);const mm=perData.filter(m=>(m.data||'').startsWith(k));return {etichetta:NOMI_MESI_BREVI[i],valori:[somma(mm.filter(m=>m.tipo==='entrata'),m=>+m.imponibile||0),somma(mm.filter(m=>m.tipo==='uscita'),m=>+m.imponibile||0)]}});
-  const perCat=Object.entries(CATEGORIE_MOVIMENTO).map(([k,t])=>({etichetta:t,valore:somma(perData.filter(m=>m.tipo==='uscita'&&m.categoria===k),m=>+m.imponibile||0)})).filter(x=>x.valore);
+  const perMese=Array.from({length:12},(_,i)=>{const k=anno+'-'+pad2(i+1);const mm=perData.filter(m=>(m.data||'').startsWith(k));return {etichetta:NOMI_MESI_BREVI[i],valori:[Math.max(0,entrateNette(mm)),Math.max(0,usciteNette(mm))]}});
+  const perCat=Object.entries(CATEGORIE_MOVIMENTO).map(([k,t])=>({etichetta:t,valore:usciteNette(perData.filter(m=>m.categoria===k))})).filter(x=>x.valore);
   const spiegaQuadr=`Lettura per data fattura (come il software di contabilità): entrate ${fEuro(E-N,0)}, uscite ${fEuro(U,0)}. Lettura per cantiere (cantieri iniziati nel ${anno}, tutte le loro fatture): entrate ${fEuro(Ec,0)}, uscite ${fEuro(Uc,0)}.`;
   return html`<div class="griglia quattro mb"><div class="indicatore riq-entrata" style="cursor:default"><span class="etichetta">Entrate ${anno} (per data fattura)</span><span class="valore md">${fEuro(E-N,0)}</span><span class="nota">${N?'note di credito '+fEuro(N,0):''}</span></div><div class="indicatore riq-uscita" style="cursor:default"><span class="etichetta">Uscite ${anno}</span><span class="valore md">${fEuro(U,0)}</span><span class="nota">di cui spese generali ${fEuro(SG,0)}</span></div><div class="indicatore ${E-N-U<0?'critico':'ok'}" style="cursor:default"><span class="etichetta">Risultato per data fattura</span><span class="valore md">${fEuro(E-N-U,0)}</span></div><div class="indicatore ${Ec-Uc<0?'critico':'ok'}" style="cursor:default"><span class="etichetta">Margine cantieri ${anno} (per cantiere)</span><span class="valore md">${fEuro(Ec-Uc,0)}</span><span class="nota">senza spese generali</span></div></div>
   <div class="griglia due"><div class="scheda"><h3>Entrate e uscite per mese</h3>${graficoImpilato(perMese,[{nome:'Entrate',classe:'ent'},{nome:'Uscite',classe:'usc'}],{formatta:v=>fEuro(v,0)})}</div><div class="scheda"><h3>Uscite per categoria</h3>${perCat.length?graficoBarreOrizzontali(perCat.sort((a,b)=>b.valore-a.valore).map(x=>({...x,valore:Math.round(x.valore)})),{formatta:v=>fEuro(v,0)}):html`<p class="secondario">Nessuna uscita.</p>`}</div></div>
   <div class="scheda mt"><h3>${icona('bilancia')}Quadratura fra le due letture</h3><p class="piccolo">${spiegaQuadr}</p>
-    <table class="tabella densa reattiva"><tbody><tr><td data-etichetta="Voce">Entrate per data fattura ${anno}</td><td class="num" data-etichetta="Importo">${fEuro(E-N,0)}</td></tr><tr><td data-etichetta="Voce">− fatture del ${anno} riferite a cantieri di altri anni</td><td class="num" data-etichetta="Importo">− ${fEuro(somma(inAnnoAltri.filter(x=>x.m.tipo!=='uscita'),x=>x.m.tipo==='nota_credito'?-x.q.importo:x.q.importo),0)}</td></tr><tr><td data-etichetta="Voce">+ fatture di altri anni riferite a cantieri del ${anno}</td><td class="num" data-etichetta="Importo">+ ${fEuro(somma(fuoriAnno.filter(x=>x.m.tipo!=='uscita'),x=>x.m.tipo==='nota_credito'?-x.q.importo:x.q.importo),0)}</td></tr><tr><td data-etichetta="Voce">− fatture del ${anno} non assegnate ad alcun cantiere (entrate)</td><td class="num" data-etichetta="Importo">− ${fEuro(somma(perData.filter(m=>m.tipo!=='uscita'&&!quoteMovimentoPerCantiere(m).length),m=>importoConSegno(m)),0)}</td></tr><tr class="totale"><td data-etichetta="Voce"><b>= Entrate per cantiere ${anno}</b></td><td class="num" data-etichetta="Importo"><b>${fEuro(Ec,0)}</b></td></tr></tbody></table>
+    <table class="tabella densa reattiva"><tbody><tr><td data-etichetta="Voce">Entrate per data fattura ${anno}</td><td class="num" data-etichetta="Importo">${fEuro(E-N,0)}</td></tr><tr><td data-etichetta="Voce">− fatture del ${anno} riferite a cantieri di altri anni</td><td class="num" data-etichetta="Importo">− ${fEuro(somma(inAnnoAltri.filter(x=>!eUscita(x.m)),x=>x.m.tipo==='nota_credito'?-x.q.importo:x.q.importo),0)}</td></tr><tr><td data-etichetta="Voce">+ fatture di altri anni riferite a cantieri del ${anno}</td><td class="num" data-etichetta="Importo">+ ${fEuro(somma(fuoriAnno.filter(x=>!eUscita(x.m)),x=>x.m.tipo==='nota_credito'?-x.q.importo:x.q.importo),0)}</td></tr><tr><td data-etichetta="Voce">− fatture del ${anno} non assegnate ad alcun cantiere (entrate)</td><td class="num" data-etichetta="Importo">− ${fEuro(somma(perData.filter(m=>!eUscita(m)&&!quoteMovimentoPerCantiere(m).length),m=>importoConSegno(m)),0)}</td></tr><tr class="totale"><td data-etichetta="Voce"><b>= Entrate per cantiere ${anno}</b></td><td class="num" data-etichetta="Importo"><b>${fEuro(Ec,0)}</b></td></tr></tbody></table>
     ${fuoriAnno.length?html`<div class="sezione-titolo">Fatture datate fuori anno ma di cantieri ${anno}</div>${tabella({righe:fuoriAnno,onRiga:x=>dialogoMovimento(x.m),colonne:[{chiave:'d',titolo:'Data',principale:true,formatta:x=>fData(x.m.data)},{chiave:'n',titolo:'Numero',formatta:x=>x.m.numero||''},{chiave:'c',titolo:'Cantiere',formatta:x=>nomeCantiere(x.q.cantiereId)},{chiave:'t',titolo:'Tipo',formatta:x=>pillolaTipo(x.m)},{chiave:'i',titolo:'Quota',num:true,formatta:x=>fEuro(x.q.importo)}]})}`:''}
     ${inAnnoAltri.length?html`<div class="sezione-titolo">Fatture del ${anno} riferite a cantieri di altri anni</div>${tabella({righe:inAnnoAltri,onRiga:x=>dialogoMovimento(x.m),colonne:[{chiave:'d',titolo:'Data',principale:true,formatta:x=>fData(x.m.data)},{chiave:'n',titolo:'Numero',formatta:x=>x.m.numero||''},{chiave:'c',titolo:'Cantiere',formatta:x=>nomeCantiere(x.q.cantiereId)+' ('+(cantiere(x.q.cantiereId)||{}).anno+')'},{chiave:'t',titolo:'Tipo',formatta:x=>pillolaTipo(x.m)},{chiave:'i',titolo:'Quota',num:true,formatta:x=>fEuro(x.q.importo)}]})}`:''}</div>`;
 }
@@ -8004,7 +8003,7 @@ async function dialogoMovimento(m,cantierePre){
     if(val.categoria!=='spese_generali'&&q.length){const tot=somma(q,x=>+x.importo||0);const d=arrotonda2((+val.imponibile||0)-tot);if(Math.abs(d)>=0.005)return 'Le quote non tornano all\'imponibile: differenza di '+fEuro(d)}
     if(quote.some(x=>!x.cantiereId&&x.importo)) return 'Una quota non ha il cantiere';
     return null;
-  },pulsantiExtra:nuovo?[]:[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>{if(await conferma('Eliminare questo movimento?',{pericolo:true})){esegui('Eliminato movimento',s=>{s.movimenti=s.movimenti.filter(x=>x.id!==m.id);cestinaFileOrfani(s)});return null}return false}},{testo:m.fileId?'Vedi fattura':'Allega fattura',sinistra:true,fn:async()=>{if(m.fileId){AZIONI['file-apri']({id:m.fileId});return false}const fs=await scegliFile({multipli:false,accetta:'.pdf,image/*'});if(!fs.length)return false;const es=await acquisisciFile(fs[0],{});esegui('Allegata fattura',s=>{s.movimenti.find(x=>x.id===m.id).fileId=es.rec.id},{senzaRender:true});m.fileId=es.rec.id;avviso('Fattura allegata');return false}}]});
+  },pulsantiExtra:nuovo?[]:[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>await elimina('movimenti',m.id)?null:false},{testo:m.fileId?'Vedi fattura':'Allega fattura',sinistra:true,fn:async()=>{if(m.fileId){AZIONI['file-apri']({id:m.fileId});return false}const fs=await scegliFile({multipli:false,accetta:'.pdf,image/*'});if(!fs.length)return false;const es=await acquisisciFile(fs[0],{});esegui('Allegata fattura',s=>{s.movimenti.find(x=>x.id===m.id).fileId=es.rec.id},{senzaRender:true});m.fileId=es.rec.id;avviso('Fattura allegata');return false}}]});
   if(!v) return;
   v.quote=v.categoria==='spese_generali'?[]:quote.filter(x=>x.cantiereId).map(x=>({cantiereId:x.cantiereId,importo:+x.importo||0}));
   v.cantiereId=v.quote.length===1?v.quote[0].cantiereId:null;
@@ -8130,6 +8129,7 @@ function chiaveFatturaBudget(f,s){return [f.tipo==='attiva'?String((s.azienda||{
 function allineaBudgetFatture(s){
   s.movimenti=s.movimenti||[];let n=0;
   for(const f of s.fatture||[]){
+    if(f.fuoriBudget)continue;
     const k=chiaveFatturaBudget(f,s);const m=s.movimenti.find(x=>x.fatturaId===f.id||x.fatturaXmlId===k);
     if(m){m.fatturaId=f.id;continue}
     s.movimenti.push(movimentoDaFattura(f,s));n++;
@@ -8460,6 +8460,66 @@ AZIONI['sys-azzera']=async()=>{
 
 
 /* ═══════════════════════════════════════════════════════════════════
+   SEZIONE JS · ELIMINA
+   ═══════════════════════════════════════════════════════════════════ */
+// ═══ SEZIONE: ELIMINA ═══
+// Un solo modo di eliminare: si vede cosa c'è di collegato, si scrive ELIMINA, e poi si può ancora annullare.
+// Quello che resta non punta mai a qualcosa che non c'è più.
+const senzaOrigine=(k,o)=>{if((k.importo==null||k.importo==='')&&o)k.importo=totaliPreventivo(o).totale}; // il contratto che resta tiene il suo importo
+const SCOLLEGA={
+  preventivi(s,p){for(const k of s.conferme)if(k.preventivoId===p.id)k.preventivoId=null;for(const k of s.contratti)if(k.preventivoId===p.id){if(k.clienteId)senzaOrigine(k,p);k.preventivoId=null}},
+  conferme(s,o){for(const k of s.contratti)if(k.confermaId===o.id){senzaOrigine(k,o);k.confermaId=null}},
+  contratti(){},
+  cantieri(s,c){
+    for(const x of [...s.preventivi,...s.conferme,...s.contratti,...(s.moduli||[])])if(x.cantiereId===c.id)x.cantiereId=null;
+    for(const m of s.movimenti)if((m.quote||[]).some(q=>q.cantiereId===c.id)||m.cantiereId===c.id){m.quote=(m.quote||[]).filter(q=>q.cantiereId!==c.id);m.cantiereId=null;m.daVerificare=true;delete m.cantiereScelto}
+    s.pos=s.pos.filter(p=>p.cantiereId!==c.id);s.documenti=s.documenti.filter(d=>!(d.soggettoTipo==='cantiere'&&d.soggettoId===c.id));
+  },
+  clienti(s,c){
+    for(const x of s.cantieri){if(x.committenteId===c.id)x.committenteId=null;if(x.affidatariaId===c.id)x.affidatariaId=null}
+    for(const p of s.preventivi)if(p.clienteId===c.id){p.clienteId=null;p.cliente={ragioneSociale:c.ragioneSociale,piva:c.piva||'',cf:c.cf||'',email:c.email||'',indirizzo:clona(c.indirizzo||{})}}
+    for(const m of s.movimenti){if(m.clienteId===c.id||m.controparteId===c.id)m.controparte=m.controparte||c.ragioneSociale;if(m.clienteId===c.id)m.clienteId=null;if(m.controparteId===c.id)m.controparteId=null}
+    s.documenti=s.documenti.filter(d=>!(d.soggettoTipo==='cliente'&&d.soggettoId===c.id));
+  },
+  movimenti(s,m){const f=(s.fatture||[]).find(x=>x.id===m.fatturaId);if(f)f.fuoriBudget=true}, // se resta dal commercialista, non rientra da sola nel budget
+  fatture(s,f){s.movimenti=s.movimenti.filter(m=>m.fatturaId!==f.id)},
+};
+function eliminaDa(s,tipo,id){const x=(s[tipo]||[]).find(y=>y.id===id);if(!x)return;SCOLLEGA[tipo](s,x);s[tipo]=s[tipo].filter(y=>y.id!==id)}
+const NOME_ELIMINA={preventivi:p=>'il preventivo '+codicePreventivo(p),conferme:k=>'la conferma '+k.codice,contratti:k=>(k.rappresentanteId?'l’accordo ':'il contratto ')+k.codice,cantieri:c=>'il cantiere '+c.nome,clienti:c=>'il cliente '+c.ragioneSociale,movimenti:m=>(m.tipo==='nota_credito'?'la nota di credito ':'la fattura ')+(m.numero||'')+(m.controparte?' di '+m.controparte:'')+' dal budget',fatture:f=>'la fattura '+f.numero+' di '+f.controparte+' dal commercialista'};
+// i documenti che dipendono da questo: si sceglie se eliminarli insieme
+function legatiA(s,tipo,x){
+  const con=(t,f)=>s[t].filter(f).map(y=>[t,y]);
+  if(tipo==='preventivi'){const cc=con('conferme',k=>k.preventivoId===x.id);return [...cc,...con('contratti',k=>k.preventivoId===x.id||cc.some(([,o])=>o.id===k.confermaId))]}
+  if(tipo==='conferme')return con('contratti',k=>k.confermaId===x.id);
+  if(tipo==='cantieri')return ['preventivi','conferme','contratti'].flatMap(t=>con(t,k=>k.cantiereId===x.id));
+  if(tipo==='clienti')return [...con('preventivi',p=>p.clienteId===x.id),...con('contratti',k=>k.clienteId===x.id)];
+  if(tipo==='movimenti')return con('fatture',f=>f.id===x.fatturaId);
+  return [];
+}
+// Conferma a prova di errore: bisogna scrivere ELIMINA. Restituisce i valori, o null se ci si ferma.
+function confermaElimina(titolo,testo,campi){
+  return dialogoModulo(titolo,[...(campi||[]),{nome:'scritto',etichetta:'Per confermare scrivi ELIMINA',obbligatorio:true,largo:true,valida:v=>String(v).toUpperCase()==='ELIMINA'?null:'Scrivi ELIMINA'}],{},{largo:false,ok:'Elimina',classeOk:'pericolo pieno',intro:html`<p>${testo?testo+' ':''}Se sbagli puoi tornare indietro con «Annulla», finché non chiudi l’app.</p>`});
+}
+async function elimina(tipo,id){
+  const x=(stato[tipo]||[]).find(y=>y.id===id);if(!x)return false;
+  const legati=legatiA(stato,tipo,x),nome=NOME_ELIMINA[tipo](x),fatti=f=>stato.movimenti.filter(f).length,nCant=tipo==='clienti'?stato.cantieri.filter(c=>c.committenteId===id||c.affidatariaId===id).length:0;
+  const note=[];
+  if(tipo==='cantieri'){note.push('Spariscono anche i suoi POS, i documenti e il diario.');const n=fatti(m=>quoteMovimentoPerCantiere(m).some(q=>q.cantiereId===id));if(n)note.push(plurale(n,'fattura resta','fatture restano')+' nel budget, senza cantiere.')}
+  if(tipo==='clienti'){const n=fatti(m=>m.clienteId===id);if(nCant||n)note.push([nCant?plurale(nCant,'cantiere','cantieri'):'',n?plurale(n,'fattura','fatture'):''].filter(Boolean).join(' e ')+': restano, ma senza il cliente.')}
+  if(tipo==='fatture')note.push('Esce anche dal budget. L’XML resta nel cestino per 30 giorni.');
+  if((tipo==='conferme'||tipo==='contratti')&&!['bozza','annullata','annullato'].includes(x.stato))note.push('È già stato mandato: se non vale più puoi invece metterlo fra gli annullati, così il numero resta.');
+  const obbligo=legati.filter(([t,y])=>tipo==='clienti'&&t==='contratti'); // un contratto senza cliente non sta in piedi
+  const v=await confermaElimina('Eliminare '+nome+'?',note.join(' '),legati.length?[{nome:'anche',etichetta:'Elimina anche',tipo:'chip',largo:true,opzioni:legati.map(([t,y])=>({v:t+':'+y.id,t:NOME_ELIMINA[t](y).replace(/^(il|la) |^l’/,'')})),aiuto:'Quello che non scegli resta, scollegato',valida:a=>obbligo.every(([t,y])=>a.includes(t+':'+y.id))?null:'Scegli anche i contratti con questo cliente: senza cliente non possono restare'}]:[]);
+  if(!v)return false;
+  esegui('Eliminato: '+nome.replace(/^(il|la) |^l’/,''),s=>{for(const k of v.anche||[]){const i=k.indexOf(':');eliminaDa(s,k.slice(0,i),k.slice(i+1))}eliminaDa(s,tipo,id);cestinaFileOrfani(s)});
+  if(leggiRotta().id===id)vai(tipo);
+  return true;
+}
+AZIONI['elimina']=d=>elimina(d.tipo,d.id);
+const pulsanteElimina=(tipo,id,classe)=>html`<button class="pulsante pericolo ${classe||'discreto'}" data-azione="elimina" data-tipo="${tipo}" data-id="${id}">${icona('elimina','piccola')}Elimina</button>`;
+
+
+/* ═══════════════════════════════════════════════════════════════════
    SEZIONE JS · MEZZI
    ═══════════════════════════════════════════════════════════════════ */
 // ---------------------------------------------------------------------
@@ -8539,7 +8599,7 @@ function dialogoMezzo(m,genere){
   const coda=[{nome:'assegnatoA',etichetta:'Assegnato a',tipo:'select',opzioni:personeAttive().map(p=>({v:p.id,t:nomePersona(p)}))},{nome:'note',etichetta:'Note',tipo:'textarea',largo:true}];
   const campi=eAttrezzatura(m)?[{nome:'nome',etichetta:'Nome',obbligatorio:true,aiuto:'Come la chiami: elicottero, robottino, levigatrice…'},{nome:'marca',etichetta:'Marca'},{nome:'modello',etichetta:'Modello'},{nome:'matricola',etichetta:'Matricola o numero di serie',aiuto:'È sulla targhetta della macchina e nella dichiarazione CE'},{nome:'anno',etichetta:'Anno di costruzione',tipo:'numero'},...coda]
   :[{nome:'targa',etichetta:'Targa',obbligatorio:true,maiuscolo:true},{nome:'nome',etichetta:'Nome',aiuto:'Facoltativo: come lo chiami di solito'},{nome:'tipo',etichetta:'Tipo',tipo:'select',vuoto:false,opzioni:TIPI_MEZZO.map(t=>({v:t,t}))},{nome:'marca',etichetta:'Marca'},{nome:'modello',etichetta:'Modello'},{nome:'anno',etichetta:'Anno immatricolazione',tipo:'numero'},...coda];
-  return dialogoModulo(nuovo?(genere?'Nuova attrezzatura':'Nuovo mezzo'):'Modifica '+nomeMezzo(m),campi,m,{pulsantiExtra:nuovo?[]:[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>{if(await conferma('Eliminare '+nomeMezzo(m)+'? I documenti collegati restano nell\'archivio, ma senza mezzo.',{pericolo:true})){esegui('Eliminato mezzo '+nomeMezzo(m),s=>{s.mezzi=s.mezzi.filter(x=>x.id!==m.id);cestinaFileOrfani(s)});vai('mezzi');return null}return false}}]}).then(v=>{
+  return dialogoModulo(nuovo?(genere?'Nuova attrezzatura':'Nuovo mezzo'):'Modifica '+nomeMezzo(m),campi,m,{pulsantiExtra:nuovo?[]:[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>{if(await confermaElimina('Eliminare '+nomeMezzo(m)+'?','I documenti collegati restano nell’archivio, ma senza mezzo.')){esegui('Eliminato mezzo '+nomeMezzo(m),s=>{s.mezzi=s.mezzi.filter(x=>x.id!==m.id);cestinaFileOrfani(s)});vai('mezzi');return null}return false}}]}).then(v=>{
     if(!v)return;if(v.anno)v.anno=+v.anno;
     if(nuovo){const id=nuovoId('mz');esegui('Aggiunto '+(v.targa||v.nome),s=>{s.mezzi.push(Object.assign({id},genere?{genere}:{},v))});vai('mezzi/'+id)}
     else esegui('Modificato '+(v.targa||v.nome),s=>{Object.assign(s.mezzi.find(x=>x.id===m.id),v)});
@@ -9017,9 +9077,9 @@ function docPreventivo(p){
   const testata=`<div class="prev-testa">
     <div class="prev-mittente"><img src="{{IMG:logo}}" alt="${h(a.ragioneSociale)}"><div class="ind">${h(a.indirizzo.via||'')}<br>${h(a.indirizzo.cap||'')} ${h(a.indirizzo.comune||'')} (${h(a.indirizzo.provincia||'')})<br>Italia<br>P.IVA e C.F. ${h(a.piva||'')}</div>
       <div class="prev-numero"><div class="barra"><b>Preventivo</b></div><div class="celle"><div><span class="et">Numero</span><span class="vl">${h(codicePreventivo(p))}</span></div><div><span class="et">Data</span><span class="vl">${h(fData(p.data))}</span></div><div><span class="et">Partita Iva</span><span class="vl">${cl&&cl.piva?h(cl.piva):''}</span></div><div><span class="et">Codice fiscale</span><span class="vl">${cl&&cl.cf?h(cl.cf):''}</span></div></div></div></div>
-    <div class="prev-destinatario">${riq('Intestatario',intestatario,'alto')}${riq('Destinazione',destinazione,'alto')}</div>
-  </div>
-  <div class="prev-condizioni">${riq('Condizioni di pagamento',dc((cl&&cl.condizioniPagamento)||a.condizioniPagamento,'condizioni di pagamento'))}${riq('Banca e Coordinate',(a.banca?h(a.banca):'')+(a.iban?(a.banca?' - ':'')+h(a.iban)+'<br>IBAN: '+h(a.iban):(a.banca?'':'<span class="da-compilare">[DA COMPILARE: banca e IBAN in Impostazioni → Azienda]</span>')))}</div>`;
+    <div class="prev-destinatario">${riq('Intestatario',intestatario,'alto')}${riq('Destinazione',destinazione,'alto')}
+      <div class="prev-condizioni">${riq('Condizioni di pagamento',dc((cl&&cl.condizioniPagamento)||a.condizioniPagamento,'condizioni di pagamento'))}${riq('Banca e Coordinate',(a.banca?h(a.banca):'')+(a.iban?(a.banca?' - ':'')+h(a.iban)+'<br>IBAN: '+h(a.iban):(a.banca?'':'<span class="da-compilare">[DA COMPILARE: banca e IBAN in Impostazioni → Azienda]</span>')))}</div></div>
+  </div>`;
   const corpoRighe=righe.map(r=>{
     const imp=(r.prezzo==null||r.prezzo==='')?null:(+r.quantita||0)*+r.prezzo;
     const desc=h(r.descrizione||'')+(r.descrizioneEstesa?'<div class="mini">'+h(r.descrizioneEstesa)+'</div>':'')+(r.esclusa?'<div class="mini"><b>SOLO POSA — esclusa fornitura</b></div>':'');
@@ -9104,7 +9164,7 @@ function docChecklist(c){
 AZIONI['checklist-stampa']=d=>{const c=cantiere(d.id);anteprimaStampa({titolo:'Checklist '+c.nome,doc:docChecklist(c),riferimento:c.nome})};
 function docBudget(anno){
   const mov=stato.movimenti.filter(m=>(m.data||'').startsWith(anno)).sort((a,b)=>a.data<b.data?-1:1);
-  const E=somma(mov.filter(m=>m.tipo==='entrata'),m=>+m.imponibile||0),U=somma(mov.filter(m=>m.tipo==='uscita'),m=>+m.imponibile||0),N=somma(mov.filter(m=>m.tipo==='nota_credito'),m=>+m.imponibile||0);
+  const E=somma(mov.filter(m=>m.tipo==='entrata'),m=>+m.imponibile||0),U=usciteNette(mov),N=somma(mov.filter(m=>m.tipo==='nota_credito'&&!eUscita(m)),m=>+m.imponibile||0);
   const cs=stato.cantieri.filter(c=>String(c.anno)===String(anno)).map(c=>({c,eco:economiaCantiere(c.id,stato.movimenti)}));
   const blocchi=[`<h1 class="sx">Riepilogo economico ${h(anno)}</h1><p class="sx">Importi sempre al netto di IVA (imponibile). Due letture: per data fattura (come il software di contabilità) e per cantiere (cantieri iniziati nel ${h(anno)}, comprese le fatture di altri anni).</p>`,
     `<table><tbody><tr><td>Entrate per data fattura</td><td class="num">${h(fEuro(E-N,0))}</td></tr><tr><td>Uscite per data fattura</td><td class="num">${h(fEuro(U,0))}</td></tr><tr class="totale"><td>Risultato</td><td class="num">${h(fEuro(E-N-U,0))}</td></tr><tr><td>Margine cantieri ${h(anno)} (per cantiere, senza spese generali)</td><td class="num">${h(fEuro(somma(cs,x=>x.eco.margine),0))}</td></tr></tbody></table>`,
@@ -10407,7 +10467,7 @@ async function dialogoConsorziata(c){
     pulsantiExtra:nuovo?[]:[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>{
       if([...stato.conferme,...stato.contratti].some(k=>k.consorziataId===c.id)){avviso('Ha delle conferme d’ordine o dei contratti: togli la spunta «Fa parte del consorzio» invece di eliminarla',{tipo:'errore'});return false}
       const n=operaiConsorziata(c.id).length;
-      if(!(await conferma('Eliminare definitivamente '+c.ragioneSociale+'? Si cancellano anche i suoi documenti'+(n?' e i suoi operai ('+n+')':'')+'. Se è solo uscita dal consorzio, togli la spunta «Fa parte del consorzio».',{pericolo:true,ok:'Elimina'})))return false;
+      if(!(await confermaElimina('Eliminare '+c.ragioneSociale+'?','Si cancellano anche i suoi documenti'+(n?' e i suoi operai ('+n+')':'')+'. Se è solo uscita dal consorzio, togli la spunta «Fa parte del consorzio».')))return false;
       esegui('Eliminata '+c.ragioneSociale,s=>{
         const via=new Set(s.persone.filter(p=>p.consorziataId===c.id).map(p=>p.id));
         s.persone=s.persone.filter(p=>!via.has(p.id));s.consorziate=s.consorziate.filter(x=>x.id!==c.id);s.listini=s.listini.filter(x=>x.consorziataId!==c.id);
@@ -10709,7 +10769,7 @@ function vistaFornitore(id){
 function dialogoFornitore(f){
   const nuovo=!f; f=f||{};
   const campi=[{nome:'ragioneSociale',etichetta:'Ragione sociale',obbligatorio:true,largo:true},{nome:'cosaFornisce',etichetta:'Cosa fornisce',largo:true,segnaposto:'es. materiali edili, noleggio mezzi, trasporti'},{nome:'piva',etichetta:'Partita IVA',valida:validatorePIVA},{nome:'cf',etichetta:'Codice fiscale',maiuscolo:true,valida:validatoreCF,aiuto:'Per i fornitori privati senza partita IVA (es. il proprietario del capannone)'},{nome:'telefono',etichetta:'Telefono',tipo:'tel'},{nome:'email',etichetta:'Email',tipo:'email',valida:validatoreEmail},{nome:'note',etichetta:'Note',tipo:'textarea',largo:true}];
-  return dialogoModulo(nuovo?'Nuovo fornitore':'Modifica '+f.ragioneSociale,campi,f,{pulsantiExtra:nuovo?[]:[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>{if(await conferma('Eliminare il fornitore '+f.ragioneSociale+'?',{pericolo:true})){esegui('Eliminato fornitore '+f.ragioneSociale,s=>{s.fornitori=s.fornitori.filter(x=>x.id!==f.id)});vai('fornitori');return null}return false}}]}).then(v=>{
+  return dialogoModulo(nuovo?'Nuovo fornitore':'Modifica '+f.ragioneSociale,campi,f,{pulsantiExtra:nuovo?[]:[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>{if(await confermaElimina('Eliminare il fornitore '+f.ragioneSociale+'?')){esegui('Eliminato fornitore '+f.ragioneSociale,s=>{s.fornitori=s.fornitori.filter(x=>x.id!==f.id)});vai('fornitori');return null}return false}}]}).then(v=>{
     if(!v)return;
     if(nuovo){const id=nuovoId('fr');esegui('Nuovo fornitore '+v.ragioneSociale,s=>{s.fornitori.push(Object.assign({id},v))});vai('fornitori/'+id)}
     else esegui('Modificato fornitore '+v.ragioneSociale,s=>{Object.assign(s.fornitori.find(x=>x.id===f.id),v)});
@@ -10803,7 +10863,7 @@ async function dialogoRappresentante(r){
     {nome:'legaleRappresentante',etichetta:'Legale rappresentante',aiuto:'Solo se è una società'},{nome:'rea',etichetta:'REA',aiuto:'Solo se è una società'},{nome:'giorniPagamento',etichetta:'Compenso: giorni dopo l’incasso',tipo:'numero',decimali:0},{nome:'anniRiserva',etichetta:'Clienti riservati: anni',tipo:'numero',decimali:0},{nome:'note',etichetta:'Note',tipo:'textarea',largo:true},...(r?[{nome:'attivo',tipo:'spunta',testo:'Accordo in corso (se la togli, clienti e compensi restano)'}]:[])],
     Object.assign({giorniPagamento:30,anniRiserva:5,attivo:true},r&&clona(r)),{pulsantiExtra:r?[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>{
       if([...stato.preventivi,...stato.contratti,...stato.compensi].some(x=>x.rappresentanteId===r.id)){avviso('Ha preventivi, accordi o compensi: togli la spunta «Accordo in corso» invece di eliminarlo',{tipo:'errore'});return false}
-      if(!(await conferma('Eliminare '+r.ragioneSociale+'? I suoi clienti restano, ma senza rappresentante.',{pericolo:true,ok:'Elimina'})))return false;
+      if(!(await confermaElimina('Eliminare '+r.ragioneSociale+'?','I suoi clienti restano, ma senza rappresentante.')))return false;
       esegui('Eliminato rappresentante',s=>{s.rappresentanti=s.rappresentanti.filter(x=>x.id!==r.id);for(const c of s.clienti)if(c.rappresentanteId===r.id)c.rappresentanteId=c.segnalatoIl=c.riconosciutoIl=null});vai('rappresentanti');return null}}]:[]});
   if(!v)return;
   const id=r?r.id:nuovoId('rap');
@@ -13240,7 +13300,7 @@ async function caricaFatture(files){
   if(leggiRotta().sezione!=='budget')vai('commercialista/'+mese);
   render();
 }
-AZIONI['fattura-togli']=async d=>{const f=perId('fatture',d.id);if(!f||!(await conferma(`Togliere la fattura ${f.numero} di ${f.controparte}? Esce anche dal budget. L'XML resta nel cestino per 30 giorni.`,{pericolo:true,ok:'Togli'})))return;esegui('Tolta fattura '+f.numero,s=>{s.fatture=s.fatture.filter(x=>x.id!==f.id);s.movimenti=(s.movimenti||[]).filter(m=>m.fatturaId!==f.id);cestinaFileOrfani(s)})};
+AZIONI['fattura-togli']=d=>elimina('fatture',d.id);
 
 // ---- la fattura da leggere: impaginata dall'app, con PDF e stampa dall'anteprima ----
 async function fatturaLetta(f){const b=await leggiFile(f.fileId);if(!b)throw new Error('file della fattura non trovato nell\'archivio');const u8=new Uint8Array(await leggiComeArrayBuffer(b));return leggiFatturaXml(/\.p7m$/i.test((fileMeta(f.fileId)||{}).nome||'')?xmlDaP7m(u8):new TextDecoder().decode(u8))}
@@ -13338,7 +13398,7 @@ function classeFattura(m,anno){
   k.completa=!!(k.spec.length&&k.comune&&k.provincia&&k.ambito);
   return k;
 }
-function fattureIsa(anno){return stato.movimenti.filter(m=>(m.tipo==='entrata'||m.tipo==='nota_credito')&&(m.data||'').startsWith(String(anno))).sort((a,b)=>(a.data||'')<(b.data||'')?-1:1)}
+function fattureIsa(anno){return stato.movimenti.filter(m=>!eUscita(m)&&(m.data||'').startsWith(String(anno))).sort((a,b)=>(a.data||'')<(b.data||'')?-1:1)}
 // percentuali intere che sommano 100 (resti più grandi)
 function percentuali(mappa){
   const tot=somma(Array.from(mappa.values()));if(!tot)return [];

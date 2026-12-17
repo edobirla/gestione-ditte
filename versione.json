@@ -1,8 +1,19 @@
 {
- "versione": "1.43",
- "impronta": "fd7e09e25e",
- "data": "2026-12-17T19:34:58+01:00",
+ "versione": "1.44",
+ "impronta": "62e3341514",
+ "data": "2026-12-17T20:32:27+01:00",
  "storico": [
+  {
+   "versione": "1.44",
+   "data": "2026-12-17T20:32:27+01:00",
+   "novita": [
+    "Elimina: preventivi, conferme, contratti, cantieri, clienti, fatture e movimenti si cancellano dalla loro pagina, scrivendo ELIMINA per non farlo per errore",
+    "«Aggiungi o togli» per i regimi IVA e le unità di misura apre subito la finestra",
+    "Clienti: nelle schede si vedono solo i cantieri attivi",
+    "Budget: le note di credito dei fornitori abbassano i costi e non più il fatturato",
+    "Nella stampa del preventivo le condizioni di pagamento e le coordinate stanno accanto al titolo: si risparmia spazio e sta più facilmente in una pagina"
+   ]
+  },
   {
    "versione": "1.43",
    "data": "2026-12-17T19:34:58+01:00",
@@ -106,13 +117,6 @@
    "data": "2026-12-15T10:11:53+01:00",
    "novita": [
     "Attrezzature e foto dei mezzi, date scritte di fila, chiusura dei cantieri, buste paga subito da accettare, scadenze elencate per nome"
-   ]
-  },
-  {
-   "versione": "1.29",
-   "data": "2026-12-09T18:19:38+01:00",
-   "novita": [
-    "L'icona si aggiorna anche nel Dock del Mac e sulla Home di iPhone"
    ]
   }
  ]
