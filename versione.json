@@ -1,8 +1,18 @@
 {
- "versione": "1.41",
- "impronta": "d84246433f",
- "data": "2026-12-17T10:24:09+01:00",
+ "versione": "1.42",
+ "impronta": "ccf50e228c",
+ "data": "2026-12-17T13:10:58+01:00",
  "storico": [
+  {
+   "versione": "1.42",
+   "data": "2026-12-17T13:10:58+01:00",
+   "novita": [
+    "«Manda per mail» su preventivi, conferme e contratti apre la mail già pronta con l'allegato. Alle consorziate si chiedono con un tasto il POS, con il PSC allegato, e i documenti; per ogni consorziata un indirizzo commerciale e uno per la sicurezza",
+    "I contratti si scrivono su un foglio come in Word, senza simboli: i dati si riempiono da soli. Si può preparare anche il contratto con il cliente, dal preventivo accettato",
+    "Preventivi più comodi: lavorazioni per fasce, costo trovato anche per codice, una ditta per tutta la lavorazione, unità di misura nuove, listino clienti uguale agli altri. Dopo il sì del cliente i «Prossimi passi» portano a conferme d'ordine, assegnazione lavori e cantiere già compilato",
+    "Le ditte collegate si vedono nel consorzio sempre aggiornate, senza doppioni, e si fa un backup solo per tutte le ditte"
+   ]
+  },
   {
    "versione": "1.41",
    "data": "2026-12-17T10:24:09+01:00",
@@ -99,13 +109,6 @@
    "data": "2026-12-09T18:09:55+01:00",
    "novita": [
     "Nuova icona dell'app: una gru a torre"
-   ]
-  },
-  {
-   "versione": "1.27",
-   "data": "2026-12-09T11:04:47+01:00",
-   "novita": [
-    "Fatture, presenze, PDF delle ore, POS e SwissTransfer"
    ]
   }
  ]
