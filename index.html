@@ -1140,6 +1140,12 @@ input.proposto,select.proposto{box-shadow:0 0 0 1.5px var(--accent) inset;backgr
 /* dichiarazioni: come sul foglio dei modelli, il sottotitolo (##) è centrato e senza riga */
 ::highlight(ricerca){background-color:#ffe27a;color:#1b1b1b}
 .doc.dichiarazione h2{text-align:center;border-bottom:0;padding-bottom:0;margin:3mm 0}
+/* tabelle dei modelli: intestazione nel colore della ditta, righe alterne, angoli tondi */
+.doc.dichiarazione table:not(.senza-bordi){border-collapse:separate;border-spacing:0;border:.5pt solid var(--m-filo,#D9D8EF);border-radius:2mm;overflow:hidden}
+.doc.dichiarazione table:not(.senza-bordi) :is(th,td){border:0;border-bottom:.4pt solid var(--m-filo,#E4E3F2)}
+.doc.dichiarazione table:not(.senza-bordi) tr:last-child td{border-bottom:0}
+.doc.dichiarazione table:not(.senza-bordi) th{background:var(--m,var(--c,#3a34d2));color:#fff;font-weight:600;border-bottom:0}
+.doc.dichiarazione table:not(.senza-bordi) tbody tr:nth-child(even) td{background:var(--m-chiaro,#F3F2FC)}
 .doc h4{font-size:10.5pt;margin:3mm 0 1.5mm;font-weight:700;font-style:italic}
 .doc p{margin:0 0 2.2mm;text-align:justify}
 .doc p.sx{text-align:left} .doc p.centro{text-align:center} .doc p.destra{text-align:right}
@@ -1456,7 +1462,7 @@ img.firma-mod{height:24mm;max-width:70mm;object-fit:contain;vertical-align:middl
 .sal-conti{display:flex;gap:8mm;align-items:flex-end;margin-bottom:4mm} .sal-avanz{flex:1;font-size:8.2pt;color:#55555f} .sal-barra{height:2.2mm;border-radius:1.1mm;background:#ececf2;margin:1mm 0 1.6mm;overflow:hidden} .sal-barra i{display:block;height:100%;background:var(--m,#26262e)}
 .sal-tot{width:86mm;margin:0} .sal-tot>.somma{border-top:.5pt solid #dcdce4;margin-top:.6mm} .sal-tot>.piccolo{font-size:7pt;color:#7b7b86;padding-top:.6mm}
 .doc.ordine p.sal-benestare{font-size:8pt;color:#55555f;border-left:.8pt solid var(--m2,#9a9aa6);padding-left:3mm;margin:0 0 5mm}
-.tabella-sal td{vertical-align:top} .tabella-sal td.zona input{min-width:120px} .tabella-sal td:nth-child(2) input{min-width:260px} .tabella-sal td.um select{min-width:78px} .tabella-sal td.num input{min-width:90px} .tabella-sal input,.tabella-sal select{width:100%;min-width:0} .tabella-sal td.zona{width:130px} .tabella-sal td.um{width:82px} .tabella-sal td.num{width:104px} .tabella-sal td.num input{text-align:right} .tabella-sal td.imp{white-space:nowrap;padding-top:10px} .tabella-sal td>span.piccolo{display:block;margin-top:3px} .tabella-sal tfoot td{padding-top:10px}
+.tabella-sal td{vertical-align:top} .tabella-sal td.zona input{min-width:120px} .tabella-sal td:nth-child(2) input{min-width:260px} .tabella-sal td.um select{min-width:78px} .tabella-sal td.num input{min-width:90px} .tabella-sal input,.tabella-sal select{width:100%;min-width:0} .tabella-sal td.zona{width:130px} .tabella-sal td.um{width:82px} .tabella-sal td.num{width:104px} .tabella-sal td.num input{text-align:right} .tabella-sal td.imp{white-space:nowrap;padding-top:10px} .tabella-sal td>span.piccolo{display:block;margin-top:3px} .tabella-sal tfoot td{padding-top:10px} .tabella-sal td.ditta select{min-width:150px} .tabella-sal label.sal-costo{display:flex;align-items:center;gap:4px;margin-top:3px;white-space:nowrap} .tabella-sal label.sal-costo input{width:80px;min-width:0;text-align:right}
 .ord-firme{display:flex;gap:10mm;font-size:8.2pt} .ord-firme>div{flex:1;border-top:.8pt solid var(--m);padding-top:2.5mm} .doc.ordine .ord-firme b{color:var(--m)} .ord-firme .linea{height:17mm;border-bottom:.5pt dashed #b9b9c4;margin-top:1.5mm} .ord-firme img{height:15mm;width:auto}
 /* contratti con le consorziate */
 /* il foglio su cui si scrive il contratto: sempre bianco, come la stampa */
@@ -2137,8 +2143,11 @@ function autoverifica(){
   t('checkQuote differenza',checkQuote({imponibile:100,quote:[{importo:60},{importo:30}]}).differenza===10);
   {const o=proponiDatiDaPsc('Oggetto dei lavori: Scuola media\nCIG: Z1A2B3C4D5 CUP J12F34000560001\nImporto complessivo dei lavori: € 450.000,00\nData presunta di inizio lavori: 10/08/2026');
    t('PSC: CIG, CUP, importo e inizio',o.cig==='Z1A2B3C4D5'&&o.cup==='J12F34000560001'&&o.importoLavori===450000&&o.dataInizio==='2026-08-10')}
+  {const pp=stato.persone;stato.persone=[{id:'_t',tipo:'dipendente',attivo:true}];
   t('apertura: 15 giorni la richiede, 14 no',motiviApertura({dataInizio:'2026-08-01',dataFine:'2026-08-15',denuncia:{}}).length===1&&!motiviApertura({dataInizio:'2026-08-01',dataFine:'2026-08-14',denuncia:{}}).length);
   t('apertura: oltre 70.000 € la richiede',motiviApertura({denuncia:{importoComplessivo:70001}}).length===1&&!motiviApertura({denuncia:{importoComplessivo:70000}}).length);
+  t('apertura: ditta senza dipendenti non la richiede',(stato.persone=[{id:'_t',tipo:'socio',attivo:true}],!motiviApertura({dataInizio:'2026-08-01',dataFine:'2026-09-15',denuncia:{}}).length));
+  stato.persone=pp}
   {const x=leggiFatturaXml('<?xml version="1.0"?><p:FatturaElettronica xmlns:p="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2"><FatturaElettronicaHeader><CedentePrestatore><DatiAnagrafici><IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>01234567897</IdCodice></IdFiscaleIVA><Anagrafica><Denominazione>Fornitore Srl</Denominazione></Anagrafica></DatiAnagrafici></CedentePrestatore><CessionarioCommittente><DatiAnagrafici><IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>12345678903</IdCodice></IdFiscaleIVA></DatiAnagrafici></CessionarioCommittente></FatturaElettronicaHeader><FatturaElettronicaBody><DatiGenerali><DatiGeneraliDocumento><TipoDocumento>TD01</TipoDocumento><Data>2026-09-30</Data><Numero>12</Numero></DatiGeneraliDocumento><DatiDDT><NumeroDDT>5</NumeroDDT><DataDDT>2026-09-01</DataDDT></DatiDDT></DatiGenerali><DatiBeniServizi><DettaglioLinee><Descrizione>Colla</Descrizione><PrezzoTotale>100.00</PrezzoTotale><AliquotaIVA>22.00</AliquotaIVA></DettaglioLinee><DatiRiepilogo><AliquotaIVA>22.00</AliquotaIVA><ImponibileImporto>100.00</ImponibileImporto><Imposta>22.00</Imposta></DatiRiepilogo></DatiBeniServizi></FatturaElettronicaBody></p:FatturaElettronica>');const d=x.documenti[0];
    t('fattura XML: numero, data (non quella del DDT), totale',d.numero==='12'&&d.data==='2026-09-30'&&d.totale===122&&d.ddt[0].numero==='5');
    t('fattura XML: ricevuta = passiva',versoFattura(x,'12345678903')==='passiva'&&versoFattura(x,'01234567897')==='attiva'&&versoFattura(x,'999')===null)}
@@ -3941,8 +3950,8 @@ function scegliFile(opz){
 // L'app lo controlla all'avvio, ogni mezz'ora e quando torna in primo piano: se è diversa avvisa,
 // e «Aggiorna ora» scarica la pagina nuova scavalcando le copie del browser. I dati non si toccano.
 // ---------------------------------------------------------------------
-const VERSIONE_APP='8105b47f43';   // impronta del contenuto: dice se è cambiato qualcosa
-const NUMERO_VERSIONE='1.47'; // il numero per le persone: 1.0, 1.1…
+const VERSIONE_APP='6fdf70a6e9';   // impronta del contenuto: dice se è cambiato qualcosa
+const NUMERO_VERSIONE='1.48'; // il numero per le persone: 1.0, 1.1…
 function appPubblicata(){return location.protocol==='https:'}
 async function controllaAggiornamento(manuale){
   if(!appPubblicata()){if(manuale)avviso('Il controllo funziona sull\'app pubblicata, non su questa copia locale');return null}
@@ -5151,8 +5160,10 @@ function schedaCantiereDocumenti(c){
 }
 // ---- foglio di apertura cantiere (denuncia ASL) ----
 // Serve quando il cantiere dura più di 14 giorni o i lavori superano 70.000 €, e solo se ci lavorano dipendenti:
-// con soli soci la denuncia non va fatta. Squadra ancora vuota: non si sa, si avvisa
-const conDipendenti=c=>{const ss=operaiPropri(c);return !ss.length||ss.some(p=>!['socio','legale_rappresentante'].includes(p.tipo))};
+// con soli soci la denuncia non va fatta. Squadra ancora vuota: si avvisa solo se la ditta ha dei dipendenti
+// (il consorzio non ne ha: lavorano le consorziate)
+const eDipendente=p=>!['socio','legale_rappresentante'].includes(p.tipo);
+const conDipendenti=c=>{const ss=operaiPropri(c);return ss.length?ss.some(eDipendente):personeAttive().some(eDipendente)};
 function motiviApertura(c){if(!conDipendenti(c))return [];
   const dal=c.denuncia.dal||c.dataInizio,al=c.denuncia.al||c.dataFine;const g=dal&&al?giorniTra(dal,al)+1:0;
   const m=[];if(g>14)m.push('dura '+g+' giorni');if((c.denuncia.importoComplessivo||0)>70000)m.push('i lavori superano 70.000 €');return m;
@@ -5174,10 +5185,8 @@ function docApertura(c){
   ${riga('Inizio lavori',dal?h(fData(dal)):dc)}${riga('Fine lavori',al?h(fData(al)):dc)}${riga('Località',x(indirizzoTesto(c.indirizzo)))}${riga('Tipologia lavori',x(lav))}${c.cig?riga('CIG',h(c.cig)):''}${c.cup?riga('CUP',h(c.cup)):''}</div></div>`;
   return {titolo:'Apertura cantiere '+c.nome,intestazione:'',pie:'',blocchi:[corpo]};
 }
-// la denuncia la fa il commercialista: «Manda per mail» la prepara per lui (dati in Impostazioni → Azienda)
-const mailCommercialista=(titolo,testo)=>(pdf,nome)=>{const k=stato.azienda.commercialista||{};
-  return preparaMail({chi:{ragioneSociale:k.nome||'Commercialista',email:k.email||''},oggetto:titolo,testo:'Buongiorno,\n\n'+testo+salutiMail(),file:async()=>[{nome,blob:pdf}],avvisi:k.email?[]:['Manca l’email del commercialista: scrivila in Impostazioni → Azienda, così la prossima volta è già qui.']})};
-AZIONI['apertura-stampa']=d=>{const c=cantiere(d.id);anteprimaStampa({titolo:'Apertura cantiere '+c.nome,doc:docApertura(c),riferimento:c.nome,mail:mailCommercialista('Apertura cantiere · '+c.nome,'in allegato il foglio di apertura del cantiere «'+c.nome+'» per la denuncia.'),dopoRegistrazione:(s,g)=>{const x=s.cantieri.find(y=>y.id===c.id);if(!x.denuncia.data)x.denuncia.data=oggi();x.documentiProdotti=x.documentiProdotti.filter(p=>!(p.tipo==='Denuncia apertura cantiere'&&p.generatoId));x.documentiProdotti.push({id:nuovoId('dp'),tipo:'Denuncia apertura cantiere',titolo:'Foglio di apertura cantiere',data:oggi(),generatoId:g.id,fileId:null})}});render()};
+// la denuncia la fa il commercialista: «Manda per mail» la prepara (Impostazioni → Azienda → Invii per mail)
+AZIONI['apertura-stampa']=d=>{const c=cantiere(d.id);anteprimaStampa({titolo:'Apertura cantiere '+c.nome,doc:docApertura(c),riferimento:c.nome,mail:mailInvio('apertura',{cantiere:c.nome}),dopoRegistrazione:(s,g)=>{const x=s.cantieri.find(y=>y.id===c.id);if(!x.denuncia.data)x.denuncia.data=oggi();x.documentiProdotti=x.documentiProdotti.filter(p=>!(p.tipo==='Denuncia apertura cantiere'&&p.generatoId));x.documentiProdotti.push({id:nuovoId('dp'),tipo:'Denuncia apertura cantiere',titolo:'Foglio di apertura cantiere',data:oggi(),generatoId:g.id,fileId:null})}});render()};
 AZIONI['cantiere-psc-carica']=async d=>{const fs=await scegliFile({multipli:false,accetta:'.pdf'});if(!fs.length)return;const es=await acquisisciFile(fs[0],{});esegui('Caricato PSC',s=>{const c=s.cantieri.find(x=>x.id===d.id);c.psc.fileId=es.rec.id});avviso('PSC archiviato. Nella procedura POS potrai estrarne i dati.')};
 AZIONI['cantiere-prodotto-file']=async d=>{const fs=await scegliFile({multipli:false,accetta:'.pdf,.docx,image/*'});if(!fs.length)return;const es=await acquisisciFile(fs[0],{});esegui('Allegato file al documento del cantiere',s=>{const c=s.cantieri.find(x=>x.id===d.id);const p=c.documentiProdotti.find(x=>x.id===d.prod);p.fileId=es.rec.id})};
 AZIONI['cantiere-prodotto-nuovo']=async d=>{const v=await dialogoModulo('Registra documento prodotto',[{nome:'tipo',etichetta:'Tipo',tipo:'select',vuoto:false,opzioni:['POS','PSC','Dichiarazione','Denuncia apertura cantiere','Nomina','Verbale','Altro'].map(x=>({v:x,t:x}))},{nome:'titolo',etichetta:'Titolo',obbligatorio:true},{nome:'data',etichetta:'Data',tipo:'data',obbligatorio:true},{nome:'revisione',etichetta:'Revisione',tipo:'numero',decimali:0},{nome:'note',etichetta:'Note',tipo:'textarea',largo:true}],{data:oggi()});if(!v)return;esegui('Registrato documento '+v.titolo,s=>{s.cantieri.find(x=>x.id===d.id).documentiProdotti.push(Object.assign({id:nuovoId('dp'),fileId:null},v))})};
@@ -5292,7 +5301,7 @@ const chiaveVoceSal=r=>normalizzaTesto(r.descrizione||'')+'|'+(r.um||'')+'|'+(+r
 // i prezzi concordati: le voci dei preventivi del cantiere (accettati prima) e quelle già misurate nei SAL
 function vociConcordate(c){
   const pp=stato.preventivi.filter(p=>p.cantiereId===c.id).sort((a,b)=>(b.stato==='accettato')-(a.stato==='accettato')),visti=new Map();
-  for(const p of pp)for(const r of p.righe||[])if(!r.esclusa&&r.descrizione&&r.prezzo!=null&&r.prezzo!==''){const v={descrizione:r.descrizione,um:r.um||'',prezzo:+r.prezzo,contratto:+r.quantita||null},k=chiaveVoceSal(v);if(!visti.has(k))visti.set(k,v)}
+  for(const p of pp)for(const r of p.righe||[])if(!r.esclusa&&r.descrizione&&r.prezzo!=null&&r.prezzo!==''){const v={descrizione:r.descrizione,um:r.um||'',prezzo:+r.prezzo,contratto:+r.quantita||null,consorziataId:r.consorziataId||null,costo:r.costo!=null&&r.costo!==''?+r.costo:null},k=chiaveVoceSal(v);if(!visti.has(k))visti.set(k,v)}
   for(const s of salOrdinati(c))for(const r of s.righe||[])if(r.descrizione){const k=chiaveVoceSal(r);if(!visti.has(k))visti.set(k,{descrizione:r.descrizione,um:r.um||'',prezzo:+r.prezzo||0,contratto:null})}
   return [...visti.values()];
 }
@@ -5310,7 +5319,7 @@ function schedaCantiereSal(c){
   :html`<p class="secondario">Nessun SAL. Con «Nuovo SAL» scrivi le misure: i prezzi li prende dal preventivo del cantiere, l’importo si fa da solo.</p>`}</div>`;
 }
 function editorSal(c,x){
-  const k=contiSal(c,x),contr=+c.importoContratto||0,voci=vociConcordate(c),rr=x.righe||[];
+  const k=contiSal(c,x),contr=+c.importoContratto||0,voci=vociConcordate(c),rr=x.righe||[],cons=eConsorzio(),ditte=cons?ditteDelCantiere(c):[];
   const cella=(i,campo,v,att)=>html`<input type="text" value="${v==null?'':v}" data-sal-riga="${i}" data-sal-campo="${campo}" ${grezzo(att||'')}>`;
   const riga=(r,i)=>{const fin=r.descrizione&&rr.length?misuratoFinQui(c,x,r):0,v=voci.find(y=>chiaveVoceSal(y)===chiaveVoceSal(r));return html`<tr>
     <td class="zona">${cella(i,'zona',r.zona,'placeholder="es. bagno 1" aria-label="Zona" list="sal-zone"')}</td>
@@ -5319,11 +5328,13 @@ function editorSal(c,x){
     <td class="num">${cella(i,'quantita',r.quantita!=null?fNum(r.quantita,2):'','inputmode="decimal" placeholder="0" aria-label="Quantità"')}</td>
     <td class="num">${cella(i,'prezzo',r.prezzo!=null?fNum(r.prezzo,2):'','inputmode="decimal" placeholder="0,00" aria-label="Prezzo unitario"')}</td>
     <td class="num imp">${fEuro(importoRigaSal(r))}</td>
+    ${cons?(()=>{const q=chiFaRigaSal(c,x,r);return html`<td class="ditta"><select data-sal-riga="${i}" data-sal-campo="consorziataId" aria-label="Consorziata che ha fatto il lavoro"><option value="">${q.consorziataId?'':'— chi l’ha fatto?'}</option>${ditte.map(y=>html`<option value="${y.id}" ${y.id===q.consorziataId?'selected':''}>${y.ragioneSociale}</option>`)}</select>${q.consorziataId?html`<label class="piccolo ${q.prezzo==null?'warn-t':'secondario'} sal-costo">${q.prezzo==null?'suo prezzo?':'a lei'} ${cella(i,'costo',q.prezzo!=null?fNum(q.prezzo,2):'','inputmode="decimal" placeholder="0,00" aria-label="Prezzo della consorziata"')} €</label>`:''}</td>`})():''}
     <td><button class="pulsante discreto icona piccolo" data-azione="sal-riga-togli" data-id="${c.id}" data-sal="${x.id}" data-i="${i}" title="Togli la riga" aria-label="Togli la riga">${icona('chiudi','piccola')}</button></td></tr>`};
   const zone=unici(salOrdinati(c).flatMap(y=>(y.righe||[]).map(r=>r.zona)).filter(Boolean));
   return html`<div class="riga mb"><button class="pulsante discreto" data-azione="sal-chiudi" data-id="${c.id}">${icona('indietro','piccola')}Tutti i SAL</button><h2 style="margin:0">SAL n.\u00a0${x.numero} <span class="silenzioso">· ${fData(x.data)}${x.finoAl?' · lavori fino al '+fData(x.finoAl):''}</span></h2><span class="spazio"></span>
     <button class="pulsante" data-azione="sal-modifica" data-id="${c.id}" data-sal="${x.id}">${icona('modifica','piccola')}Intestazione</button>
     ${x.fileId?html`<button class="pulsante" data-azione="file-apri" data-id="${x.fileId}">${icona('pdf','piccola')}Firmato</button>`:html`<button class="pulsante" data-azione="sal-file" data-id="${c.id}" data-sal="${x.id}">${icona('carica','piccola')}Allega il firmato</button>`}
+    ${cons&&rr.length?html`<button class="pulsante" data-azione="sal-cdp" data-id="${c.id}" data-sal="${x.id}">${icona('euro','piccola')}CDP alle consorziate</button>`:''}
     <button class="pulsante primario" data-azione="sal-stampa" data-id="${c.id}" data-sal="${x.id}">${icona('stampa','piccola')}Anteprima e stampa</button></div>
   <div class="griglia quattro mb">
     <div class="indicatore" style="cursor:default"><span class="etichetta">Lavori di questo SAL</span><span class="valore md">${fEuro(k.questo)}</span><span class="nota">${plurale(rr.length,'voce misurata','voci misurate')}</span></div>
@@ -5332,8 +5343,8 @@ function editorSal(c,x){
     <div class="indicatore ok" style="cursor:default"><span class="etichetta">Da fatturare</span><span class="valore md">${fEuro(k.daFatturare)}</span><span class="nota">IVA esclusa</span></div></div>
   <div class="scheda"><h3>Misure <span class="azioni">${voci.length?html`<button class="pulsante piccolo" data-azione="sal-voci" data-id="${c.id}" data-sal="${x.id}">${icona('preventivi','piccola')}Voci concordate</button>`:''}<button class="pulsante piccolo" data-azione="sal-riga" data-id="${c.id}" data-sal="${x.id}">${icona('piu','piccola')}Riga</button></span></h3>
   ${!(x.righe||[]).length&&x.importo?html`<div class="avviso-inline mb-s">${icona('info')}<div class="corpo">Questo SAL ha solo l’importo scritto a mano (${fEuro(+x.importo)}): appena scrivi una misura, l’importo diventa la somma delle misure.</div></div>`:''}
-  <div class="tabella-scorri"><table class="tabella densa tabella-sal"><thead><tr><th>Zona</th><th>Descrizione</th><th>U.M.</th><th class="num">Quantità</th><th class="num">Prezzo</th><th class="num">Importo</th><th></th></tr></thead>
-  <tbody>${rr.map(riga)}</tbody><tfoot><tr><td colspan="5"><b>Totale lavori di questo SAL</b></td><td class="num"><b>${fEuro(k.questo)}</b></td><td></td></tr></tfoot></table></div>
+  <div class="tabella-scorri"><table class="tabella densa tabella-sal"><thead><tr><th>Zona</th><th>Descrizione</th><th>U.M.</th><th class="num">Quantità</th><th class="num">Prezzo</th><th class="num">Importo</th>${cons?html`<th>Consorziata</th>`:''}<th></th></tr></thead>
+  <tbody>${rr.map(riga)}</tbody><tfoot><tr><td colspan="5"><b>Totale lavori di questo SAL</b></td><td class="num"><b>${fEuro(k.questo)}</b></td>${cons?html`<td></td>`:''}<td></td></tr></tfoot></table></div>
   ${rr.length?'':html`<p class="secondario mt-s">Nessuna misura. ${voci.length?'Con «Voci concordate» prendi le lavorazioni del preventivo col loro prezzo e scrivi solo le quantità.':'Con «Riga» scrivi lavorazione, unità, quantità e prezzo concordato.'}</p>`}
   <datalist id="sal-voci">${voci.map(v=>html`<option value="${v.descrizione}">${fUm(v.um)} · ${fEuro(v.prezzo)}</option>`)}</datalist><datalist id="sal-zone">${zone.map(z=>html`<option value="${z}"></option>`)}</datalist></div>
   ${x.note?html`<p class="piccolo secondario">Note: ${x.note}</p>`:''}`;
@@ -5362,7 +5373,7 @@ AZIONI['sal-voci']=async d=>{const c=cantiere(d.id),voci=vociConcordate(c);
 // le celle si salvano uscendo; il disegno aspetta che il cursore sia arrivato nella cella dopo
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.salCampo===undefined)return;
   const r=leggiRotta(),c=r.sezione==='cantieri'&&cantiere(r.id),x=c&&salAperto(c);if(!x)return;const i=+t.dataset.salRiga,campo=t.dataset.salCampo;let v=t.value;
-  if(campo==='quantita'||campo==='prezzo'){v=v.trim()===''?null:leggiNumero(v);if(v!=null&&(isNaN(v)||v<0)){avviso('Scrivi un numero non negativo',{tipo:'errore'});return}}
+  if(campo==='quantita'||campo==='prezzo'||campo==='costo'){v=v.trim()===''?null:leggiNumero(v);if(v!=null&&(isNaN(v)||v<0)){avviso('Scrivi un numero non negativo',{tipo:'errore'});return}}
   esegui('Misura del SAL',s=>{const y=salDi(s,{id:c.id,sal:x.id}).righe[i];if(!y)return;y[campo]=v;
     // descrizione presa dalle voci concordate: unità e prezzo vengono con lei, se non c'erano
     if(campo==='descrizione'){const w=vociConcordate(c).find(z=>normalizzaTesto(z.descrizione)===normalizzaTesto(v));if(w){if(y.prezzo==null)y.prezzo=w.prezzo;if(!y.um||y.um==='mq')y.um=w.um||y.um}}},{silenzioso:true,senzaRender:true});
@@ -5387,6 +5398,62 @@ function docSal(c,x){
   const fondo=[x.note?`<p><b>Note.</b> ${h(x.note)}</p>`:'',x.condizioni!=null?(x.condizioni?`<p class="sal-benestare">${h(x.condizioni)}</p>`:''):`<p class="sal-benestare">${h(TESTO_SAL)}</p>`].join('');
   const firme=`<div class="ord-firme"><div><span class="et">L’impresa</span><b>${h(a.ragioneSociale)}</b><br>Il legale rappresentante<div class="linea"><img src="{{IMG:firmaTimbro}}" alt=""></div></div><div><span class="et">Per accettazione</span><b>${h(cl?cl.ragioneSociale:'Il committente')}</b><br>Timbro e firma<div class="linea"></div></div></div>`;
   return {titolo:'SAL n. '+x.numero+' '+c.nome,cartaIntestata:false,classe:'ordine sal',pie:pieOrdine(),blocchi:['<i class="ord-fascia"></i><i class="ord-fascia due"></i>'+testa,tabella,{html:conti,tieniConSuccessivo:true},...(fondo?[{html:fondo,tieniConSuccessivo:true}]:[]),firme]};
+}
+// ---- CDP (conferma di pagamento) alle consorziate, dal SAL del cliente ----
+// Ogni riga del SAL ha chi l'ha fatta: scelta a mano nella colonna «Consorziata», altrimenti quella della voce nel
+// preventivo, altrimenti l'unica affidata per quel tipo di lavoro (o l'unica del cantiere). Il prezzo è il suo:
+// quello della sua conferma d'ordine, poi il costo nel preventivo, poi il suo listino. Il prezzo del cliente non passa.
+const stessaVoce=(a,b)=>normalizzaTesto(a.descrizione||'')===normalizzaTesto(b.descrizione||'')&&(a.um||'')===(b.um||'');
+function ditteDelCantiere(c){const qui=unici((c.affidamenti||[]).map(a=>a.consorziataId));return [...qui.map(id=>perId('consorziate',id)).filter(Boolean),...consorziateAttive().filter(y=>!qui.includes(y.id))]}
+function chiFaRigaSal(c,x,r){
+  const voce=vociConcordate(c).find(v=>stessaVoce(v,r)&&v.consorziataId),aff=c.affidamenti||[],tipo=tipoRiga(r);
+  const perTipo=tipo?aff.filter(a=>(a.tipi||[]).includes(tipo)):[];
+  const cid=r.consorziataId||(voce&&voce.consorziataId)||(perTipo.length===1?perTipo[0].consorziataId:null)||(unici(aff.map(a=>a.consorziataId)).length===1?aff[0].consorziataId:null);
+  if(!cid)return {consorziataId:null,prezzo:null};
+  if(r.costo!=null&&r.costo!=='')return {consorziataId:cid,prezzo:+r.costo}; // scritto a mano nel SAL
+  const conf=stato.conferme.filter(k=>k.consorziataId===cid&&k.cantiereId===c.id&&k.stato!=='annullata').flatMap(k=>(k.righe||[]).map(y=>Object.assign({},y,{conferma:k}))).find(y=>stessaVoce(y,r)&&y.prezzo!=null&&y.prezzo!=='');
+  if(conf)return {consorziataId:cid,prezzo:+conf.prezzo,conferma:conf.conferma};
+  if(voce&&voce.consorziataId===cid&&voce.costo!=null)return {consorziataId:cid,prezzo:voce.costo};
+  const l=listinoValido(cid,x.data),lv=l&&(l.voci||[]).find(y=>stessaVoce(y,r));
+  return {consorziataId:cid,prezzo:lv&&lv.prezzo!=null?+lv.prezzo:null};
+}
+function cdpDelSal(c,x){
+  const per=new Map(),senza=[];
+  for(const r of x.righe||[]){if(!r.descrizione&&!r.quantita)continue;const q=chiFaRigaSal(c,x,r);if(!q.consorziataId){senza.push(r);continue}
+    if(!per.has(q.consorziataId))per.set(q.consorziataId,{consorziataId:q.consorziataId,righe:[],conferme:new Set()});
+    const g=per.get(q.consorziataId);g.righe.push(Object.assign({},r,{prezzo:q.prezzo}));if(q.conferma)g.conferme.add(q.conferma.codice)}
+  return {ditte:[...per.values()].map(g=>Object.assign(g,{totale:arrotonda2(somma(g.righe,importoRigaSal)),mancano:g.righe.filter(r=>r.prezzo==null).length})),senza};
+}
+AZIONI['sal-cdp']=async d=>{const c=cantiere(d.id),x=(c.sal||[]).find(y=>y.id===d.sal),{ditte,senza}=cdpDelSal(c,x);
+  if(!ditte.length)return avviso('Nessuna riga ha la sua consorziata: sceglila nella colonna «Consorziata»',{tipo:'errore'});
+  const titolo=g=>'CDP SAL n. '+x.numero+' · '+nomeConsorziata(g.consorziataId)+' · '+c.nome;
+  await dialogo({titolo:'CDP del SAL n. '+x.numero,largo:true,corpo:html`${senza.length?html`<div class="avviso-inline attenzione">${icona('attenzione')}<div class="corpo">${plurale(senza.length,'riga non ha','righe non hanno')} la consorziata e ${senza.length===1?'resta fuori':'restano fuori'}: sceglila nella colonna «Consorziata».</div></div>`:''}
+    <p class="piccolo secondario">Una conferma di pagamento per ogni consorziata, con i lavori che ha fatto in questo SAL e i suoi prezzi.</p>
+    <ul class="elenco-piatto">${ditte.map((g,i)=>html`<li><span class="spazio"><b>${nomeConsorziata(g.consorziataId)}</b><br><span class="piccolo secondario">${plurale(g.righe.length,'voce','voci')} · ${fEuro(g.totale)} IVA esclusa</span>${g.mancano?html` <span class="piccolo warn-t">· ${plurale(g.mancano,'prezzo mancante','prezzi mancanti')}</span>`:''}</span><button class="pulsante piccolo" data-cdp="${i}">${icona('stampa','piccola')}Anteprima</button></li>`)}</ul>`,
+    pulsanti:[{testo:'Chiudi',valore:true}],
+    alMontaggio:velo=>velo.querySelectorAll('[data-cdp]').forEach(b=>b.onclick=()=>{const g=ditte[+b.dataset.cdp],t=titolo(g);velo.querySelector('[data-chiudi]').click();salvaCdp(c,x,g);anteprimaStampa({titolo:t,doc:docCdp(c,x,g),riferimento:c.nome,mail:mailPdf({coll:'consorziate',id:g.consorziataId,scopo:'commerciale'},t)})})});
+};
+// c.cdp: una copia fissa di ogni CDP fatto, una per SAL e consorziata (rifarlo sostituisce la vecchia); si rivede dalla consorziata, linguetta Cantieri
+function salvaCdp(c,x,g){
+  const r={consorziataId:g.consorziataId,salId:x.id,numero:x.numero,data:x.data,finoAl:x.finoAl||null,righe:clona(g.righe),conferme:[...g.conferme],totale:g.totale,quando:new Date().toISOString()};
+  esegui('CDP del SAL n. '+x.numero+' a '+nomeConsorziata(g.consorziataId),s=>{const k=s.cantieri.find(y=>y.id===c.id),l=k.cdp=k.cdp||[],i=l.findIndex(y=>y.salId===x.id&&y.consorziataId===g.consorziataId);r.id=i>=0?l[i].id:nuovoId('cdp');if(i>=0)l[i]=r;else l.push(r)},{senzaRender:true,silenzioso:true});
+}
+AZIONI['cdp-apri']=d=>{const c=cantiere(d.id),k=c&&(c.cdp||[]).find(y=>y.id===d.cdp);if(!k)return;const t='CDP SAL n. '+k.numero+' · '+nomeConsorziata(k.consorziataId)+' · '+c.nome;
+  anteprimaStampa({titolo:t,doc:docCdp(c,k,k),riferimento:c.nome,mail:mailPdf({coll:'consorziate',id:k.consorziataId,scopo:'commerciale'},t)})};
+function docCdp(c,x,g){
+  const a=stato.azienda,f=perId('consorziate',g.consorziataId)||{ragioneSociale:nomeConsorziata(g.consorziataId)},rr=g.righe,conf=[...g.conferme];
+  const dc=et=>'<span class="da-compilare">[DA COMPILARE: '+h(et)+']</span>';
+  const riq=(et,nome,righe,cls)=>`<div class="${cls||''}"><span class="et">${et}</span><b>${h(nome)}</b>${righe.filter(Boolean).map(y=>'<br>'+h(y)).join('')}</div>`;
+  const pag=f.pagamento||testiOrdini().pagamento||'';
+  const testa=`<div class="ord-testa">${immagineAzienda('logo')?'<img src="{{IMG:logo}}" alt="">':'<span></span>'}<div><span class="sopra">Lavori eseguiti dalla consorziata</span><h1>Conferma di pagamento</h1><div class="ord-num"><div><span class="et">SAL n.</span><b>${h(x.numero)}</b></div><div><span class="et">Data</span><b>${h(fData(x.data))}</b></div><div><span class="et">Lavori fino al</span><b>${x.finoAl?h(fData(x.finoAl)):'—'}</b></div></div></div></div>
+  <div class="ord-chi">${riq('Committente',a.ragioneSociale,[...sedeRighe(a.indirizzo),codiciFiscali(a)],'pieno')}${riq('Consorziata esecutrice',f.ragioneSociale,[...sedeRighe(f.indirizzo||{}),codiciFiscali(f)])}${riq('Cantiere',c.nome||'',[...sedeRighe(c.indirizzo),c.cig?'CIG '+c.cig:'',c.cup?'CUP '+c.cup:''])}</div>
+  <p>Si conferma che i lavori qui sotto, eseguiti da <b>${h(f.ragioneSociale)}</b> nel cantiere <b>${h(c.nome||'')}</b>${conf.length?' secondo '+(conf.length>1?'le conferme d’ordine ':'la conferma d’ordine ')+'<b>'+h(conf.join(', '))+'</b>':''}, sono stati contabilizzati nel SAL n. ${h(x.numero)} del ${h(fData(x.data))} e valutati ai prezzi concordati.</p>`;
+  const gruppi=new Map();for(const r of rr){const z=(r.zona||'').trim();if(!gruppi.has(z))gruppi.set(z,[]);gruppi.get(z).push(r)}
+  const corpo=[...gruppi].map(([z,gg])=>`${z?`<tr class="sal-zona"><td colspan="5">${h(z)}</td></tr>`:''}${gg.map(r=>`<tr><td>${h(r.descrizione||'')}</td><td class="num">${h(fUm(r.um))}</td><td class="num">${r.quantita!=null?h(fNum(r.quantita,2)):dc('quantità')}</td><td class="num">${r.prezzo!=null?h(fEuro(r.prezzo)):dc('prezzo')}</td><td class="num"><b>${h(fEuro(importoRigaSal(r)))}</b></td></tr>`).join('')}${gruppi.size>1?`<tr class="sal-parziale"><td colspan="4">${z?'Totale '+h(z):'Altre voci'}</td><td class="num">${h(fEuro(somma(gg,importoRigaSal)))}</td></tr>`:''}`).join('');
+  const tabella=`<table class="ord-voci sal-voci"><thead><tr><th>Descrizione dei lavori</th><th class="num">U.M.</th><th class="num">Quantità</th><th class="num">Prezzo unit.</th><th class="num">Importo</th></tr></thead><tbody>${corpo}</tbody></table>`;
+  const tot=`<div class="sal-conti"><div class="sal-avanz"></div><div class="ord-tot sal-tot"><div class="t"><span>Importo da fatturare</span><b>${h(fEuro(g.totale))}</b></div><div class="piccolo"><span>IVA esclusa</span><span></span></div></div></div>`;
+  const fondo=`<p class="sal-benestare">La fattura di ${h(fEuro(g.totale))} più IVA va intestata a ${h(a.ragioneSociale)} e deve riportare il cantiere e il SAL n. ${h(x.numero)}.${pag?' Pagamento: '+h(pag)+'.':''}</p>`;
+  return {titolo:'CDP SAL n. '+x.numero+' '+f.ragioneSociale+' '+c.nome,cartaIntestata:false,classe:'ordine sal',pie:pieOrdine(),blocchi:['<i class="ord-fascia"></i><i class="ord-fascia due"></i>'+testa,tabella,{html:tot+fondo,tieniConSuccessivo:true},firmeOrdine(f)]};
 }
 function schedaCantiereDiario(c){
   const eventi=[...(c.diario||[]).map(e=>({data:e.data,testo:e.testo,tipo:'nota'})),...(c.invii||[]).map(i=>({data:i.data.slice(0,10),testo:`Inviato pacchetto a ${i.destinatario||'[destinatario?]'} (${i.mezzo||''}): ${i.contenuto.length} documenti${i.mancanti.length?', mancanti: '+i.mancanti.join(', '):''}`,tipo:'invio',invio:i}))].sort((a,b)=>a.data<b.data?1:-1);
@@ -8464,9 +8531,9 @@ function impAzienda(){
     <div class="campo"><span class="etichetta-campo">RSPP (datore di lavoro)</span><div>${persona(a.rsppId)?nomePersona(persona(a.rsppId)):daCompilare()}</div></div>
     <div class="campo"><span class="etichetta-campo">RLS</span><div>${persona(a.rlsId)?html`${nomePersona(persona(a.rlsId))} <span class="secondario">eletto ${fData(a.rlsEletto)}</span>`:eConsorzio()&&a.rlsNota?a.rlsNota:daCompilare()}</div></div>
     <div class="campo"><span class="etichetta-campo">Medico competente</span><div>${a.medicoCompetente&&a.medicoCompetente.nome?html`${a.medicoCompetente.nome}<br>${contattoCliccabile('tel',a.medicoCompetente.telefono)} ${contattoCliccabile('mail',a.medicoCompetente.email)}`:daCompilare()}</div></div>
-    <div class="campo largo"><span class="etichetta-campo">Commercialista</span><div>${a.commercialista&&(a.commercialista.nome||a.commercialista.email)?html`${a.commercialista.nome||''}<br>${contattoCliccabile('tel',a.commercialista.telefono)} ${contattoCliccabile('mail',a.commercialista.email)}<br><span class="piccolo secondario">Gli mando l’apertura dei cantieri</span>`:daCompilare()}</div></div>
+    <div class="campo largo"><span class="etichetta-campo">Commercialista</span><div>${a.commercialista&&(a.commercialista.nome||a.commercialista.email)?html`${a.commercialista.nome||''}<br>${contattoCliccabile('tel',a.commercialista.telefono)} ${contattoCliccabile('mail',a.commercialista.email)}<br><span class="piccolo secondario">Se in «Invii per mail» non c’è un indirizzo, uso il suo</span>`:daCompilare()}</div></div>
     <div class="campo largo"><span class="etichetta-campo">Consulente sicurezza</span><div>${a.consulenteSicurezza&&a.consulenteSicurezza.nome?html`${a.consulenteSicurezza.nome}<br><span class="secondario">${a.consulenteSicurezza.indirizzo||''}</span>`:daCompilare()}</div></div></div>
-    <div class="sezione-titolo">Immagini</div><div class="riga"><img src="${immagineAzienda('logo')||IMMAGINI.logo}" alt="Logo" style="height:48px"><div class="riquadro-firma"><img src="${immagineAzienda('firmaTimbro')}" alt="Timbro e firma" style="max-height:48px"></div><a class="pulsante piccolo" href="#/documenti/modelli" data-azione="vai-modelli-carta">${icona('firma','piccola')}Carta intestata e firme</a></div></div>${schedaOrdini()}</div>`;
+    <div class="sezione-titolo">Immagini</div><div class="riga"><img src="${immagineAzienda('logo')||IMMAGINI.logo}" alt="Logo" style="height:48px"><div class="riquadro-firma"><img src="${immagineAzienda('firmaTimbro')}" alt="Timbro e firma" style="max-height:48px"></div><a class="pulsante piccolo" href="#/documenti/modelli" data-azione="vai-modelli-carta">${icona('firma','piccola')}Carta intestata e firme</a></div></div>${schedaInvii()}${schedaOrdini()}</div>`;
 }
 AZIONI['vai-modelli-carta']=()=>{ui.filtri.modelli='carta';vai('documenti/modelli')};
 // override: dati letti da una visura, da precompilare senza ancora salvarli (vedi azienda-da-visura)
@@ -8474,7 +8541,7 @@ AZIONI['azienda-modifica']=async(d,t,e,override)=>{
   const a=Object.assign({},stato.azienda,override||{});
   const campi=[{nome:'ragioneSociale',etichetta:'Ragione sociale',obbligatorio:true,largo:true},{nome:'piva',etichetta:'Partita IVA',obbligatorio:true,valida:validatorePIVA},{nome:'cf',etichetta:'Codice fiscale'},{nome:'formaGiuridica',etichetta:'Forma giuridica'},{nome:'dataCostituzione',etichetta:'Data costituzione',tipo:'data'},{nome:'capitaleSociale',etichetta:'Capitale sociale'},{nome:'indirizzo.via',etichetta:'Via',largo:true},{nome:'indirizzo.cap',etichetta:'CAP'},{nome:'indirizzo.comune',etichetta:'Comune'},{nome:'indirizzo.provincia',etichetta:'Provincia',maiuscolo:true},{nome:'indirizzo.frazione',etichetta:'Frazione'},{nome:'pec',etichetta:'PEC',tipo:'email'},{nome:'email',etichetta:'Email',tipo:'email'},{nome:'sito',etichetta:'Sito'},{nome:'telefono',etichetta:'Telefono'},{nome:'cellulare',etichetta:'Cellulare'},{nome:'fax',etichetta:'Fax'},{nome:'rea',etichetta:'REA'},{nome:'codiceSdi',etichetta:'Codice SDI'},{nome:'ateco',etichetta:'ATECO'},{nome:'inail',etichetta:'INAIL codice ditta'},{nome:'inps',etichetta:'Matricola INPS'},{nome:'cassaEdile',etichetta:'Cassa Edile'},{nome:'ccnl',etichetta:'Contratto collettivo applicato (CCNL)',segnaposto:'Edilizia Industria'},{nome:'patenteCrediti.codice',etichetta:'Patente a crediti: codice'},{nome:'patenteCrediti.dataRilascio',etichetta:'Patente a crediti: rilascio',tipo:'data'},{nome:'attivita',etichetta:'Attività',largo:true},{nome:'banca',etichetta:'Banca'},{nome:'iban',etichetta:'IBAN',maiuscolo:true},{nome:'condizioniPagamento',etichetta:'Condizioni di pagamento',segnaposto:'Bonifico Bancario'},{nome:'notePreventivo',etichetta:'Nota fissa nei preventivi',largo:true,segnaposto:'Lavori in economia: 35 €/ora'},
     {nome:'legaleRappresentanteId',etichetta:'Legale Rappresentante',tipo:'scegli',opzioni:personeProprie().map(p=>({v:p.id,t:nomePersona(p)}))},{nome:'rsppId',etichetta:'RSPP',tipo:'scegli',opzioni:personeProprie().map(p=>({v:p.id,t:nomePersona(p)}))},{nome:'rlsId',etichetta:'RLS',tipo:'scegli',opzioni:personeProprie().map(p=>({v:p.id,t:nomePersona(p)}))},{nome:'rlsEletto',etichetta:'RLS eletto il',tipo:'data'},...(eConsorzio()?[{nome:'rlsNota',etichetta:'Se l’RLS non c’è, cosa scrivere nel POS',largo:true}]:[]),
-    {nome:'medicoCompetente.nome',etichetta:'Medico competente'},{nome:'medicoCompetente.telefono',etichetta:'Medico: telefono'},{nome:'medicoCompetente.email',etichetta:'Medico: email',tipo:'email'},{nome:'enteFormatore',etichetta:'Ente formatore dei corsi',largo:true,aiuto:'Si scrive da solo nei nuovi attestati di formazione. Per un corso con un ente diverso (es. primo soccorso) impostalo nel suo tipo di documento'},{nome:'commercialista.nome',etichetta:'Commercialista (nome o studio)'},{nome:'commercialista.email',etichetta:'Commercialista: email',tipo:'email',aiuto:'Gli arriva l’apertura dei cantieri con «Manda per mail»'},{nome:'commercialista.telefono',etichetta:'Commercialista: telefono'},{nome:'consulenteSicurezza.nome',etichetta:'Consulente sicurezza'},{nome:'consulenteSicurezza.indirizzo',etichetta:'Consulente: indirizzo',largo:true}];
+    {nome:'medicoCompetente.nome',etichetta:'Medico competente'},{nome:'medicoCompetente.telefono',etichetta:'Medico: telefono'},{nome:'medicoCompetente.email',etichetta:'Medico: email',tipo:'email'},{nome:'enteFormatore',etichetta:'Ente formatore dei corsi',largo:true,aiuto:'Si scrive da solo nei nuovi attestati di formazione. Per un corso con un ente diverso (es. primo soccorso) impostalo nel suo tipo di documento'},{nome:'commercialista.nome',etichetta:'Commercialista (nome o studio)'},{nome:'commercialista.email',etichetta:'Commercialista: email',tipo:'email',aiuto:'Vale per gli invii per mail che non hanno un indirizzo loro'},{nome:'commercialista.telefono',etichetta:'Commercialista: telefono'},{nome:'consulenteSicurezza.nome',etichetta:'Consulente sicurezza'},{nome:'consulenteSicurezza.indirizzo',etichetta:'Consulente: indirizzo',largo:true}];
   const v=await dialogoModulo('Dati aziendali',campi,a);if(!v)return;
   esegui('Modificati dati aziendali',s=>{const x=s.azienda;Object.assign(x,v);x.indirizzo=Object.assign({},a.indirizzo,v.indirizzo);x.patenteCrediti=Object.assign({},a.patenteCrediti,v.patenteCrediti);x.medicoCompetente=Object.assign({},a.medicoCompetente,v.medicoCompetente);x.consulenteSicurezza=Object.assign({},a.consulenteSicurezza,v.consulenteSicurezza);x.commercialista=Object.assign({},a.commercialista,v.commercialista)});
   if(v.enteFormatore&&v.enteFormatore!==a.enteFormatore)await riempiEntiMancanti();
@@ -8595,7 +8662,7 @@ async function salvaBackup(blob,nome){
     pulsanti:[{testo:'Annulla',valore:false},{testo:scegli?'Scegli la cartella…':ios?'Salva su File…':'Salva nei Download',classe:'primario',primario:true,fn:async()=>{
       try{
         if(ios&&!scegli)return (await condividiFile([new File([blob],nome,{type:'application/zip'})],{titolo:nome}))!=='annullato';
-        await salvaFile(blob,nome,'zip');return true;
+        await salvaSuDisco(blob,nome,'zip');return true;
       }catch(e){if(!e||e.name!=='AbortError')segnalaErrore(e,'Backup non salvato');return false}
     }}]});
 }
@@ -9092,7 +9159,7 @@ function anteprimaStampa(opz){
     const b=e.currentTarget;b.disabled=true;let pdf;try{pdf=await pdfDaPagine(pagine)}catch(err){return segnalaErrore(err,'PDF non creato')}finally{b.disabled=false}
     const nome=pulisciNomeFile(opz.titolo||'Documento')+'.pdf',scegli='showSaveFilePicker' in window;
     const via=await dialogo({titolo:'Il PDF è pronto',corpo:html`<p><b>${nome}</b> · ${fPeso(pdf.size)}</p>`,pulsanti:[{testo:'Annulla',valore:null},{testo:'Manda per mail',valore:'mail'},
-      {testo:scegli?'Salva…':'Salva nei Download',classe:'primario',primario:true,fn:async()=>{try{await salvaFile(pdf,nome,'pdf')}catch(err){if(!err||err.name!=='AbortError')segnalaErrore(err,'PDF non salvato');return false}avviso('PDF salvato');return 'salvato'}}]});
+      {testo:scegli?'Salva…':'Salva nei Download',classe:'primario',primario:true,fn:async()=>{try{await salvaSuDisco(pdf,nome,'pdf')}catch(err){if(!err||err.name!=='AbortError')segnalaErrore(err,'PDF non salvato');return false}avviso('PDF salvato');return 'salvato'}}]});
     if(via==='mail')(opz.mail||mailPdf(null,opz.titolo))(pdf,nome);
   };
   overlay.querySelector('[data-stampa]').onclick=()=>{ if(eIos()) avviso('Su iPad e iPhone: Condividi → Stampa, oppure Condividi → Salva su File come PDF',{durata:6000}); setTimeout(()=>window.print(),50); };
@@ -9416,7 +9483,7 @@ function docLibroPresenze(anno,mese){
   const testa=`<div class="carta-intestata ore-testa"><img src="{{IMG:logo}}" alt="${h(stato.azienda.ragioneSociale)}"><div class="dati"><b>${h(stato.azienda.ragioneSociale)}</b>${(((stato.azienda.cartaIntestata||{}).righe)||[]).map(r=>h(r)+'<br>').join('')}</div><div class="titolo-scheda"><b>SCHEDA ORE MENSILE</b><span>${h(capitalizza(fMeseAnno(anno,mese)))}</span></div></div>`;
   return {titolo:'Scheda ore mensile '+capitalizza(nomeMese(mese))+' '+anno,intestazione:testa,classe:'ore-mensili-doc',blocchi};
 }
-function stampaLibroPresenze(anno,mese){anteprimaStampa({titolo:'Scheda ore mensile '+capitalizza(nomeMese(mese))+' '+anno,doc:docLibroPresenze(anno,mese)})}
+function stampaLibroPresenze(anno,mese){anteprimaStampa({mail:mailInvio('presenze',{mese:nomeMese(mese)+' '+anno}),titolo:'Scheda ore mensile '+capitalizza(nomeMese(mese))+' '+anno,doc:docLibroPresenze(anno,mese)})}
 function docChecklist(c){
   const ck=checklistCantiere(c);const g=raggruppa(ck.voci,v=>v.gruppo);
   const blocchi=[`<h1 class="sx">Checklist documenti — ${h(c.nome)}</h1><p class="sx">Committente: ${nomeCliente(c.committenteId)?h(nomeCliente(c.committenteId)):'<span class="da-compilare">[DA COMPILARE]</span>'} · Impresa affidataria: ${nomeCliente(c.affidatariaId)?h(nomeCliente(c.affidatariaId)):'<span class="da-compilare">[DA COMPILARE]</span>'} · Aggiornata al ${h(fData(oggi()))} · ${ck.pronti} su ${ck.totale} pronti</p>`];
@@ -9450,7 +9517,7 @@ function scaricaBlob(blob,nome){
 // Un file da tenere: Chrome ed Edge fanno scegliere cartella e nome (e la prossima volta riaprono quella); Safari lo
 // mette nei Download. Va chiamata subito al clic: la scelta della cartella il browser la apre solo dopo un tocco.
 const TIPI_SALVA={pdf:['PDF','application/pdf','.pdf'],zip:['Backup','application/zip','.zip']};
-async function salvaFile(blob,nome,tipo){
+async function salvaSuDisco(blob,nome,tipo){
   const [descr,mime,est]=TIPI_SALVA[tipo];
   if(!('showSaveFilePicker' in window))return scaricaBlob(blob,nome);
   const f=await window.showSaveFilePicker({id:tipo==='zip'?'backup':tipo,suggestedName:nome,types:[{description:descr,accept:{[mime]:[est]}}]}),w=await f.createWritable();await w.write(blob);await w.close();
@@ -9461,8 +9528,9 @@ async function salvaFile(blob,nome,tipo){
 async function condividiOScarica(blob,nome,opz){
   if(/\.zip$/i.test(nome)){
     const via=await dialogo({titolo:'Come lo mandi?',corpo:html`<p><b>${nome}</b> · ${fPeso(blob.size)}</p><p class="piccolo secondario">Con SwissTransfer apro la sua pagina e salvo lo ZIP nei Download: trascinalo nella pagina, scrivi la mail del destinatario e invia.</p>`,
-      pulsanti:[{testo:'Annulla',valore:null},{testo:'SwissTransfer',fn:()=>{window.open('https://www.swisstransfer.com/it','_blank','noopener');return 'swiss'}},{testo:'Condividi',classe:'primario',primario:true,valore:'condividi'}]});
+      pulsanti:[{testo:'Annulla',valore:null},...(opz&&opz.mail?[{testo:'Manda per mail',valore:'mail'}]:[]),{testo:'SwissTransfer',fn:()=>{window.open('https://www.swisstransfer.com/it','_blank','noopener');return 'swiss'}},{testo:'Condividi',classe:'primario',primario:true,valore:'condividi'}]});
     if(!via)return 'annullato';
+    if(via==='mail')return opz.mail(blob,nome);
     if(via==='swiss'){scaricaBlob(blob,nome);avviso('Lo ZIP è nei Download: trascinalo nella pagina di SwissTransfer',{durata:8000});return 'scaricato'}
   }
   return condividiFile([new File([blob],nome,{type:blob.type||'application/octet-stream'})],Object.assign({titolo:nome},opz||{}));
@@ -9901,6 +9969,21 @@ async function preparaMail(opz){
 }
 // il PDF appena fatto dall'anteprima, alla ditta per cui è preparato; se non si sa, l'indirizzo si scrive
 const mailPdf=(dest,titolo)=>(pdf,nome)=>preparaMail(Object.assign({oggetto:titolo,testo:'Buongiorno,\n\nin allegato «'+titolo+'».'+salutiMail(),file:async()=>[{nome,blob:pdf}]},dest||{chi:{}}));
+// Invii fissi (Impostazioni → Azienda → Invii per mail): a chi va cosa, con oggetto e testo già scritti.
+// {mese}, {cantiere} e {ditta} si sostituiscono. Senza indirizzo vale l'email del commercialista.
+const INVII={apertura:{t:'Apertura cantiere',oggetto:'Apertura cantiere · {cantiere}',testo:'in allegato il foglio di apertura del cantiere «{cantiere}» per la denuncia.'},
+  presenze:{t:'Presenze del mese',oggetto:'Presenze {mese} · {ditta}',testo:'in allegato le presenze di {mese}.'},
+  finemese:{t:'Documenti di fine mese',oggetto:'Documenti {mese} · {ditta}',testo:'in allegato i documenti di {mese}.'}};
+const invio=k=>{const x=Object.assign({},INVII[k],(stato.azienda.invii||{})[k]);if(!x.a)x.a=(stato.azienda.commercialista||{}).email||'';if(!x.chi)x.chi=x.a&&(stato.azienda.commercialista||{}).nome||'';return x};
+const riempiInvio=(t,v)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>v[k]!=null?v[k]:m).replace(/\s*·\s*$/,'');
+const mailInvio=(k,v)=>(blob,nome)=>{const x=invio(k),vv=Object.assign({ditta:nomeImpresa(true)},v||{});
+  return preparaMail({chi:{ragioneSociale:x.chi||x.t,email:x.a},oggetto:riempiInvio(x.oggetto,vv),testo:'Buongiorno,\n\n'+riempiInvio(x.testo,vv)+salutiMail(),file:async()=>[{nome,blob}],avvisi:x.a?[]:['Manca l’indirizzo: scrivilo in Impostazioni → Azienda → Invii per mail, così la prossima volta è già qui.']})};
+function schedaInvii(){
+  return html`<div class="scheda"><h3>Invii per mail</h3><p class="piccolo secondario">A chi mando cosa con «Manda per mail». Oggetto e testo sono già scritti; li puoi cambiare ogni volta prima di inviare.</p><ul class="elenco-piatto">${Object.keys(INVII).map(k=>{const x=invio(k);return html`<li><span class="spazio"><b>${x.t}</b><br><span class="piccolo ${x.a?'secondario':'warn-t'}">${x.a||'nessun indirizzo'}</span></span><button class="pulsante piccolo" data-azione="invio-modifica" data-k="${k}">${icona('modifica','piccola')}Modifica</button></li>`})}</ul></div>`;
+}
+AZIONI['invio-modifica']=async d=>{const x=invio(d.k);
+  const v=await dialogoModulo(x.t,[{nome:'chi',etichetta:'Destinatario (nome o studio)',largo:true},{nome:'a',etichetta:'Indirizzi',largo:true,aiuto:'Più indirizzi separati da virgola',valida:t=>separaIndirizzi(t).every(validaEmail)?null:'Indirizzo email non valido'},{nome:'oggetto',etichetta:'Oggetto',largo:true},{nome:'testo',etichetta:'Testo',tipo:'textarea',righe:5,largo:true,aiuto:'{mese}, {cantiere} e {ditta} diventano il mese, il cantiere e il nome della ditta. «Buongiorno» e i saluti li metto io.'}],x);
+  if(!v)return;esegui('Modificato l’invio «'+x.t+'»',s=>{s.azienda.invii=s.azienda.invii||{};s.azienda.invii[d.k]=v})};
 // i documenti di un cantiere vanno a chi ci ha dato il lavoro: l'impresa affidataria, o il committente
 const perCantiere=c=>c&&(c.affidatariaId||c.committenteId)?{coll:'clienti',id:c.affidatariaId||c.committenteId}:null;
 // il documento com'è adesso, o la copia firmata se c'è
@@ -10906,7 +10989,7 @@ function schedaCantiereConsorziate(c){
 }
 function schedaCantieriConsorziata(c){
   const xs=stato.cantieri.map(k=>({k,a:affidamenti(k).find(a=>a.consorziataId===c.id)})).filter(x=>x.a).sort((x,y)=>cantiereChiuso(x.k)-cantiereChiuso(y.k)||(y.k.dataInizio||'').localeCompare(x.k.dataInizio||''));
-  return xs.length?html`<div class="guscio"><div class="scheda scheda-tabella"><table class="tabella"><thead><tr><th>Cantiere</th><th>Lavorazioni</th><th class="num">Operai</th></tr></thead><tbody>${xs.map(({k,a})=>html`<tr class="cliccabile" data-azione="vai" data-href="cantieri/${k.id}"><td><b>${k.nome}</b><br><span class="piccolo secondario">${cantiereChiuso(k)?STATI_CANTIERE[k.stato]:periodoAffidamento(k,a)}</span></td><td>${breviTipi(a.tipi).join(', ')||daCompilare('da scegliere')}</td><td class="num">${operaiAffidamento(k,a).length||'—'}</td></tr>`)}</tbody></table></div></div>`
+  return xs.length?html`<div class="guscio"><div class="scheda scheda-tabella"><table class="tabella"><thead><tr><th>Cantiere</th><th>Lavorazioni</th><th class="num">Operai</th><th>Conferme di pagamento</th></tr></thead><tbody>${xs.map(({k,a})=>html`<tr class="cliccabile" data-azione="vai" data-href="cantieri/${k.id}"><td><b>${k.nome}</b><br><span class="piccolo secondario">${cantiereChiuso(k)?STATI_CANTIERE[k.stato]:periodoAffidamento(k,a)}</span></td><td>${breviTipi(a.tipi).join(', ')||daCompilare('da scegliere')}</td><td class="num">${operaiAffidamento(k,a).length||'—'}</td><td><div class="riga">${(k.cdp||[]).filter(y=>y.consorziataId===c.id).sort((y,z)=>y.numero-z.numero).map(y=>html`<button class="pulsante piccolo" data-azione="cdp-apri" data-id="${k.id}" data-cdp="${y.id}" title="Fatto il ${fData(y.quando.slice(0,10))}">${icona('stampa','piccola')}SAL n. ${y.numero} · ${fEuro(y.totale)}</button>`)}${(k.cdp||[]).some(y=>y.consorziataId===c.id)?'':html`<span class="secondario">—</span>`}</div></td></tr>`)}</tbody></table></div></div>`
   :vuoto({icona:'cantieri',titolo:'Nessun cantiere',testo:'Le lavorazioni si affidano dalla scheda del cantiere, linguetta Consorziate.'});
 }
 AZIONI['affidamento-nuovo']=async d=>{
@@ -12499,10 +12582,6 @@ function sistemaParent(corpo,nPages){
 // sceglie fra quelle in archivio (azienda e persone) e si sposta e ridimensiona trascinandola.
 // Alla fine si stampa, si condivide o si archivia come un documento qualsiasi.
 // ---------------------------------------------------------------------
-function testoLegaleRappresentante(){
-  const a=stato.azienda;const leg=legaleRappresentante();
-  return [a.ragioneSociale,leg?'Il Legale Rappresentante: '+nomePersona(leg):'',leg&&leg.cf?'C.F. '+leg.cf:'',indirizzoTesto(a.indirizzo),a.piva?'P.IVA '+a.piva:''].filter(Boolean).join('\n');
-}
 // I dati che si inseriscono con un clic: nome in italiano, mai un codice da ricordare.
 function datiDaInserire(){
   const a=stato.azienda,leg=legaleRappresentante();
@@ -13658,7 +13737,7 @@ AZIONI['comm-pacchetto']=async d=>{
     }
     const blob=await creaZip(voci);prog.chiudi();
     esegui('Pacchetto per il commercialista di '+fMeseAnno(a,m),s=>{const c=assicuraMeseComm(s,k);c.preparato=new Date().toISOString();c.contenuto=contenuto},{senzaRender:true,silenzioso:true});
-    await condividiOScarica(blob,radice+'.zip',{testo:'Documenti di '+fMeseAnno(a,m)});
+    await condividiOScarica(blob,radice+'.zip',{testo:'Documenti di '+fMeseAnno(a,m),mail:mailInvio('finemese',{mese:nomeMese(m)+' '+a})});
     render();
   }catch(e){prog.chiudi();segnalaErrore(e,'Pacchetto non preparato')}
 };
@@ -13899,7 +13978,6 @@ async function leggiVersamento(file){
   }
   return out;
 }
-function arrotonda2(n){return Math.round(n*100)/100}
 AZIONI['versamenti-carica']=async d=>{const fs=await scegliFile({accetta:'.pdf,image/*'});if(fs.length)caricaVersamenti(fs,d&&d.tipo?{tipo:d.tipo,anno:+d.anno,mese:+d.mese}:null)};
 // uno o tanti file: si leggono tutti, poi una tabella da controllare e si archiviano insieme
 // casella: se il file arriva dalla casella di un mese, tipo e mese sono quelli della casella

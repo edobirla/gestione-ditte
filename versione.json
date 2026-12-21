@@ -1,8 +1,15 @@
 {
- "versione": "1.47",
- "impronta": "8105b47f43",
- "data": "2026-12-21T18:22:38+01:00",
+ "versione": "1.48",
+ "impronta": "6fdf70a6e9",
+ "data": "2026-12-21T20:09:45+01:00",
  "storico": [
+  {
+   "versione": "1.48",
+   "data": "2026-12-21T20:09:45+01:00",
+   "novita": [
+    "Caricamento dei file di nuovo a posto, invii per mail dalle impostazioni, conferme di pagamento dal SAL per le consorziate, tabelle dei modelli più belle"
+   ]
+  },
   {
    "versione": "1.47",
    "data": "2026-12-21T18:22:38+01:00",
@@ -115,13 +122,6 @@
    "data": "2026-12-16T19:09:06+01:00",
    "novita": [
     "Nel consorzio i cantieri con le consorziate: per ogni ditta le sue lavorazioni, gli operai, il preposto e le date; il cantiere si può creare anche nell'archivio della consorziata; documenti delle consorziate nel pacchetto per la committenza; logo di ogni consorziata. Corretto un errore: modificando un cantiere si perdeva il collegamento al PDF del PSC"
-   ]
-  },
-  {
-   "versione": "1.33",
-   "data": "2026-12-16T18:26:17+01:00",
-   "novita": [
-    "Nel consorzio la sezione Consorziate: ditte, operai, documenti e scadenze di ognuna, copia e aggiornamento dall'archivio di una ditta già presente nell'app, scadenzario e invio documenti filtrati per ditta; chi ha fatto l'aggiornamento del corso rischio alto non risulta più da sistemare"
    ]
   }
  ]
