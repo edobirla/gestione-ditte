@@ -34,7 +34,7 @@ MAPPA DELLE SEZIONI
   JS    NAVIGAZIONE .......... router #/, menu, ricerca globale, tema, scorciatoie da tastiera
   JS    DASHBOARD ............ semaforo, idoneità, cantieri attivi, mese, clienti, margini, azioni consigliate
   JS    OPERAI ............... elenco, scheda persona, documenti, buste, ore, scadenzario complessivo
-  JS    CANTIERI ............. elenco, diagramma temporale, scheda, sei figure, squadra, checklist, SAL, economia
+  JS    CANTIERI ............. elenco, diagramma temporale, scheda, sei figure, squadra, checklist, SAL con misure e stampa, economia
   JS    CLIENTI .............. elenco, scheda, referenti, cronologia, andamento, confronto
   JS    PRESENZE ............. griglia mensile, strumenti rapidi, trascrizione, incolla dati, calcoli, uscite
   JS    DOCUMENTI ............ archivio trasversale, buste paga, peso, modelli, generati, caricamento iniziale
@@ -1450,6 +1450,13 @@ img.firma-mod{height:24mm;max-width:70mm;object-fit:contain;vertical-align:middl
 .ord-tot{margin:0 0 4mm auto;width:76mm} .ord-tot>div{display:flex;justify-content:space-between;align-items:center;padding:1.4mm 0} .ord-tot>.t{background:var(--m,#26262e);color:#fff;border-radius:1.5mm;padding:3mm 4.5mm;margin-top:1mm;font-size:7pt;letter-spacing:.14em;text-transform:uppercase} .doc.ordine .ord-tot .t b{color:#fff;font-size:13pt;letter-spacing:0}
 .doc.ordine h2{font-size:7.2pt;letter-spacing:.16em;text-transform:uppercase;color:var(--m);display:flex;align-items:center;gap:4mm;margin:1mm 0 2mm;border:0} .doc.ordine h2::after{content:"";flex:1;border-top:.5pt solid #dcdce4}
 .ord-cond{display:grid;grid-template-columns:1fr 1fr;gap:3mm 8mm;margin-bottom:4mm} .doc.ordine ol{margin:0 0 4mm;padding-left:5mm;font-size:8.2pt} .doc.ordine ol li::marker{color:var(--m2);font-weight:700}
+/* SAL: stessa veste della conferma d'ordine, con zone, parziali e riepilogo del benestare */
+.doc.ordine .sal-voci .sal-zona td{border-bottom:0;padding:3mm 0 .8mm;font-size:6.6pt;letter-spacing:.14em;text-transform:uppercase;color:var(--m2);font-weight:700}
+.doc.ordine .sal-voci .sal-parziale td{border-bottom:.8pt solid #dcdce4;color:#7b7b86;font-size:8pt;padding:1.2mm 1mm 2.2mm;text-align:right}
+.sal-conti{display:flex;gap:8mm;align-items:flex-end;margin-bottom:4mm} .sal-avanz{flex:1;font-size:8.2pt;color:#55555f} .sal-barra{height:2.2mm;border-radius:1.1mm;background:#ececf2;margin:1mm 0 1.6mm;overflow:hidden} .sal-barra i{display:block;height:100%;background:var(--m,#26262e)}
+.sal-tot{width:86mm;margin:0} .sal-tot>.somma{border-top:.5pt solid #dcdce4;margin-top:.6mm} .sal-tot>.piccolo{font-size:7pt;color:#7b7b86;padding-top:.6mm}
+.doc.ordine p.sal-benestare{font-size:8pt;color:#55555f;border-left:.8pt solid var(--m2,#9a9aa6);padding-left:3mm;margin:0 0 5mm}
+.tabella-sal td{vertical-align:top} .tabella-sal td.zona input{min-width:120px} .tabella-sal td:nth-child(2) input{min-width:260px} .tabella-sal td.um select{min-width:78px} .tabella-sal td.num input{min-width:90px} .tabella-sal input,.tabella-sal select{width:100%;min-width:0} .tabella-sal td.zona{width:130px} .tabella-sal td.um{width:82px} .tabella-sal td.num{width:104px} .tabella-sal td.num input{text-align:right} .tabella-sal td.imp{white-space:nowrap;padding-top:10px} .tabella-sal td>span.piccolo{display:block;margin-top:3px} .tabella-sal tfoot td{padding-top:10px}
 .ord-firme{display:flex;gap:10mm;font-size:8.2pt} .ord-firme>div{flex:1;border-top:.8pt solid var(--m);padding-top:2.5mm} .doc.ordine .ord-firme b{color:var(--m)} .ord-firme .linea{height:17mm;border-bottom:.5pt dashed #b9b9c4;margin-top:1.5mm} .ord-firme img{height:15mm;width:auto}
 /* contratti con le consorziate */
 /* il foglio su cui si scrive il contratto: sempre bianco, come la stampa */
@@ -1464,6 +1471,7 @@ img.firma-mod{height:24mm;max-width:70mm;object-fit:contain;vertical-align:middl
 .foglio-contratto [data-tipo=punto]{padding-left:34px;counter-increment:punto} .foglio-contratto [data-tipo=punto]::before{content:counter(punto,lower-alpha) ")";position:absolute;left:10px}
 .foglio-contratto .voce{background:#e8ecff;color:#26308f;border-radius:4px;padding:1px 4px;cursor:pointer;white-space:pre-line} .foglio-contratto[contenteditable] .voce:hover{background:#d5dcff} .foglio-contratto .voce.senza{background:#fde7e7;color:#a11c1c}
 .foglio-contratto:not([contenteditable]) .voce{cursor:auto}
+.foglio-contratto[data-per] [data-allinea=sinistra]{text-align:left} .foglio-contratto[data-per] [data-allinea=centro]{text-align:center} .foglio-contratto[data-per] [data-allinea=destra]{text-align:right} .foglio-contratto[data-per] [data-allinea=giustificato]{text-align:justify}
 .foglio-contratto [data-tipo=sotto]{font-weight:700;margin:12px 0 6px} .foglio-contratto[data-per=dichiarazione] [data-tipo=articolo]{text-align:center;margin:0 0 14px} .foglio-contratto[data-per=dichiarazione] [data-tipo=punto]::before{content:"•";left:18px}
 .foglio-contratto table{width:100%;border-collapse:collapse;margin:8px 0 12px} .foglio-contratto td{border:1px solid #bbb;padding:5px 8px;vertical-align:top} .foglio-contratto tr:first-child td{font-weight:700;background:#f2f2f5}
 .dialogo .foglio-barra{top:0}
@@ -1488,6 +1496,10 @@ a.scheda-link{display:block;color:inherit;text-decoration:none!important} a.sche
      ═══════════════════════════════════════════════════════════════════ -->
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
   <!-- Icone disegnate a mano, 24×24, tratto 2. Si usano con icona('nome'). -->
+  <symbol id="i-allinea-sinistra" viewBox="0 0 24 24"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></symbol>
+  <symbol id="i-allinea-centro" viewBox="0 0 24 24"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></symbol>
+  <symbol id="i-allinea-destra" viewBox="0 0 24 24"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></symbol>
+  <symbol id="i-allinea-giustificato" viewBox="0 0 24 24"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></symbol>
   <symbol id="i-dashboard" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></symbol>
   <symbol id="i-operai" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.25"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M15.5 5.5a3 3 0 0 1 0 6M17.5 14.7c1.9.6 3.1 2.2 3.5 4.8"/></symbol>
   <symbol id="i-cantieri" viewBox="0 0 24 24"><path d="M6 20.5V4.5h1.5L19 8H6"/><path d="M15 8v4"/><rect x="13" y="12" width="4" height="3" rx=".5"/><path d="M3.5 20.5h6"/><path d="m6 8 1.5-3.5M6 12h1.5M6 16h1.5"/></symbol>
@@ -1980,14 +1992,8 @@ function valoreCella(c){ if(c==null) return null; if(typeof c==='number') return
 const eImpiegato=p=>!!p&&p.inLibroPresenze!==false&&!['socio','legale_rappresentante'].includes(p.tipo)&&(p.tipo==='amministrativo'||/amministr|impiegat|ufficio|segreteri|contabil/i.test(p.mansione||''));
 // la tredicesima è solo degli impiegati: operai di cantiere e soci no (si può solo togliere, a uno che non la prende)
 const haTredicesima=p=>eImpiegato(p)&&p.tredicesima!=='no';
-function mesiInForza(p,anno){let n=0;for(let m=1;m<=12;m++){const k=anno+'-'+pad2(m),fine=giorniNelMese(anno,m),da=Math.max(1,p.dataAssunzione>k+'-01'?p.dataAssunzione>k+'-31'?99:+p.dataAssunzione.slice(8):1),a=p.dataCessazione&&p.dataCessazione<k+'-31'?p.dataCessazione<k+'-01'?0:+p.dataCessazione.slice(8):fine;if(Math.min(a,fine)-da+1>=15)n++}return n}
-function tredicesimaDi(p,k,s){
-  const anno=+String(k||'').slice(0,4);if(!/-12$/.test(k||'')||anno<2026||!haTredicesima(p))return 0;
-  const segnati=Object.keys(s.presenze||{}).filter(x=>x.startsWith(anno+'-')&&x<k).map(x=>s.presenze[x].persone[p.id]).filter(m=>m&&Object.keys(m.giorni||{}).length).map(m=>calcolaMesePersona(m,p).importoBase);
-  return arrotonda2((((p.retribuzione||{}).importoFisso||0)+(segnati.length?media(segnati):0))*mesiInForza(p,anno)/12);
-}
-// k («2026-12») serve solo per la tredicesima
-function calcolaMesePersona(mese,persona,k,s=stato){
+// la tredicesima non si calcola: è quella che arriva in busta (mese 13), senza importo fisso
+function calcolaMesePersona(mese,persona){
   const giorni=(mese&&mese.giorni)||{};
   let oreGriglia=0;const perCodice={};let giorniLavorati=0;
   for(const g of Object.keys(giorni)){
@@ -2003,10 +2009,9 @@ function calcolaMesePersona(mese,persona,k,s=stato){
   const oreFestivitaPagate=giorniFestivitaPagati.length*8;
   const aggiustamenti=somma((mese&&mese.aggiustamenti)||[],a=>+a.importo||0);
   const importoBase=tariffa*(oreGriglia+oreFestivitaPagate);
-  const tredicesima=k?tredicesimaDi(persona,k,s):0;
-  const importoCalcolato=arrotondaAziendale(importoBase+aggiustamenti+fisso+tredicesima);
+  const importoCalcolato=arrotondaAziendale(importoBase+aggiustamenti+fisso);
   const importo=(mese&&mese.importoForzato&&mese.importoManuale!=null)?+mese.importoManuale:importoCalcolato;
-  return {oreGriglia,giorniLavorati,perCodice,tariffa,fisso,tredicesima,aggiustamenti,importoBase,importoCalcolato,importo,giorniFS,giorniFestivitaPagati,oreFestivitaPagate};
+  return {oreGriglia,giorniLavorati,perCodice,tariffa,fisso,aggiustamenti,importoBase,importoCalcolato,importo,giorniFS,giorniFestivitaPagati,oreFestivitaPagate};
 }
 // Ore da scrivere in un giorno per una persona: 8 salvo schema orario personale
 function oreStandardGiorno(persona,iso){
@@ -2120,8 +2125,8 @@ function autoverifica(){
   t('extraUE non applicabile a Romania',tipoApplicabile({ambito:'persona',obbligatorio:'extraUE'},{nazionalita:'Romania'})===false);
   const mese={giorni:{'1':{ore:8},'2':{ore:8},'3':{codice:'FE'},'4':{ore:8}},aggiustamenti:[{sigla:'brc',importo:15}]};
   const calc=calcolaMesePersona(mese,persona);
-  {const s={presenze:{'2026-11':{persone:{i:{giorni:{1:8,2:8}}}}}},tr=(p,k='2026-12')=>calcolaMesePersona({giorni:{}},Object.assign({id:'i',tipo:'amministrativo'},p),k,s).tredicesima,f={tipo:'fissa',importoFisso:1200};
-   t('tredicesima: impiegati, a dicembre, in proporzione ai mesi',tr({retribuzione:f})===1200&&tr({retribuzione:f},'2026-11')===0&&tr({retribuzione:f},'2025-12')===0&&tr({retribuzione:f,dataAssunzione:'2026-07-01'})===600&&tr({retribuzione:f,dataAssunzione:'2026-06-20'})===600&&tr({retribuzione:{tariffaOraria:10}})===160&&tr({retribuzione:f,tipo:'dipendente'})===0&&tr({retribuzione:f,tipo:'dipendente',tredicesima:'si'})===0&&tr({retribuzione:f,tipo:'socio',mansione:'impiegato'})===0&&tr({retribuzione:f,tredicesima:'no'})===0)}
+  {const f={tipo:'fissa',importoFisso:1200},imp=p=>Object.assign({id:'i',tipo:'amministrativo',retribuzione:f},p);
+   t('tredicesima: solo impiegati, e dicembre non la somma',haTredicesima(imp({}))&&!haTredicesima(imp({tipo:'dipendente'}))&&!haTredicesima(imp({tipo:'socio',mansione:'impiegato'}))&&!haTredicesima(imp({tredicesima:'no'}))&&calcolaMesePersona({giorni:{}},imp({}),'2026-12').importo===1200)}
   t('presenze ore griglia 24',calc.oreGriglia===24);
   t('presenze importo 24*17+15=423→420',calc.importo===420);
   t('busta: la tredicesima è il mese 13',nomeMese(13)==='tredicesima'&&interpretaNomeBusta('Tredicesima 2026.pdf').mese===13&&interpretaNomeBusta('Tredicesima 2026.pdf').anno===2026&&interpretaNomeBusta('dicembre 2026.pdf').mese===12);
@@ -2918,18 +2923,22 @@ async function eseguiBackup(opz){
   const manifesto={applicazione:'Gestionale',versioneSchema:VERSIONE_SCHEMA,quando:new Date().toISOString(),soloDati,numeroFile:0,dispositivo:stato.impostazioni.dispositivo||''};
   const voci=[],coda=[],cartelle=[],percorsi={},usati=new Set();
   if(piu) manifesto.ditte=[];
+  // una barra sola per tutto il backup: prima si preparano le ditte (70%), poi si scrive lo ZIP (30%).
+  // Prima ogni fase ripartiva da zero e la barra si riempiva e tornava indietro più volte
+  const av=opz.avanzamento,K=ditte.length||1;let k=0;
+  const barra=(da,quota)=>av&&((i,n,t)=>av(Math.round((da+quota*(n?i/n:1))*1000),1000,t));
   for(const x of ditte) await conArchivio(x.id,async d=>{
     const dati=x.id===dittaAttiva?clona(stato):await idbGet('dati','stato',d);
     if(!dati) return; // ditta mai aperta: non c'è niente da salvare
     const nome=(dati.azienda||{}).ragioneSociale||'',cartella=nomeUnico(new Set(cartelle.map(c=>c.toLowerCase())),pulisciNomeFile(nome).replace(/\.+$/,'')||'Ditta');
-    if(!soloDati){const b=await vociBackupDitta(dati,d,cartella,percorsi,usati,opz.avanzamento&&((i,n,t)=>opz.avanzamento(i,n,'Preparo '+t)));voci.push(...b.voci);manifesto.numeroFile+=b.n;cartelle.push(cartella)}
+    if(!soloDati){const b=await vociBackupDitta(dati,d,cartella,percorsi,usati,(f=>f&&((i,n,t)=>f(i,n,'Preparo '+t)))(barra(0.7*k/K,0.7/K)));voci.push(...b.voci);manifesto.numeroFile+=b.n;cartelle.push(cartella)}
     coda.push({nome:CARTELLA_DATI+(piu?'ditte/'+x.id+'/':'')+'dati.json',dati:JSON.stringify(dati)});
     if(piu) manifesto.ditte.push({id:x.id,nome,archiviata:!!x.archiviata});
-  });
+  }).finally(()=>k++);
   manifesto.percorsi=percorsi;
   voci.unshift({nome:'LEGGIMI.txt',dati:'Backup del gestionale del '+fDataOra(manifesto.quando)+'.\n\n'+(cartelle.length?'Ogni ditta ha la sua cartella, e dentro i documenti sono divisi per argomento:\n'+cartelle.map(c=>'- '+c).join('\n')+'\nPersone (documenti e buste paga), Cantieri, Clienti, Fatture (in PDF, con gli XML a parte), Azienda, Mezzi e così via.\nUn documento condiviso fra due ditte è nella cartella di quella che lo ha caricato.\nIn «Creati dall’app» c’è l’ultima stampa di preventivi, contratti, POS e degli altri documenti fatti con il gestionale.\n\n':'')+'Per rimettere tutto nel gestionale: Impostazioni, Backup, Ripristina da backup, e scegli questo ZIP così com’è.\nLa cartella «Dati per il ripristino» serve a quello: non spostare e non rinominare niente qui dentro.\n'});
   voci.push({nome:CARTELLA_DATI+'manifesto.json',dati:JSON.stringify(manifesto,null,1)},...coda);
-  const blob=await creaZip(voci,opz.avanzamento);
+  const blob=await creaZip(voci,barra(0.7,0.3));
   const di=piu?'tutte le ditte':(stato.azienda.ragioneSociale||'gestionale');
   return {blob,nome:nomeFileData((soloDati?'Backup dati ':'Backup ')+di,'zip'),manifesto};
 }
@@ -3932,8 +3941,8 @@ function scegliFile(opz){
 // L'app lo controlla all'avvio, ogni mezz'ora e quando torna in primo piano: se è diversa avvisa,
 // e «Aggiorna ora» scarica la pagina nuova scavalcando le copie del browser. I dati non si toccano.
 // ---------------------------------------------------------------------
-const VERSIONE_APP='231f4ec481';   // impronta del contenuto: dice se è cambiato qualcosa
-const NUMERO_VERSIONE='1.46'; // il numero per le persone: 1.0, 1.1…
+const VERSIONE_APP='8105b47f43';   // impronta del contenuto: dice se è cambiato qualcosa
+const NUMERO_VERSIONE='1.47'; // il numero per le persone: 1.0, 1.1…
 function appPubblicata(){return location.protocol==='https:'}
 async function controllaAggiornamento(manuale){
   if(!appPubblicata()){if(manuale)avviso('Il controllo funziona sull\'app pubblicata, non su questa copia locale');return null}
@@ -4806,7 +4815,7 @@ function schedaRetribuzione(p){
   const righe=mesi.map(k=>{const {anno,mese}=daChiaveMese(k);const mp=stato.presenze[k].persone[p.id];const calc=calcolaMesePersona(mp,p,k);return {k,anno,mese,calc,mp}});
   return html`<div class="griglia due"><div class="scheda"><h3>Retribuzione <span class="azioni"><button class="pulsante piccolo" data-azione="persona-modifica" data-id="${p.id}">${icona('modifica')}Modifica</button></span></h3>
     <div class="campi"><div class="campo"><span class="etichetta-campo">Tipo</span><div>${{oraria:'Oraria',fissa:'Fissa mensile',mista:'Oraria + fisso'}[r.tipo]||daCompilare()}</div></div><div class="campo"><span class="etichetta-campo">Tariffa oraria</span><div>${r.tariffaOraria?fNum(r.tariffaOraria,2)+' €/h':html`<span class="silenzioso">—</span>`}</div></div><div class="campo"><span class="etichetta-campo">Importo fisso</span><div>${r.importoFisso?fEuro(r.importoFisso)+'/mese':html`<span class="silenzioso">—</span>`}</div></div><div class="campo"><span class="etichetta-campo">Tredicesima</span><div>${haTredicesima(p)?'Sì, a dicembre':'No'}</div></div></div>
-    <p class="piccolo secondario mt">Importo mensile = arrotondamento aziendale (ore in griglia × tariffa + aggiustamenti + fisso, e a dicembre, solo per gli impiegati, la tredicesima: un dodicesimo per ogni mese in forza nell’anno). L'arrotondamento è a multipli di 10: resto 0–3 per difetto, 4–9 per eccesso.</p></div>
+    <p class="piccolo secondario mt">Importo mensile = arrotondamento aziendale (ore in griglia × tariffa + aggiustamenti + fisso). La tredicesima, solo per gli impiegati, non si calcola: è quella della sua busta). L'arrotondamento è a multipli di 10: resto 0–3 per difetto, 4–9 per eccesso.</p></div>
   <div class="scheda"><h3>Storico importi mensili</h3>${righe.length?html`${graficoBarre(righe.slice().reverse().map(x=>({etichetta:NOMI_MESI_BREVI[x.mese-1]+' '+String(x.anno).slice(2),valore:x.calc.importo||0})),{formatta:v=>fNum(v,0),altezza:180})}${tabella({righe,colonne:[{chiave:'k',titolo:'Mese',principale:true,formatta:x=>html`<a href="#/presenze/${x.k}">${fMeseAnno(x.anno,x.mese)}</a>`},{chiave:'ore',titolo:'Ore',num:true,formatta:x=>fOre(x.calc.oreGriglia)},{chiave:'imp',titolo:'Importo',num:true,formatta:x=>fEuro(x.calc.importo,0)}]})}`:html`<p class="secondario">Nessun mese registrato.</p>`}</div></div>`;
 }
 // ---- dialogo persona ----
@@ -5109,7 +5118,7 @@ function schedaCantiereAnagrafica(c){
   <div class="guscio c-7"><div class="scheda"><div class="intesta"><h2>Dati del cantiere</h2><a class="vai" data-azione="cantiere-modifica" data-id="${c.id}">Modifica</a></div>
     <dl class="dati-doc"><dt>Descrizione</dt><dd>${v(c.descrizione)}</dd><dt>Indirizzo</dt><dd>${v(c.indirizzo.via)}</dd><dt>Comune</dt><dd>${v(c.indirizzo.comune)}${c.indirizzo.provincia?' ('+c.indirizzo.provincia+')':''}${c.indirizzo.cap?' · '+c.indirizzo.cap:''}</dd><dt>Inizio lavori</dt><dd>${v(c.dataInizio,fData)}</dd><dt>Fine lavori${cantiereChiuso(c)?' prevista':''}</dt><dd>${v(c.dataFine,fData)}</dd>${cantiereChiuso(c)?html`<dt>Chiuso il</dt><dd>${v(c.dataChiusura,fData)}</dd>`:''}${c.periodoTesto?html`<dt>Periodo</dt><dd>${c.periodoTesto}</dd>`:''}${c.cig||c.cup?html`<dt>CIG / CUP</dt><dd>${[c.cig,c.cup].filter(Boolean).join(' · ')}</dd>`:''}<dt>Importo contratto</dt><dd>${v(c.importoContratto,fEuro)}</dd><dt>Orari</dt><dd>${v(c.orari)}</dd><dt>Uomini/giorno</dt><dd>${v(c.uominiGiorno)}</dd></dl>
     <div class="sezione-titolo">PSC</div><dl class="dati-doc"><dt>Data</dt><dd>${v(c.psc.data||c.psc.periodoTesto,x=>dataValida(x)?fData(x):x)}</dd><dt>Redattore</dt><dd>${v(c.psc.redattore)}</dd>${c.psc.prescrizioni?html`<dt>Prescrizioni</dt><dd>${c.psc.prescrizioni}</dd>`:''}<dt>File</dt><dd>${c.psc.fileId?html`<button class="pulsante piccolo" data-azione="file-apri" data-id="${c.psc.fileId}">${icona('pdf','piccola')}Apri PSC</button>`:html`<button class="pulsante piccolo" data-azione="cantiere-psc-carica" data-id="${c.id}">${icona('carica','piccola')}Carica PSC</button>`}</dd></dl>
-    <div class="sezione-titolo">Denuncia di apertura cantiere <button class="pulsante piccolo" data-azione="apertura-stampa" data-id="${c.id}">${icona('stampa','piccola')}Foglio di apertura</button></div><dl class="dati-doc"><dt>Data</dt><dd>${v(c.denuncia.data,fData)}</dd><dt>Periodo</dt><dd>${c.denuncia.dal?fData(c.denuncia.dal)+' → '+fData(c.denuncia.al):daCompilare()}</dd><dt>Importo lavori</dt><dd>${v(c.denuncia.importoComplessivo,fEuro)}</dd><dt>Importo impresa</dt><dd>${v(c.denuncia.importoPavimass,fEuro)}</dd></dl>
+    <div class="sezione-titolo">Denuncia di apertura cantiere ${conDipendenti(c)?'':html`<span class="piccolo secondario">non serve: in squadra ci sono solo soci</span>`}<button class="pulsante piccolo" data-azione="apertura-stampa" data-id="${c.id}">${icona('stampa','piccola')}Foglio di apertura</button></div><dl class="dati-doc"><dt>Data</dt><dd>${v(c.denuncia.data,fData)}</dd><dt>Periodo</dt><dd>${c.denuncia.dal?fData(c.denuncia.dal)+' → '+fData(c.denuncia.al):daCompilare()}</dd><dt>Importo lavori</dt><dd>${v(c.denuncia.importoComplessivo,fEuro)}</dd><dt>Importo impresa</dt><dd>${v(c.denuncia.importoPavimass,fEuro)}</dd></dl>
     ${c.note?html`<div class="sezione-titolo">Note</div><p>${c.note}</p>`:''}</div></div>
   <div class="guscio c-5"><div class="scheda"><div class="intesta"><h2>Le sei figure</h2><a class="vai" data-azione="cantiere-modifica" data-id="${c.id}">Modifica</a></div>
     <div class="figure">${FIGURE_CANTIERE.map(f=>{const t=testoFigura(c,f);return html`<div class="figura"><small>${f.ruolo}</small>${t?html`<b>${t.href?html`<a href="${t.href}">${t.nome}</a>`:t.nome}</b>${t.righe.map(x=>html`<span>${x}</span>`)}`:html`<b class="silenzioso">—</b>`}</div>`})}</div></div></div>
@@ -5141,8 +5150,10 @@ function schedaCantiereDocumenti(c){
     ${docsCant.length?tabella({righe:docsCant,onRiga:d=>apriDocumento(d.id),colonne:[{chiave:'t',titolo:'Documento',principale:true,formatta:d=>{const nd=nomiDocumento(d,tipoDoc(d.tipoId));return html`<b>${nd.nome}</b>${nd.categoria?html`<br><span class="piccolo secondario">${nd.categoria}</span>`:''}`}},{chiave:'d',titolo:'Data',formatta:d=>fData(d.dataEmissione)},{chiave:'f',titolo:'File',formatta:d=>(d.file||[]).length?icona('allega','piccola'):''}]}):''}</div>`;
 }
 // ---- foglio di apertura cantiere (denuncia ASL) ----
-// Serve quando il cantiere dura più di 14 giorni o i lavori superano 70.000 €
-function motiviApertura(c){
+// Serve quando il cantiere dura più di 14 giorni o i lavori superano 70.000 €, e solo se ci lavorano dipendenti:
+// con soli soci la denuncia non va fatta. Squadra ancora vuota: non si sa, si avvisa
+const conDipendenti=c=>{const ss=operaiPropri(c);return !ss.length||ss.some(p=>!['socio','legale_rappresentante'].includes(p.tipo))};
+function motiviApertura(c){if(!conDipendenti(c))return [];
   const dal=c.denuncia.dal||c.dataInizio,al=c.denuncia.al||c.dataFine;const g=dal&&al?giorniTra(dal,al)+1:0;
   const m=[];if(g>14)m.push('dura '+g+' giorni');if((c.denuncia.importoComplessivo||0)>70000)m.push('i lavori superano 70.000 €');return m;
 }
@@ -5163,7 +5174,10 @@ function docApertura(c){
   ${riga('Inizio lavori',dal?h(fData(dal)):dc)}${riga('Fine lavori',al?h(fData(al)):dc)}${riga('Località',x(indirizzoTesto(c.indirizzo)))}${riga('Tipologia lavori',x(lav))}${c.cig?riga('CIG',h(c.cig)):''}${c.cup?riga('CUP',h(c.cup)):''}</div></div>`;
   return {titolo:'Apertura cantiere '+c.nome,intestazione:'',pie:'',blocchi:[corpo]};
 }
-AZIONI['apertura-stampa']=d=>{const c=cantiere(d.id);anteprimaStampa({titolo:'Apertura cantiere '+c.nome,doc:docApertura(c),riferimento:c.nome,dopoRegistrazione:(s,g)=>{const x=s.cantieri.find(y=>y.id===c.id);if(!x.denuncia.data)x.denuncia.data=oggi();x.documentiProdotti=x.documentiProdotti.filter(p=>!(p.tipo==='Denuncia apertura cantiere'&&p.generatoId));x.documentiProdotti.push({id:nuovoId('dp'),tipo:'Denuncia apertura cantiere',titolo:'Foglio di apertura cantiere',data:oggi(),generatoId:g.id,fileId:null})}});render()};
+// la denuncia la fa il commercialista: «Manda per mail» la prepara per lui (dati in Impostazioni → Azienda)
+const mailCommercialista=(titolo,testo)=>(pdf,nome)=>{const k=stato.azienda.commercialista||{};
+  return preparaMail({chi:{ragioneSociale:k.nome||'Commercialista',email:k.email||''},oggetto:titolo,testo:'Buongiorno,\n\n'+testo+salutiMail(),file:async()=>[{nome,blob:pdf}],avvisi:k.email?[]:['Manca l’email del commercialista: scrivila in Impostazioni → Azienda, così la prossima volta è già qui.']})};
+AZIONI['apertura-stampa']=d=>{const c=cantiere(d.id);anteprimaStampa({titolo:'Apertura cantiere '+c.nome,doc:docApertura(c),riferimento:c.nome,mail:mailCommercialista('Apertura cantiere · '+c.nome,'in allegato il foglio di apertura del cantiere «'+c.nome+'» per la denuncia.'),dopoRegistrazione:(s,g)=>{const x=s.cantieri.find(y=>y.id===c.id);if(!x.denuncia.data)x.denuncia.data=oggi();x.documentiProdotti=x.documentiProdotti.filter(p=>!(p.tipo==='Denuncia apertura cantiere'&&p.generatoId));x.documentiProdotti.push({id:nuovoId('dp'),tipo:'Denuncia apertura cantiere',titolo:'Foglio di apertura cantiere',data:oggi(),generatoId:g.id,fileId:null})}});render()};
 AZIONI['cantiere-psc-carica']=async d=>{const fs=await scegliFile({multipli:false,accetta:'.pdf'});if(!fs.length)return;const es=await acquisisciFile(fs[0],{});esegui('Caricato PSC',s=>{const c=s.cantieri.find(x=>x.id===d.id);c.psc.fileId=es.rec.id});avviso('PSC archiviato. Nella procedura POS potrai estrarne i dati.')};
 AZIONI['cantiere-prodotto-file']=async d=>{const fs=await scegliFile({multipli:false,accetta:'.pdf,.docx,image/*'});if(!fs.length)return;const es=await acquisisciFile(fs[0],{});esegui('Allegato file al documento del cantiere',s=>{const c=s.cantieri.find(x=>x.id===d.id);const p=c.documentiProdotti.find(x=>x.id===d.prod);p.fileId=es.rec.id})};
 AZIONI['cantiere-prodotto-nuovo']=async d=>{const v=await dialogoModulo('Registra documento prodotto',[{nome:'tipo',etichetta:'Tipo',tipo:'select',vuoto:false,opzioni:['POS','PSC','Dichiarazione','Denuncia apertura cantiere','Nomina','Verbale','Altro'].map(x=>({v:x,t:x}))},{nome:'titolo',etichetta:'Titolo',obbligatorio:true},{nome:'data',etichetta:'Data',tipo:'data',obbligatorio:true},{nome:'revisione',etichetta:'Revisione',tipo:'numero',decimali:0},{nome:'note',etichetta:'Note',tipo:'textarea',largo:true}],{data:oggi()});if(!v)return;esegui('Registrato documento '+v.titolo,s=>{s.cantieri.find(x=>x.id===d.id).documentiProdotti.push(Object.assign({id:nuovoId('dp'),fileId:null},v))})};
@@ -5259,28 +5273,121 @@ function schedaCantiereEconomia(c){
   return html`<div class="griglia tre mb"><div class="indicatore riq-entrata" style="cursor:default"><span class="etichetta">Entrate (imponibile)</span><span class="valore md">${fEuro(eco.entrate,0)}</span></div><div class="indicatore riq-uscita" style="cursor:default"><span class="etichetta">Uscite (imponibile)</span><span class="valore md">${fEuro(eco.uscite,0)}</span></div><div class="indicatore ${eco.margine<0?'critico':'ok'}" style="cursor:default"><span class="etichetta">Margine</span><span class="valore md">${fEuro(eco.margine,0)}</span><span class="nota">${eco.marginePct!=null?fPct(eco.marginePct):''}${c.importoContratto?' · contratto '+fEuro(c.importoContratto,0):''}</span></div></div>
   <div class="scheda"><h3>Movimenti collegati <span class="azioni"><button class="pulsante piccolo" data-azione="movimento-nuovo" data-cantiere="${c.id}">${icona('piu','piccola')}Nuovo movimento</button></span></h3>${eco.collegati.length?tabella({righe:eco.collegati,onRiga:x=>dialogoMovimento(x.movimento),colonne:[{chiave:'data',titolo:'Data',principale:true,valore:x=>x.movimento.data,formatta:x=>fData(x.movimento.data)},{chiave:'tipo',titolo:'Tipo',formatta:x=>pillolaTipo(x.movimento)},{chiave:'num',titolo:'N. fattura',formatta:x=>x.movimento.numero||''},{chiave:'cp',titolo:'Controparte',formatta:x=>x.movimento.controparte||nomeCliente(x.movimento.clienteId)},{chiave:'cat',titolo:'Categoria',formatta:x=>CATEGORIE_MOVIMENTO[x.movimento.categoria]||''},{chiave:'q',titolo:'Quota cantiere',num:true,valore:x=>x.quota,formatta:x=>html`${fEuro(x.quota)}${x.movimento.quote&&x.movimento.quote.length>1?html` <span class="piccolo secondario">su ${fEuro(x.movimento.imponibile)}</span>`:''}`}]}):html`<p class="secondario">Nessun movimento assegnato a questo cantiere. Le fatture si registrano in Budget e si assegnano (anche in quota) ai cantieri.</p>`}<p class="piccolo secondario mt">Il cantiere appartiene interamente all'anno in cui è iniziato (${c.anno}); le spese generali non entrano nel margine.</p></div>`;
 }
-// SAL: gli stati di avanzamento dei lavori, uno dopo l'altro. Importo = lavori di quel SAL, IVA esclusa.
-// Il fatturato viene dalle fatture assegnate al cantiere: la differenza è quanto resta da fatturare.
-// c.sal = [{id, numero, data, finoAl, importo, note, fileId}]
-function schedaCantiereSal(c){
-  const ss=(c.sal||[]).slice().sort((a,b)=>a.numero-b.numero||(a.data||'').localeCompare(b.data||''));let prog=0;
-  const righe=ss.map(x=>({x,prog:prog+=(+x.importo||0)})),tot=prog,fatt=economiaCantiere(c.id,stato.movimenti).entrate,contr=+c.importoContratto||0;
-  return html`<div class="griglia tre mb"><div class="indicatore" style="cursor:default"><span class="etichetta">Lavori nei SAL</span><span class="valore md">${fEuro(tot,0)}</span><span class="nota">${contr?fPct(tot/contr*100,0)+' del contratto di '+fEuro(contr,0):'importo del contratto da scrivere in Modifica'}</span></div>
-    <div class="indicatore riq-entrata" style="cursor:default"><span class="etichetta">Fatturato</span><span class="valore md">${fEuro(fatt,0)}</span><span class="nota">fatture assegnate al cantiere</span></div>
-    <div class="indicatore ${tot-fatt>0.5?'attenzione':'ok'}" style="cursor:default"><span class="etichetta">Da fatturare</span><span class="valore md">${fEuro(Math.max(0,tot-fatt),0)}</span><span class="nota">SAL meno fatturato</span></div></div>
-  <div class="scheda"><h3>Stati di avanzamento lavori <span class="azioni"><button class="pulsante piccolo" data-azione="sal-nuovo" data-id="${c.id}">${icona('piu','piccola')}Nuovo SAL</button></span></h3>
-  ${righe.length?tabella({righe,onRiga:r=>AZIONI['sal-modifica']({id:c.id,sal:r.x.id}),colonne:[{chiave:'n',titolo:'SAL',principale:true,valore:r=>r.x.numero,formatta:r=>html`<b>n.\u00a0${r.x.numero}</b>`},{chiave:'d',titolo:'Data',valore:r=>r.x.data,formatta:r=>fData(r.x.data)},{chiave:'f',titolo:'Lavori fino al',formatta:r=>r.x.finoAl?fData(r.x.finoAl):''},{chiave:'i',titolo:'Importo',num:true,valore:r=>+r.x.importo||0,formatta:r=>fEuro(+r.x.importo||0)},{chiave:'p',titolo:'Progressivo',num:true,valore:r=>r.prog,formatta:r=>html`${fEuro(r.prog)}${contr?html` <span class="piccolo secondario">${fPct(r.prog/contr*100,0)}</span>`:''}`},{chiave:'note',titolo:'Note',formatta:r=>r.x.note||''},{chiave:'doc',titolo:'Documento',formatta:r=>r.x.fileId?html`<button class="pulsante piccolo" data-azione="file-apri" data-id="${r.x.fileId}">${icona('pdf','piccola')}Apri</button>`:html`<button class="pulsante piccolo discreto" data-azione="sal-file" data-id="${c.id}" data-sal="${r.x.id}">${icona('carica','piccola')}Allega</button>`}]})
-  :html`<p class="secondario">Nessun SAL. Con «Nuovo SAL» segni numero, data e importo dei lavori; il PDF firmato si allega dopo.</p>`}</div>`;
+// SAL: gli stati di avanzamento dei lavori, uno dopo l'altro, come quelli fatti finora in Excel: le misure di ogni
+// voce (zona, descrizione, unità, quantità) per il prezzo concordato; l'importo è la somma. Il benestare dice
+// quanto si fattura: lavori fatti fin qui, meno la ritenuta a garanzia, meno quanto già messo nei SAL prima.
+// c.sal = [{id, numero, data, finoAl, righe:[{id,zona,descrizione,um,quantita,prezzo}], ritenutaPct, condizioni, note, fileId}]
+// I SAL di prima, senza misure, hanno solo «importo» scritto a mano e valgono così.
+const TESTO_SAL='Si allega la contabilità dei lavori eseguiti. Si prega di controllarla e di accettarla per la fatturazione entro 5 (cinque) giorni: trascorso il termine senza risposta si procederà alla fatturazione per tacito consenso.';
+const importoRigaSal=r=>arrotonda2((+r.quantita||0)*(+r.prezzo||0));
+const importoSal=x=>(x.righe||[]).length?arrotonda2(somma(x.righe,importoRigaSal)):(+x.importo||0);
+const salOrdinati=c=>(c.sal||[]).slice().sort((a,b)=>a.numero-b.numero||(a.data||'').localeCompare(b.data||''));
+function contiSal(c,x){
+  let P=0,netto=0;
+  for(const y of salOrdinati(c)){const q=importoSal(y),pct=+y.ritenutaPct||0,gia=netto;P=arrotonda2(P+q);const rit=arrotonda2(P*pct/100);netto=arrotonda2(P-rit);
+    if(y.id===x.id)return {questo:q,precedenti:arrotonda2(P-q),progressivo:P,pct,ritenuta:rit,gia,daFatturare:arrotonda2(netto-gia)}}
+  return null;
 }
-const campiSal=()=>[{nome:'numero',etichetta:'Numero',tipo:'numero',decimali:0,obbligatorio:true},{nome:'data',etichetta:'Data',tipo:'data',obbligatorio:true},{nome:'finoAl',etichetta:'Lavori eseguiti fino al',tipo:'data'},{nome:'importo',etichetta:'Importo di questo SAL (IVA esclusa)',tipo:'euro',obbligatorio:true},{nome:'note',etichetta:'Note',largo:true}];
-AZIONI['sal-nuovo']=async d=>{const c=cantiere(d.id),n=Math.max(0,...(c.sal||[]).map(x=>+x.numero||0))+1;
-  const v=await dialogoModulo('Nuovo SAL · '+c.nome,campiSal(),{numero:n,data:oggi()});if(!v)return;
-  esegui('SAL n. '+v.numero+' di '+c.nome,s=>{const x=s.cantieri.find(y=>y.id===c.id);(x.sal=x.sal||[]).push(Object.assign({id:nuovoId('sal'),fileId:null},v))})};
+const chiaveVoceSal=r=>normalizzaTesto(r.descrizione||'')+'|'+(r.um||'')+'|'+(+r.prezzo||0);
+// i prezzi concordati: le voci dei preventivi del cantiere (accettati prima) e quelle già misurate nei SAL
+function vociConcordate(c){
+  const pp=stato.preventivi.filter(p=>p.cantiereId===c.id).sort((a,b)=>(b.stato==='accettato')-(a.stato==='accettato')),visti=new Map();
+  for(const p of pp)for(const r of p.righe||[])if(!r.esclusa&&r.descrizione&&r.prezzo!=null&&r.prezzo!==''){const v={descrizione:r.descrizione,um:r.um||'',prezzo:+r.prezzo,contratto:+r.quantita||null},k=chiaveVoceSal(v);if(!visti.has(k))visti.set(k,v)}
+  for(const s of salOrdinati(c))for(const r of s.righe||[])if(r.descrizione){const k=chiaveVoceSal(r);if(!visti.has(k))visti.set(k,{descrizione:r.descrizione,um:r.um||'',prezzo:+r.prezzo||0,contratto:null})}
+  return [...visti.values()];
+}
+// quantità misurate di una voce nei SAL fino a questo compreso
+const misuratoFinQui=(c,x,r)=>{const ss=salOrdinati(c),i=ss.findIndex(y=>y.id===x.id),k=chiaveVoceSal(r);return somma(ss.slice(0,i+1).flatMap(y=>y.righe||[]).filter(z=>chiaveVoceSal(z)===k),z=>+z.quantita||0)};
+const salAperto=c=>{const id=ui.filtri['sal:'+c.id];return id&&(c.sal||[]).find(x=>x.id===id)};
+function schedaCantiereSal(c){
+  const x=salAperto(c);if(x)return editorSal(c,x);
+  const ss=salOrdinati(c);const righe=ss.map(x=>({x,k:contiSal(c,x)})),tot=righe.length?righe[righe.length-1].k.progressivo:0,fatt=economiaCantiere(c.id,stato.movimenti).entrate,contr=+c.importoContratto||0;
+  return html`<div class="griglia tre mb"><div class="indicatore" style="cursor:default"><span class="etichetta">Lavori nei SAL</span><span class="valore md">${fEuro(tot,0)}</span><span class="nota">${contr?fPct(tot/contr*100,0)+' del contratto di '+fEuro(contr,0):'importo del contratto da scrivere in Modifica'}</span></div>
+    <div class="indicatore" style="cursor:default"><span class="etichetta">Fatturato</span><span class="valore md">${fEuro(fatt,0)}</span><span class="nota">fatture assegnate al cantiere</span></div>
+    <div class="indicatore ${tot-fatt>0.5?'attenzione':'ok'}" style="cursor:default"><span class="etichetta">Da fatturare</span><span class="valore md">${fEuro(Math.max(0,tot-fatt),0)}</span><span class="nota">SAL meno fatturato</span></div></div>
+  <div class="scheda"><h3>Stati di avanzamento lavori <span class="azioni"><button class="pulsante piccolo primario" data-azione="sal-nuovo" data-id="${c.id}">${icona('piu','piccola')}Nuovo SAL</button></span></h3>
+  ${righe.length?tabella({righe,onRiga:r=>AZIONI['sal-apri']({id:c.id,sal:r.x.id}),colonne:[{chiave:'n',titolo:'SAL',principale:true,valore:r=>r.x.numero,formatta:r=>html`<b>n.\u00a0${r.x.numero}</b>`},{chiave:'d',titolo:'Data',valore:r=>r.x.data,formatta:r=>fData(r.x.data)},{chiave:'f',titolo:'Lavori fino al',formatta:r=>r.x.finoAl?fData(r.x.finoAl):''},{chiave:'m',titolo:'Misure',formatta:r=>(r.x.righe||[]).length?plurale(r.x.righe.length,'voce','voci'):html`<span class="piccolo silenzioso">solo importo</span>`},{chiave:'i',titolo:'Lavori',num:true,valore:r=>r.k.questo,formatta:r=>fEuro(r.k.questo)},{chiave:'p',titolo:'Progressivo',num:true,valore:r=>r.k.progressivo,formatta:r=>html`${fEuro(r.k.progressivo)}${contr?html` <span class="piccolo secondario">${fPct(r.k.progressivo/contr*100,0)}</span>`:''}`},{chiave:'fa',titolo:'Da fatturare',num:true,valore:r=>r.k.daFatturare,formatta:r=>html`<b>${fEuro(r.k.daFatturare)}</b>`},{chiave:'doc',titolo:'Firmato',formatta:r=>r.x.fileId?html`<button class="pulsante piccolo" data-azione="file-apri" data-id="${r.x.fileId}">${icona('pdf','piccola')}Apri</button>`:html`<span class="piccolo silenzioso">no</span>`}]})
+  :html`<p class="secondario">Nessun SAL. Con «Nuovo SAL» scrivi le misure: i prezzi li prende dal preventivo del cantiere, l’importo si fa da solo.</p>`}</div>`;
+}
+function editorSal(c,x){
+  const k=contiSal(c,x),contr=+c.importoContratto||0,voci=vociConcordate(c),rr=x.righe||[];
+  const cella=(i,campo,v,att)=>html`<input type="text" value="${v==null?'':v}" data-sal-riga="${i}" data-sal-campo="${campo}" ${grezzo(att||'')}>`;
+  const riga=(r,i)=>{const fin=r.descrizione&&rr.length?misuratoFinQui(c,x,r):0,v=voci.find(y=>chiaveVoceSal(y)===chiaveVoceSal(r));return html`<tr>
+    <td class="zona">${cella(i,'zona',r.zona,'placeholder="es. bagno 1" aria-label="Zona" list="sal-zone"')}</td>
+    <td>${cella(i,'descrizione',r.descrizione,'placeholder="Lavorazione" aria-label="Descrizione" list="sal-voci"')}${v&&v.contratto?html`<span class="piccolo ${fin>v.contratto?'warn-t':'secondario'}">misurati finora ${fNum(fin,2)} di ${fNum(v.contratto,2)} ${fUm(r.um)} a preventivo</span>`:''}</td>
+    <td class="um"><select data-sal-riga="${i}" data-sal-campo="um" aria-label="Unità di misura">${r.um?'':html`<option value="" selected>—</option>`}${opzioniUm(r.um).filter(o=>o.v!=='+').map(o=>html`<option value="${o.v}" ${o.v===r.um?'selected':''}>${o.t}</option>`)}</select></td>
+    <td class="num">${cella(i,'quantita',r.quantita!=null?fNum(r.quantita,2):'','inputmode="decimal" placeholder="0" aria-label="Quantità"')}</td>
+    <td class="num">${cella(i,'prezzo',r.prezzo!=null?fNum(r.prezzo,2):'','inputmode="decimal" placeholder="0,00" aria-label="Prezzo unitario"')}</td>
+    <td class="num imp">${fEuro(importoRigaSal(r))}</td>
+    <td><button class="pulsante discreto icona piccolo" data-azione="sal-riga-togli" data-id="${c.id}" data-sal="${x.id}" data-i="${i}" title="Togli la riga" aria-label="Togli la riga">${icona('chiudi','piccola')}</button></td></tr>`};
+  const zone=unici(salOrdinati(c).flatMap(y=>(y.righe||[]).map(r=>r.zona)).filter(Boolean));
+  return html`<div class="riga mb"><button class="pulsante discreto" data-azione="sal-chiudi" data-id="${c.id}">${icona('indietro','piccola')}Tutti i SAL</button><h2 style="margin:0">SAL n.\u00a0${x.numero} <span class="silenzioso">· ${fData(x.data)}${x.finoAl?' · lavori fino al '+fData(x.finoAl):''}</span></h2><span class="spazio"></span>
+    <button class="pulsante" data-azione="sal-modifica" data-id="${c.id}" data-sal="${x.id}">${icona('modifica','piccola')}Intestazione</button>
+    ${x.fileId?html`<button class="pulsante" data-azione="file-apri" data-id="${x.fileId}">${icona('pdf','piccola')}Firmato</button>`:html`<button class="pulsante" data-azione="sal-file" data-id="${c.id}" data-sal="${x.id}">${icona('carica','piccola')}Allega il firmato</button>`}
+    <button class="pulsante primario" data-azione="sal-stampa" data-id="${c.id}" data-sal="${x.id}">${icona('stampa','piccola')}Anteprima e stampa</button></div>
+  <div class="griglia quattro mb">
+    <div class="indicatore" style="cursor:default"><span class="etichetta">Lavori di questo SAL</span><span class="valore md">${fEuro(k.questo)}</span><span class="nota">${plurale(rr.length,'voce misurata','voci misurate')}</span></div>
+    <div class="indicatore" style="cursor:default"><span class="etichetta">Lavori fatti fin qui</span><span class="valore md">${fEuro(k.progressivo)}</span><span class="nota">${contr?fPct(k.progressivo/contr*100,0)+' del contratto':'con i SAL precedenti'}</span></div>
+    <div class="indicatore" style="cursor:default"><span class="etichetta">Ritenuta a garanzia</span><span class="valore md">${fEuro(k.ritenuta)}</span><span class="nota">${k.pct?fNum(k.pct,Number.isInteger(k.pct)?0:2)+'% del progressivo':'nessuna: si mette in Intestazione'}</span></div>
+    <div class="indicatore ok" style="cursor:default"><span class="etichetta">Da fatturare</span><span class="valore md">${fEuro(k.daFatturare)}</span><span class="nota">IVA esclusa</span></div></div>
+  <div class="scheda"><h3>Misure <span class="azioni">${voci.length?html`<button class="pulsante piccolo" data-azione="sal-voci" data-id="${c.id}" data-sal="${x.id}">${icona('preventivi','piccola')}Voci concordate</button>`:''}<button class="pulsante piccolo" data-azione="sal-riga" data-id="${c.id}" data-sal="${x.id}">${icona('piu','piccola')}Riga</button></span></h3>
+  ${!(x.righe||[]).length&&x.importo?html`<div class="avviso-inline mb-s">${icona('info')}<div class="corpo">Questo SAL ha solo l’importo scritto a mano (${fEuro(+x.importo)}): appena scrivi una misura, l’importo diventa la somma delle misure.</div></div>`:''}
+  <div class="tabella-scorri"><table class="tabella densa tabella-sal"><thead><tr><th>Zona</th><th>Descrizione</th><th>U.M.</th><th class="num">Quantità</th><th class="num">Prezzo</th><th class="num">Importo</th><th></th></tr></thead>
+  <tbody>${rr.map(riga)}</tbody><tfoot><tr><td colspan="5"><b>Totale lavori di questo SAL</b></td><td class="num"><b>${fEuro(k.questo)}</b></td><td></td></tr></tfoot></table></div>
+  ${rr.length?'':html`<p class="secondario mt-s">Nessuna misura. ${voci.length?'Con «Voci concordate» prendi le lavorazioni del preventivo col loro prezzo e scrivi solo le quantità.':'Con «Riga» scrivi lavorazione, unità, quantità e prezzo concordato.'}</p>`}
+  <datalist id="sal-voci">${voci.map(v=>html`<option value="${v.descrizione}">${fUm(v.um)} · ${fEuro(v.prezzo)}</option>`)}</datalist><datalist id="sal-zone">${zone.map(z=>html`<option value="${z}"></option>`)}</datalist></div>
+  ${x.note?html`<p class="piccolo secondario">Note: ${x.note}</p>`:''}`;
+}
+const campiSal=()=>[{nome:'numero',etichetta:'Numero',tipo:'numero',decimali:0,obbligatorio:true},{nome:'data',etichetta:'Data',tipo:'data',obbligatorio:true},{nome:'finoAl',etichetta:'Lavori eseguiti fino al',tipo:'data'},{nome:'ritenutaPct',etichetta:'Ritenuta a garanzia (%)',tipo:'numero',decimali:2,aiuto:'Quella del contratto, di solito 5 o 10. Vuota: nessuna'},{nome:'condizioni',etichetta:'Testo in fondo al SAL',tipo:'textarea',righe:3,largo:true},{nome:'note',etichetta:'Note (in stampa)',largo:true}];
+const salDi=(s,d)=>s.cantieri.find(y=>y.id===d.id).sal.find(y=>y.id===d.sal);
+AZIONI['sal-apri']=d=>{ui.filtri['sal:'+d.id]=d.sal;render()};
+AZIONI['sal-chiudi']=d=>{delete ui.filtri['sal:'+d.id];render()};
+// il nuovo SAL riparte dal precedente: stessa ritenuta e stesso testo; le misure si scrivono nuove
+AZIONI['sal-nuovo']=async d=>{const c=cantiere(d.id),ss=salOrdinati(c),ult=ss[ss.length-1],n=Math.max(0,...ss.map(x=>+x.numero||0))+1;
+  const v=await dialogoModulo('Nuovo SAL · '+c.nome,campiSal(),{numero:n,data:oggi(),finoAl:oggi(),ritenutaPct:ult?ult.ritenutaPct:null,condizioni:ult&&ult.condizioni!=null?ult.condizioni:TESTO_SAL},{ok:'Crea e scrivi le misure'});if(!v)return;
+  const id=nuovoId('sal');esegui('SAL n. '+v.numero+' di '+c.nome,s=>{const x=s.cantieri.find(y=>y.id===c.id);(x.sal=x.sal||[]).push(Object.assign({id,righe:[],fileId:null},v))});AZIONI['sal-apri']({id:c.id,sal:id})};
 AZIONI['sal-modifica']=async d=>{const c=cantiere(d.id),x=(c.sal||[]).find(y=>y.id===d.sal);if(!x)return;
-  const v=await dialogoModulo('SAL n. '+x.numero+' · '+c.nome,campiSal(),x,{pulsantiExtra:[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>{if(!(await confermaElimina('Eliminare il SAL n. '+x.numero+'?',x.fileId?'Il PDF allegato va nel cestino.':'')))return false;
-    esegui('Eliminato il SAL n. '+x.numero+' di '+c.nome,s=>{const y=s.cantieri.find(z=>z.id===c.id);y.sal=y.sal.filter(z=>z.id!==x.id);cestinaFileOrfani(s)});return null}}]});
-  if(v)esegui('Modificato il SAL n. '+v.numero+' di '+c.nome,s=>{Object.assign(s.cantieri.find(y=>y.id===c.id).sal.find(y=>y.id===x.id),v)})};
-AZIONI['sal-file']=async d=>{const fs=await scegliFile({multipli:false,accetta:'.pdf,image/*'});if(!fs.length)return;const es=await acquisisciFile(fs[0],{});esegui('Allegato il PDF del SAL',s=>{s.cantieri.find(x=>x.id===d.id).sal.find(x=>x.id===d.sal).fileId=es.rec.id})};
+  const v=await dialogoModulo('SAL n. '+x.numero+' · '+c.nome,campiSal(),x,{pulsantiExtra:[{testo:'Elimina',classe:'pericolo',sinistra:true,fn:async()=>{if(!(await confermaElimina('Eliminare il SAL n. '+x.numero+'?',x.fileId?'Il PDF firmato va nel cestino.':'')))return false;
+    delete ui.filtri['sal:'+c.id];esegui('Eliminato il SAL n. '+x.numero+' di '+c.nome,s=>{const y=s.cantieri.find(z=>z.id===c.id);y.sal=y.sal.filter(z=>z.id!==x.id);cestinaFileOrfani(s)});return null}}]});
+  if(v)esegui('Modificato il SAL n. '+v.numero+' di '+c.nome,s=>{Object.assign(salDi(s,d),v)})};
+AZIONI['sal-file']=async d=>{const fs=await scegliFile({multipli:false,accetta:'.pdf,image/*'});if(!fs.length)return;const es=await acquisisciFile(fs[0],{});esegui('Allegato il SAL firmato',s=>{salDi(s,d).fileId=es.rec.id})};
+const focusRigaSal=(i,campo)=>setTimeout(()=>{const e=el(`[data-sal-riga="${i}"][data-sal-campo="${campo}"]`);if(e){e.focus();if(e.select)e.select()}},30);
+AZIONI['sal-riga']=d=>{let i=0;esegui('Riga del SAL',s=>{const x=salDi(s,d);x.righe=x.righe||[];const u=x.righe[x.righe.length-1];x.righe.push({id:nuovoId('r'),zona:u?u.zona||'':'',descrizione:'',um:u?u.um:'mq',quantita:null,prezzo:null});i=x.righe.length-1},{silenzioso:true});focusRigaSal(i,'descrizione')};
+AZIONI['sal-riga-togli']=d=>esegui('Tolta una riga del SAL',s=>{salDi(s,d).righe.splice(+d.i,1)});
+// le voci concordate si scelgono a spunta e arrivano senza quantità: si scrivono le misure
+AZIONI['sal-voci']=async d=>{const c=cantiere(d.id),voci=vociConcordate(c);
+  const v=await dialogoModulo('Voci concordate',[{nome:'voci',etichetta:'Voci da misurare in questo SAL',tipo:'chip',largo:true,opzioni:voci.map((x,i)=>({v:String(i),t:x.descrizione+' · '+fUm(x.um)+' · '+fEuro(x.prezzo)}))},{nome:'zona',etichetta:'Zona (facoltativa)',segnaposto:'es. piano terra'}],{voci:[]},{ok:'Aggiungi'});
+  if(!v||!(v.voci||[]).length)return;let i=0;
+  esegui('Voci concordate nel SAL',s=>{const x=salDi(s,d);x.righe=x.righe||[];i=x.righe.length;for(const n of v.voci){const y=voci[+n];x.righe.push({id:nuovoId('r'),zona:v.zona||'',descrizione:y.descrizione,um:y.um,quantita:null,prezzo:y.prezzo})}});focusRigaSal(i,'quantita')};
+// le celle si salvano uscendo; il disegno aspetta che il cursore sia arrivato nella cella dopo
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.salCampo===undefined)return;
+  const r=leggiRotta(),c=r.sezione==='cantieri'&&cantiere(r.id),x=c&&salAperto(c);if(!x)return;const i=+t.dataset.salRiga,campo=t.dataset.salCampo;let v=t.value;
+  if(campo==='quantita'||campo==='prezzo'){v=v.trim()===''?null:leggiNumero(v);if(v!=null&&(isNaN(v)||v<0)){avviso('Scrivi un numero non negativo',{tipo:'errore'});return}}
+  esegui('Misura del SAL',s=>{const y=salDi(s,{id:c.id,sal:x.id}).righe[i];if(!y)return;y[campo]=v;
+    // descrizione presa dalle voci concordate: unità e prezzo vengono con lei, se non c'erano
+    if(campo==='descrizione'){const w=vociConcordate(c).find(z=>normalizzaTesto(z.descrizione)===normalizzaTesto(v));if(w){if(y.prezzo==null)y.prezzo=w.prezzo;if(!y.um||y.um==='mq')y.um=w.um||y.um}}},{silenzioso:true,senzaRender:true});
+  setTimeout(()=>{const a=document.activeElement,ri=a&&a.dataset&&a.dataset.salRiga,ca=a&&a.dataset&&a.dataset.salCampo;render();if(ri!=null)focusRigaSal(ri,ca)},0)});
+AZIONI['sal-stampa']=d=>{const c=cantiere(d.id),x=(c.sal||[]).find(y=>y.id===d.sal),t='SAL n. '+x.numero+' · '+c.nome;anteprimaStampa({titolo:t,doc:docSal(c,x),riferimento:c.nome,mail:mailPdf(perCantiere(c),t),rifai:()=>AZIONI['sal-stampa'](d)})};
+// stesso stile di conferme d'ordine, contratti e listini: fascia del colore della ditta, riquadri, totali in fondo
+function docSal(c,x){
+  const a=stato.azienda,cl=cliente(c.affidatariaId||c.committenteId),k=contiSal(c,x),contr=+c.importoContratto||0,rr=x.righe||[];
+  const dc=et=>'<span class="da-compilare">[DA COMPILARE: '+h(et)+']</span>';
+  const riq=(et,nome,righe,cls)=>`<div class="${cls||''}"><span class="et">${et}</span><b>${h(nome)}</b>${righe.filter(Boolean).map(y=>'<br>'+h(y)).join('')}</div>`;
+  const testa=`<div class="ord-testa">${immagineAzienda('logo')?'<img src="{{IMG:logo}}" alt="">':'<span></span>'}<div><span class="sopra">Contabilità dei lavori</span><h1>Stato avanzamento lavori</h1><div class="ord-num"><div><span class="et">SAL n.</span><b>${h(x.numero)}</b></div><div><span class="et">Data</span><b>${h(fData(x.data))}</b></div><div><span class="et">Lavori fino al</span><b>${x.finoAl?h(fData(x.finoAl)):'—'}</b></div></div></div></div>
+  <div class="ord-chi">${riq('Impresa esecutrice',a.ragioneSociale,[...sedeRighe(a.indirizzo),codiciFiscali(a)],'pieno')}${cl?riq('Committente',cl.ragioneSociale,[...sedeRighe(cl.indirizzo),codiciFiscali(cl)]):'<div><span class="et">Committente</span>'+dc('committente o impresa affidataria del cantiere')+'</div>'}${riq('Cantiere',c.nome||'',[...sedeRighe(c.indirizzo),c.cig?'CIG '+c.cig:'',c.cup?'CUP '+c.cup:''])}</div>
+  <p>Contabilità dei lavori eseguiti da <b>${h(a.ragioneSociale)}</b>${x.finoAl?' fino al '+h(fData(x.finoAl)):''}, misurati in cantiere e valutati ai prezzi concordati.</p>`;
+  // le righe con la stessa zona stanno insieme, sotto il nome della zona, col loro parziale se le zone sono più d'una
+  const gruppi=new Map();for(const r of rr){const z=(r.zona||'').trim();if(!gruppi.has(z))gruppi.set(z,[]);gruppi.get(z).push(r)}
+  const piu=gruppi.size>1||(gruppi.size===1&&!gruppi.has(''));
+  const corpo=[...gruppi].map(([z,g])=>`${z?`<tr class="sal-zona"><td colspan="5">${h(z)}</td></tr>`:''}${g.map(r=>`<tr><td>${h(r.descrizione||'')}</td><td class="num">${h(fUm(r.um))}</td><td class="num">${r.quantita!=null?h(fNum(r.quantita,2)):dc('quantità')}</td><td class="num">${r.prezzo!=null?h(fEuro(r.prezzo)):dc('prezzo')}</td><td class="num"><b>${h(fEuro(importoRigaSal(r)))}</b></td></tr>`).join('')}${piu&&gruppi.size>1?`<tr class="sal-parziale"><td colspan="4">${z?'Totale '+h(z):'Altre voci'}</td><td class="num">${h(fEuro(somma(g,importoRigaSal)))}</td></tr>`:''}`).join('');
+  const tabella=rr.length?`<table class="ord-voci sal-voci"><thead><tr><th>Descrizione dei lavori</th><th class="num">U.M.</th><th class="num">Quantità</th><th class="num">Prezzo unit.</th><th class="num">Importo</th></tr></thead><tbody>${corpo}</tbody></table>`:`<table class="ord-voci"><thead><tr><th>Descrizione dei lavori</th><th class="num">Importo</th></tr></thead><tbody><tr><td>Lavori eseguiti nel periodo</td><td class="num"><b>${h(fEuro(k.questo))}</b></td></tr></tbody></table>`;
+  const r=(t,v,cls)=>`<div${cls?' class="'+cls+'"':''}><span>${t}</span><span>${v}</span></div>`;
+  const conti=`<div class="sal-conti"><div class="sal-avanz">${contr?`<span class="et">Avanzamento</span><div class="sal-barra"><i style="width:${Math.min(100,k.progressivo/contr*100).toFixed(1)}%"></i></div><b>${h(fPct(k.progressivo/contr*100,0))}</b> del contratto di ${h(fEuro(contr))}`:''}</div>
+    <div class="ord-tot sal-tot">${r('Lavori di questo SAL',h(fEuro(k.questo)))}${r('Lavori dei SAL precedenti',h(fEuro(k.precedenti)))}${r('<b>Totale lavori eseguiti</b>','<b>'+h(fEuro(k.progressivo))+'</b>','somma')}${k.pct?r('Ritenuta a garanzia '+h(fNum(k.pct,Number.isInteger(k.pct)?0:2))+'%','−\u00a0'+h(fEuro(k.ritenuta))):''}${k.gia?r('Già contabilizzato nei SAL precedenti','−\u00a0'+h(fEuro(k.gia))):''}<div class="t"><span>Importo da fatturare</span><b>${h(fEuro(k.daFatturare))}</b></div><div class="piccolo"><span>IVA esclusa</span><span></span></div></div></div>`;
+  const fondo=[x.note?`<p><b>Note.</b> ${h(x.note)}</p>`:'',x.condizioni!=null?(x.condizioni?`<p class="sal-benestare">${h(x.condizioni)}</p>`:''):`<p class="sal-benestare">${h(TESTO_SAL)}</p>`].join('');
+  const firme=`<div class="ord-firme"><div><span class="et">L’impresa</span><b>${h(a.ragioneSociale)}</b><br>Il legale rappresentante<div class="linea"><img src="{{IMG:firmaTimbro}}" alt=""></div></div><div><span class="et">Per accettazione</span><b>${h(cl?cl.ragioneSociale:'Il committente')}</b><br>Timbro e firma<div class="linea"></div></div></div>`;
+  return {titolo:'SAL n. '+x.numero+' '+c.nome,cartaIntestata:false,classe:'ordine sal',pie:pieOrdine(),blocchi:['<i class="ord-fascia"></i><i class="ord-fascia due"></i>'+testa,tabella,{html:conti,tieniConSuccessivo:true},...(fondo?[{html:fondo,tieniConSuccessivo:true}]:[]),firme]};
+}
 function schedaCantiereDiario(c){
   const eventi=[...(c.diario||[]).map(e=>({data:e.data,testo:e.testo,tipo:'nota'})),...(c.invii||[]).map(i=>({data:i.data.slice(0,10),testo:`Inviato pacchetto a ${i.destinatario||'[destinatario?]'} (${i.mezzo||''}): ${i.contenuto.length} documenti${i.mancanti.length?', mancanti: '+i.mancanti.join(', '):''}`,tipo:'invio',invio:i}))].sort((a,b)=>a.data<b.data?1:-1);
   return html`<div class="scheda"><h3>Diario e invii <span class="azioni"><button class="pulsante piccolo" data-azione="cantiere-diario-nuovo" data-id="${c.id}">${icona('piu','piccola')}Nota</button></span></h3>${eventi.length?html`<ul class="timeline">${eventi.map(e=>html`<li><div class="quando">${fData(e.data)} · ${e.tipo==='invio'?'invio':'nota'}</div><div>${e.testo}${e.invio?html` <button class="pulsante piccolo" data-azione="invio-dettaglio" data-cantiere="${c.id}" data-id="${e.invio.id}">Dettaglio</button>`:''}</div></li>`)}</ul>`:html`<p class="secondario">Nessun evento. Gli invii del pacchetto committenza si registrano qui da soli.</p>`}</div>`;
@@ -5633,7 +5740,7 @@ function righePersona(p,mp,giorni,k,pari){
   }
   return html`<tr class="persona-prima ${blocco}">${nome}<td class="fisso2">ore</td>${giorni.map(d=>cella(d,'ore'))}<td class="totale num">${fOre(calc.oreGriglia)}</td><td class="totale num" data-azione="presenze-persona" data-k="${k}" data-pid="${p.id}" style="cursor:pointer" title="Apri il riepilogo della persona (anche per scrivere una nota)">${calc.importo!=null?fEuro(calc.importo,0):'—'} ${icona('modifica','piccola'+(mp.note?'':' silenzioso'))}</td></tr>
   <tr class="riga-secondaria ${blocco}"><td class="fisso"></td><td class="fisso2">cantiere</td>${giorni.map(d=>cella(d,'cantiere'))}<td class="totale" colspan="2">${Object.entries(calc.perCodice).map(([c,nn])=>html`<span class="etichetta-tag" title="${(CODICI_ASSENZA[c]||{}).nome||c}">${c} ${nn}</span> `)}</td></tr>
-  <tr class="riga-secondaria ultima ${blocco}"><td class="fisso"></td><td class="fisso2">committente</td>${giorni.map(d=>cella(d,'committente'))}<td class="totale" colspan="2">${calc.tredicesima?html`<span class="piccolo secondario">13ª ${fEuro(calc.tredicesima,0)}</span> `:''}${(mp.aggiustamenti||[]).length?html`<span class="piccolo secondario">${mp.aggiustamenti.map(a=>a.sigla+' '+fEuro(a.importo,0)).join(', ')}</span>`:''}</td></tr>`;
+  <tr class="riga-secondaria ultima ${blocco}"><td class="fisso"></td><td class="fisso2">committente</td>${giorni.map(d=>cella(d,'committente'))}<td class="totale" colspan="2">${(mp.aggiustamenti||[]).length?html`<span class="piccolo secondario">${mp.aggiustamenti.map(a=>a.sigla+' '+fEuro(a.importo,0)).join(', ')}</span>`:''}</td></tr>`;
 }
 // i cantieri che compaiono nel mese, con il loro colore: è la legenda della griglia
 function legendaCantieriMese(anno,mese,m){
@@ -5890,7 +5997,7 @@ async function apriTrascrizione(anno,mese,pid){
   const altri=personePresenze(anno,mese).filter(x=>x.id!==pid&&!!x.soloTrasferte===!!p.soloTrasferte&&Object.keys(((meseP(anno,mese)||{persone:{}}).persone[x.id]||{}).giorni||{}).length);
   const tariffa=calc0.tariffa||(p.retribuzione||{}).tariffaOraria;
   const corpo=html`${altri.length?html`<div class="riga mb-s"><span>Compila uguale a</span><select data-copia-da>${altri.map(x=>html`<option value="${x.id}">${nomePersona(x)}</option>`)}</select><button type="button" class="pulsante piccolo" data-copia>Copia il suo mese</button><span class="piccolo secondario">ore, cantiere e committente: poi correggi quello che cambia</span></div>`:''}<div class="riga mb-s ripeti"><span>Ripeti la riga <b data-rip-g>—</b> (la riga in cui ti trovi) fino al giorno</span><input type="number" min="1" max="${n}" data-rip-fino style="width:70px" placeholder="${n}"><button type="button" class="pulsante piccolo" data-rip>Compila uguale</button><span class="piccolo secondario">salta sabato e domenica, nelle festività scrive FS</span></div><label class="campo-nota"><span class="piccolo secondario">Note per il commercialista (compaiono in rosso nella scheda stampata; le note automatiche su assenze e festività pagate si aggiungono da sole)</span><textarea data-nota rows="2" style="width:100%">${mp.note||''}</textarea></label><div class="trascrizione"><div class="griglia-t"><table><thead><tr><th>G</th>${st?html`<th>Località trasferta</th>`:html`<th>Ore/cod.</th><th>Cantiere</th><th>Committente</th><th title="Da ricontrollare">?</th>`}</tr></thead><tbody>${righe.map(r=>html`<tr class="${r.we?'fine-settimana':''} ${r.fest?'festivo':''}" data-g="${r.g}"><td><b>${r.g}</b> <span class="piccolo">${NOMI_GIORNI_BREVI[r.gs]}</span></td>${r.we?html`<td colspan="${st?1:4}" class="piccolo secondario">fine settimana: non si compila</td>`:st?html`<td><input type="text" data-tr="trasferta" data-g="${r.g}" value="${r.trasferta}" style="width:100%"></td>`:html`<td><input type="text" data-tr="ore" data-g="${r.g}" value="${r.ore}" style="width:64px;text-align:center" placeholder="${r.fest?'FS':'8'}"></td><td><input type="text" data-tr="cantiere" data-g="${r.g}" value="${r.cantiere}"></td><td><input type="text" data-tr="committente" data-g="${r.g}" value="${r.committente}"></td><td><input type="checkbox" data-tr="incerto" data-g="${r.g}" ${r.incerto?'checked':''} aria-label="Da ricontrollare"></td>`}</tr>`)}</tbody></table></div></div>
-  <div class="riga mt-s importo-mese"><label class="riga stretta"><b>Importo del mese</b> <input type="text" inputmode="decimal" class="num-input" data-importo value="${impIniziale}" style="width:120px"> €</label><span class="pillola neutro" title="Dalla scheda Retribuzione dell'operaio">Paga oraria <b>${tariffa?fNum(tariffa,2)+' €/h':'non indicata'}</b>${calc0.fisso?' + fisso '+fEuro(calc0.fisso,0):''}${calc0.tredicesima?' + tredicesima '+fEuro(calc0.tredicesima,0):''}</span><span class="piccolo secondario">${mp.importoForzato?'scritto a mano: svuotalo per tornare al calcolo dalle ore':'calcolato dalle ore: scrivi un altro importo e resta quello'}</span></div>
+  <div class="riga mt-s importo-mese"><label class="riga stretta"><b>Importo del mese</b> <input type="text" inputmode="decimal" class="num-input" data-importo value="${impIniziale}" style="width:120px"> €</label><span class="pillola neutro" title="Dalla scheda Retribuzione dell'operaio">Paga oraria <b>${tariffa?fNum(tariffa,2)+' €/h':'non indicata'}</b>${calc0.fisso?' + fisso '+fEuro(calc0.fisso,0):''}</span><span class="piccolo secondario">${mp.importoForzato?'scritto a mano: svuotalo per tornare al calcolo dalle ore':'calcolato dalle ore: scrivi un altro importo e resta quello'}</span></div>
   <div class="riga mt-s piccolo secondario"><span><span class="kbd">Invio</span> giù nella stessa colonna · <span class="kbd">Tab</span> a destra · <span class="kbd">⌘D</span> copia dalla riga sopra · <span class="kbd">⌘↓</span> riempi in giù fino a fine mese · <span class="kbd">?</span> segna da ricontrollare</span></div>`;
   const ris=await dialogo({titolo:'Compila · '+nomePersona(p)+' · '+fMeseAnno(anno,mese),enorme:true,corpo,senzaFocus:true,valoreEscape:null,pulsanti:[{testo:'Annulla',valore:null},{testo:'Applica',classe:'primario',primario:true,fn:v=>leggiTrascrizione(v)}],alMontaggio:v=>{
     const primo=v.querySelector('input[data-tr="ore"],input[data-tr="trasferta"]');if(primo)primo.focus();
@@ -6722,17 +6829,11 @@ const mesiBustaDi=(p,buste,anno)=>MESI_BUSTA.map((_,i)=>i+1).filter(m=>m<13||haT
 const bustaAttesa=(p,anno,m)=>m===13?anno>=2026&&haTredicesima(p):!!(meseP(anno,m)&&meseP(anno,m).persone[p.id]);
 function confrontoBusta(b){
   if(!b.personaId||!b.anno||!b.mese||(b.oreRetribuite==null&&b.netto==null)) return null;
-  if(b.mese===13){
-    const x=tredicesimaDi(persona(b.personaId),b.anno+'-12',stato);if(!x||b.netto==null)return null;
-    const diffEuro=+(b.netto-x).toFixed(2);return {oreBusta:null,oreGriglia:null,diff:null,nettoBusta:b.netto,importoGriglia:x,diffEuro,scarto:Math.abs(diffEuro)>=1};
-  }
+  if(b.mese===13) return null; // la tredicesima non ha un importo da aspettarsi
   const mp=(meseP(b.anno,b.mese)||{persone:{}}).persone[b.personaId];
   if(!mp) return null;
-  const calc=calcolaMesePersona(mp,persona(b.personaId),chiaveMese(b.anno,b.mese)),x=calc.tredicesima;
-  // a dicembre la tredicesima può essere in una busta a parte: si confronta con l'importo a cui la busta somiglia di più
-  const aParte=b.mese===12&&stato.bustePaga.some(y=>y.personaId===b.personaId&&y.anno===b.anno&&y.mese===13);
-  const atteso=x&&aParte&&!mp.importoForzato?calc.importo-x:x&&b.netto!=null&&!mp.importoForzato?[calc.importo,calc.importo-x,x].sort((a,c)=>Math.abs(a-b.netto)-Math.abs(c-b.netto))[0]:calc.importo,sola=!!x&&atteso===x;
-  const diff=b.oreRetribuite!=null&&!sola?+(b.oreRetribuite-calc.oreGriglia).toFixed(2):null;
+  const calc=calcolaMesePersona(mp,persona(b.personaId)),atteso=calc.importo;
+  const diff=b.oreRetribuite!=null?+(b.oreRetribuite-calc.oreGriglia).toFixed(2):null;
   const diffEuro=b.netto!=null?+(b.netto-atteso).toFixed(2):null;
   const scarto=(diff!=null&&Math.abs(diff)>0.5)||(diffEuro!=null&&Math.abs(diffEuro)>=1);
   return {oreBusta:b.oreRetribuite,oreGriglia:calc.oreGriglia,diff,nettoBusta:b.netto,importoGriglia:atteso,diffEuro,scarto};
@@ -6897,6 +6998,13 @@ const TIPI_RIGA={titolo:['# ','Titolo'],articolo:['## ','Articolo'],testo:['','T
 // nelle dichiarazioni non c'è «Al centro» ma un titoletto in più, e il testo è markdown: una riga vuota fra i paragrafi
 const TIPI_DICHIARAZIONE={titolo:['# ','Titolo'],articolo:['## ','Sottotitolo'],sotto:['### ','Titoletto'],testo:['','Testo'],punto:['- ','• Elenco']};
 const RE_SE=/^\[(a corpo|a misura|con conferma|società|persona)\]\s*/i;
+// allineamento di un paragrafo: «[centro] testo» nei dati, data-allinea a schermo, text-align in stampa
+const RE_ALLINEA=/^\[(sinistra|centro|destra|giustificato)\]\s*/i;
+const ALLINEA={sinistra:['left','Sinistra'],centro:['center','Centro'],destra:['right','Destra'],giustificato:['justify','Giustifica']};
+const togliAllinea=t=>{const m=RE_ALLINEA.exec(t);return m?[m[1].toLowerCase(),t.slice(m[0].length)]:['',t]};
+const attrAllinea=a=>a?` data-allinea="${a}"`:'';
+const stileAllinea=a=>a?` style="text-align:${ALLINEA[a][0]}"`:'';
+const segnoAllinea=n=>n&&n.dataset&&n.dataset.allinea?'['+n.dataset.allinea+'] ':'';
 const QUANDO={'':'Sempre','a corpo':'Solo se il prezzo è a corpo','a misura':'Solo se il prezzo è a misura','con conferma':'Solo se c’è la conferma d’ordine','società':'Solo se l’altro è una società','persona':'Solo se l’altro è una persona'};
 // i dati che si possono mettere nel testo: [di chi, voce, nome, solo con chi]
 const DATI_CONTRATTO=[['noi','consorzio','ragione sociale'],['noi','sede consorzio','sede'],['noi','codici consorzio','partita IVA e codice fiscale'],['noi','rea consorzio','REA'],['noi','pec consorzio','PEC'],['noi','rappresentante consorzio','legale rappresentante'],['noi','nascita rappresentante consorzio','luogo e data di nascita del legale rappresentante'],['noi','codice fiscale rappresentante consorzio','codice fiscale del legale rappresentante'],['noi','comune','comune della sede'],
@@ -6907,10 +7015,10 @@ const DATI_CONTRATTO=[['noi','consorzio','ragione sociale'],['noi','sede consorz
 const diChi=(g,per)=>g==='noi'?(eConsorzio()?'Il consorzio':'La nostra impresa'):g==='loro'?{cliente:'Il cliente',rappresentante:'Il rappresentante'}[per]||'La consorziata':g;
 function nomeDato(voce,per){const d=DATI_CONTRATTO.find(x=>x[1]===voce.toLowerCase());return d?(['noi','loro'].includes(d[0])?diChi(d[0],per).replace(/^(Il|La) /,'')+': ':'')+d[2]:voce}
 function rigaContratto(riga){
-  let t=riga.trim(),se='';const s=RE_SE.exec(t);if(s){se=s[1].toLowerCase();t=t.slice(s[0].length)}
+  let t=riga.trim(),se='',allinea;const s=RE_SE.exec(t);if(s){se=s[1].toLowerCase();t=t.slice(s[0].length)}[allinea,t]=togliAllinea(t);
   const f=/^\{\{\s*(firme|firma)\b\s*([^/}]*)\/?([^}]*)\}\}$/i.exec(t);if(f)return {tipo:f[1].toLowerCase(),se,ruoli:[f[2].trim(),f[3].trim()],testo:t};
   const m=/^(##?|>|[-•])\s+/.exec(t);
-  return {tipo:m?{'#':'titolo','##':'articolo','>':'centro'}[m[1]]||'punto':'testo',se,testo:m?t.slice(m[0].length):t};
+  return {tipo:m?{'#':'titolo','##':'articolo','>':'centro'}[m[1]]||'punto':'testo',se,allinea,testo:m?t.slice(m[0].length):t};
 }
 // k: il contratto, coi dati al loro posto. Senza k è un modello: i dati hanno il loro nome.
 function etichettaDato(voce,k,per,valori){
@@ -6924,21 +7032,21 @@ function firmeFoglio(tipo,ruoli,k,per){
 }
 const conEtichette=t=>inlineMd(t).replace(/\{\{\s*([^}]+?)\s*\}\}/g,(m,n)=>etichettaDato(n,null,'dichiarazione'));
 function foglioDichiarazione(testo){
-  const out=[];let par=[],tab=null;
-  const chiudi=()=>{if(par.length)out.push(`<p data-tipo="testo">${conEtichette(par.join(' '))}</p>`);par=[];if(tab)out.push(`<table><tbody>${tab.map(r=>'<tr>'+r.map(c=>`<td>${conEtichette(c)||'<br>'}</td>`).join('')+'</tr>').join('')}</tbody></table>`);tab=null};
+  const out=[];let par=[],tab=null,al='';
+  const chiudi=()=>{if(par.length)out.push(`<p data-tipo="testo"${attrAllinea(al)}>${conEtichette(par.join(' '))}</p>`);par=[];al='';if(tab)out.push(`<table><tbody>${tab.map(r=>'<tr>'+r.map(c=>`<td>${conEtichette(c)||'<br>'}</td>`).join('')+'</tr>').join('')}</tbody></table>`);tab=null};
   for(const riga of (testo||'').replace(/\r/g,'').split('\n')){
-    const t=riga.trim(),m=/^(#{1,4}|[-*])\s+(.*)$/.exec(t);
+    const [a,t]=togliAllinea(riga.trim()),m=/^(#{1,4}|[-*])\s+(.*)$/.exec(t);
     if(/^\|/.test(t)){if(par.length)chiudi();const c=t.split('|').slice(1,-1).map(x=>x.trim());if(!c.every(x=>/^-+$/.test(x)))(tab=tab||[]).push(c);continue}
     if(tab||!t||m)chiudi();
-    if(m)out.push(`<p data-tipo="${{'#':'titolo','##':'articolo','-':'punto','*':'punto'}[m[1]]||'sotto'}">${conEtichette(m[2])}</p>`);
+    if(m)out.push(`<p data-tipo="${{'#':'titolo','##':'articolo','-':'punto','*':'punto'}[m[1]]||'sotto'}"${attrAllinea(a)}>${conEtichette(m[2])}</p>`);
     else if(/^\{\{[^}]+\}\}$/.test(t)){chiudi();par.push(t);chiudi()} // tabelle, elenchi e firme stanno da soli
-    else if(t)par.push(t);
+    else if(t){if(!par.length)al=a;par.push(t)}
   }
   chiudi();return out.join('');
 }
 function testoDaDichiarazione(box){
   const out=[];let prima='';
-  const metti=(t,tipo)=>t.split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean).forEach(x=>{if(out.length&&!(tipo==='punto'&&prima==='punto'))out.push('');out.push((TIPI_DICHIARAZIONE[tipo]||TIPI_DICHIARAZIONE.testo)[0]+x);prima=tipo});
+  const metti=(t,tipo,al)=>t.split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean).forEach(x=>{if(out.length&&!(tipo==='punto'&&prima==='punto'))out.push('');out.push((al||'')+(TIPI_DICHIARAZIONE[tipo]||TIPI_DICHIARAZIONE.testo)[0]+x);prima=tipo});
   const giro=nodi=>{for(const n of nodi){
     if(n.nodeType===3){metti(testoDentro({childNodes:[n]}),'testo');continue}
     if(n.nodeType!==1)continue;
@@ -6946,7 +7054,7 @@ function testoDaDichiarazione(box){
       const rr=Array.from(n.rows).map(r=>Array.from(r.cells).map(c=>testoDentro(c).replace(/\|/g,'/').replace(/\s+/g,' ').trim())).filter(r=>r.some(Boolean));if(!rr.length)continue;
       if(out.length)out.push('');rr.forEach((r,i)=>{out.push('| '+r.join(' | ')+' |');if(!i)out.push('|'+r.map(()=>'---').join('|')+'|')});prima='tabella';continue}
     if(Array.from(n.children).some(x=>/^(P|DIV|TABLE)$/.test(x.nodeName))){giro(n.childNodes);continue}
-    metti(n.dataset.voce||/^(B|STRONG|I|EM)$/.test(n.nodeName)?testoDentro({childNodes:[n]}):testoDentro(n),n.dataset.tipo||'testo');
+    metti(n.dataset.voce||/^(B|STRONG|I|EM)$/.test(n.nodeName)?testoDentro({childNodes:[n]}):testoDentro(n),n.dataset.tipo||'testo',segnoAllinea(n));
   }};
   giro(box.childNodes);return out.join('\n');
 }
@@ -6957,7 +7065,7 @@ function foglioDaTesto(testo,k,per){
   return (testo||'').replace(/\r/g,'').split('\n').filter(r=>r.trim()).map(riga=>{
     const r=rigaContratto(riga),se=(r.se?` data-se="${r.se}"`:'')+(k&&r.se&&!vale[r.se]?' hidden':'');
     if(r.ruoli)return `<div class="firme" contenteditable="false" data-firme="${r.tipo}"${se}>${firmeFoglio(r.tipo,r.ruoli,k,per)}</div>`;
-    return `<p data-tipo="${r.tipo}"${se}>${inlineMd(r.testo).replace(/\{\{\s*([^}]+?)\s*\}\}/g,(m,n)=>etichettaDato(n.replace(/&#39;|&#039;/g,'\''),k,per,valori))}</p>`;
+    return `<p data-tipo="${r.tipo}"${se}${attrAllinea(r.allinea)}>${inlineMd(r.testo).replace(/\{\{\s*([^}]+?)\s*\}\}/g,(m,n)=>etichettaDato(n.replace(/&#39;|&#039;/g,'\''),k,per,valori))}</p>`;
   }).join('');
 }
 const testoDentro=n=>Array.from(n.childNodes).map(x=>{
@@ -6971,20 +7079,20 @@ const testoDentro=n=>Array.from(n.childNodes).map(x=>{
 function testoDaFoglio(box){
   if(box.dataset&&box.dataset.per==='dichiarazione')return testoDaDichiarazione(box);
   const dentro=testoDentro;
-  const righe=[],metti=(t,tipo,se)=>t.split('\n').map(x=>x.trim()).filter(Boolean).forEach(x=>righe.push((se?'['+se+'] ':'')+(TIPI_RIGA[tipo]||TIPI_RIGA.testo)[0]+x));
+  const righe=[],metti=(t,tipo,se,al)=>t.split('\n').map(x=>x.trim()).filter(Boolean).forEach(x=>righe.push((se?'['+se+'] ':'')+(al||'')+(TIPI_RIGA[tipo]||TIPI_RIGA.testo)[0]+x));
   for(const n of box.childNodes){
     if(n.nodeType===3){metti(dentro({childNodes:[n]}),'testo');continue}
     if(n.nodeType!==1)continue;
     const d=n.dataset;
     if(d.firme){const r=i=>{const x=n.querySelector(`[data-ruolo="${i}"]`);return x?x.textContent.replace(/[{}/]/g,'').trim():''};righe.push((d.se?'['+d.se+'] ':'')+(d.firme==='firme'?'{{firme '+r(0)+'/'+r(1)+'}}':'{{firma}}'));continue}
     if(Array.from(n.children).some(x=>/^(P|DIV)$/.test(x.nodeName))){righe.push(...testoDaFoglio(n).split('\n').filter(Boolean));continue}
-    metti(n.dataset.voce||/^(B|STRONG|I|EM)$/.test(n.nodeName)?dentro({childNodes:[n]}):dentro(n),d.tipo,d.se);
+    metti(n.dataset.voce||/^(B|STRONG|I|EM)$/.test(n.nodeName)?dentro({childNodes:[n]}):dentro(n),d.tipo,d.se,segnoAllinea(n));
   }
   return righe.join('\n');
 }
 // il testo incollato o preso da un Word: titoli, articoli ed elenchi si riconoscono da soli
 function rigaIncollata(t,prima){
-  t=t.replace(/\s+/g,' ').trim();if(!t||/^[*_\s.-]+$/.test(t))return '';if(RE_SE.test(t)||/^(##?|>)\s/.test(t)||/^\{\{\s*firm/.test(t))return t;
+  t=t.replace(/\s+/g,' ').trim();if(!t||/^[*_\s.-]+$/.test(t))return '';if(RE_SE.test(t)||RE_ALLINEA.test(t)||/^(##?|>)\s/.test(t)||/^\{\{\s*firm/.test(t))return t;
   if(/^art(icolo|\.)?\s*\d+/i.test(t)&&t.length<130)return '## '+t;
   const p=/^(?:[-•·*]|[a-z]\))\s+(.+)/.exec(t);if(p)return '- '+p[1];
   if(t.length<90&&t===t.toUpperCase()&&/[A-Z]{3}/.test(t))return (prima?'# ':'> ')+t;
@@ -7002,7 +7110,7 @@ async function testoDaWord(file){
 // cosa: «contratto», «modello» di contratto, «dichiarazione» (modello) o «compilata» (una dichiarazione prima di salvarla)
 function foglioContratto(cosa,x,per){
   const k=cosa==='contratto'?x:null,fermo=k&&k.stato!=='bozza',b=(az,testo,dati)=>`<button type="button" class="pulsante piccolo" data-azione="${az}" ${dati||''}>${testo}</button>`;
-  return html`<div class="foglio-contratto-box">${fermo?'':html`<div class="foglio-barra" role="toolbar" aria-label="Stile del testo"><span class="gruppo-pulsanti">${grezzo(Object.entries(per==='dichiarazione'?TIPI_DICHIARAZIONE:TIPI_RIGA).map(([v,t])=>b('foglio-tipo',t[1],`data-valore="${v}"`)).join(''))}</span>${grezzo(b('foglio-grassetto','<b>Grassetto</b>'))}<span class="spazio"></span>${k?'':grezzo(per==='dichiarazione'?b('foglio-riga',icona('piu','piccola')+'Riga di tabella'):b('foglio-quando','Quando compare'))}${grezzo(b('foglio-dati',icona('piu','piccola')+'Inserisci un dato'))}</div>`}
+  return html`<div class="foglio-contratto-box">${fermo?'':html`<div class="foglio-barra" role="toolbar" aria-label="Stile del testo"><span class="gruppo-pulsanti">${grezzo(Object.entries(per==='dichiarazione'?TIPI_DICHIARAZIONE:TIPI_RIGA).map(([v,t])=>b('foglio-tipo',t[1],`data-valore="${v}"`)).join(''))}</span>${grezzo(b('foglio-grassetto','<b>Grassetto</b>'))}<span class="gruppo-pulsanti" aria-label="Allineamento">${grezzo(Object.entries(ALLINEA).map(([v,[,t]])=>b('foglio-allinea',icona('allinea-'+v,'piccola'),`data-valore="${v}" title="${t}" aria-label="Allinea: ${t}"`)).join(''))}</span><span class="spazio"></span>${k?'':grezzo(per==='dichiarazione'?b('foglio-riga',icona('piu','piccola')+'Riga di tabella'):b('foglio-quando','Quando compare'))}${grezzo(b('foglio-dati',icona('piu','piccola')+'Inserisci un dato'))}</div>`}
   <div class="foglio-contratto" data-foglio="${cosa}:${x.id}" data-per="${per}" ${fermo?'':grezzo('contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Testo del documento"')}>${grezzo(foglioDaTesto(fermo?k.definitivo:x.testo,k,per))}</div></div>`;
 }
 const datiFoglio=box=>{const [cosa,id]=box.dataset.foglio.split(':');return {cosa,id,k:cosa==='contratto'?perId('contratti',id):null,per:box.dataset.per}};
@@ -7037,6 +7145,8 @@ AZIONI['foglio-riga']=()=>{
   else{const tab=creaEl('<table><tbody><tr><td>Voce</td><td>Dato</td></tr><tr><td><br></td><td><br></td></tr></tbody></table>');p.after(tab);tab.after(creaEl('<p data-tipo="testo"><br></p>'));nuova=tab.rows[1]}
   const r=document.createRange();r.setStart(nuova.cells[0],0);r.collapse(true);s.removeAllRanges();s.addRange(r);
 };
+// il pulsante già acceso spegne: il paragrafo torna come vuole il suo stile
+AZIONI['foglio-allinea']=d=>{const pp=paragrafiScelti().filter(p=>!p.dataset.firme&&p.nodeName!=='TABLE');if(!pp.length)return;const via=pp.every(p=>p.dataset.allinea===d.valore);for(const p of pp)if(via)delete p.dataset.allinea;else p.dataset.allinea=d.valore;salvaFoglio(pp[0].parentNode);segnaStile()};
 AZIONI['foglio-grassetto']=()=>{if(paragrafiScelti().length){document.execCommand('bold');salvaFoglio(foglioAperto())}};
 AZIONI['foglio-quando']=(d,b)=>{const pp=paragrafiScelti();if(!pp.length)return;const per=foglioAperto().dataset.per,togli=per==='cliente'?['con conferma']:per==='rappresentante'?['a corpo','a misura','con conferma']:['società','persona'];
   menuFoglio(b,Object.entries(QUANDO).filter(([v])=>!togli.includes(v)).map(([v,t])=>({v,t,attivo:(pp[0].dataset.se||'')===v})),v=>{for(const p of pp)if(v)p.dataset.se=v;else delete p.dataset.se;salvaFoglio(foglioAperto())})};
@@ -7072,6 +7182,7 @@ function menuFoglio(vicino,voci,scelta){
 function segnaStile(){
   const box=foglioAperto(),s=box&&getSelection();if(!box||!box.contains(s.anchorNode))return;
   const p=Array.from(box.children).find(x=>x.contains(s.anchorNode));tutti('.foglio-barra [data-azione="foglio-tipo"]').forEach(b=>b.classList.toggle('attivo',!!p&&b.dataset.valore===(p.dataset.tipo||'testo')));
+  tutti('.foglio-barra [data-azione="foglio-allinea"]').forEach(b=>b.classList.toggle('attivo',!!p&&b.dataset.valore===p.dataset.allinea));
 }
 document.addEventListener('selectionchange',segnaStile);
 document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('.foglio-barra'))e.preventDefault()});
@@ -7185,14 +7296,14 @@ function docContratto(k){
   const f=parteContratto(k),blocchi=[];let n=0,clausola=false;
   for(const riga of testoContratto(k).split('\n')){
     if(!riga.trim())continue;
-    const {tipo,testo,ruoli}=rigaContratto(riga);
-    if(tipo==='punto'){const i=n++;blocchi.push(`<p class="punto"><span>${i<26?String.fromCharCode(97+i):i+1})</span>${inlineMd(testo)}</p>`);continue}
+    const {tipo,testo,ruoli,allinea}=rigaContratto(riga),st=stileAllinea(allinea);
+    if(tipo==='punto'){const i=n++;blocchi.push(`<p class="punto"${st}><span>${i<26?String.fromCharCode(97+i):i+1})</span>${inlineMd(testo)}</p>`);continue}
     n=0;
-    if(tipo==='titolo'||tipo==='articolo'){const l=tipo==='titolo'?1:2;blocchi.push({html:`<h${l}>${inlineMd(testo)}</h${l}>`,tieniConSuccessivo:true})}
+    if(tipo==='titolo'||tipo==='articolo'){const l=tipo==='titolo'?1:2;blocchi.push({html:`<h${l}${st}>${inlineMd(testo)}</h${l}>`,tieniConSuccessivo:true})}
     else if(tipo==='firme'){const u=blocchi.length-1;if(typeof blocchi[u]==='string')blocchi[u]={html:blocchi[u],tieniConSuccessivo:true};if(clausolaDi(k)&&!clausola){clausola=true;blocchi.splice(Math.max(u,0),0,{html:`<p class="clausola">${h(clausolaDi(k))}</p>`,tieniConSuccessivo:true})}blocchi.push(`<div class="firme">${firmaContratto(stato.azienda.ragioneSociale,ruoli[0],true)}${firmaContratto(f.ragioneSociale,ruoli[1])}</div>`)}
     else if(tipo==='firma')blocchi.push(`<div class="firme"><div></div>${firmaContratto(f.ragioneSociale)}</div>`);
-    else if(tipo==='centro')blocchi.push({html:`<p class="centro">${inlineMd(testo)}</p>`,tieniConSuccessivo:true});
-    else blocchi.push(`<p>${inlineMd(testo)}</p>`);
+    else if(tipo==='centro')blocchi.push({html:`<p class="centro"${st}>${inlineMd(testo)}</p>`,tieniConSuccessivo:true});
+    else blocchi.push(`<p${st}>${inlineMd(testo)}</p>`);
   }
   return {titolo:(k.rappresentanteId?'Accordo ':'Contratto ')+k.codice,cartaIntestata:true,classe:'contratto',blocchi:blocchi.length?blocchi:['<p>'+inlineMd('[DA COMPILARE: testo del contratto]')+'</p>']};
 }
@@ -8353,6 +8464,7 @@ function impAzienda(){
     <div class="campo"><span class="etichetta-campo">RSPP (datore di lavoro)</span><div>${persona(a.rsppId)?nomePersona(persona(a.rsppId)):daCompilare()}</div></div>
     <div class="campo"><span class="etichetta-campo">RLS</span><div>${persona(a.rlsId)?html`${nomePersona(persona(a.rlsId))} <span class="secondario">eletto ${fData(a.rlsEletto)}</span>`:eConsorzio()&&a.rlsNota?a.rlsNota:daCompilare()}</div></div>
     <div class="campo"><span class="etichetta-campo">Medico competente</span><div>${a.medicoCompetente&&a.medicoCompetente.nome?html`${a.medicoCompetente.nome}<br>${contattoCliccabile('tel',a.medicoCompetente.telefono)} ${contattoCliccabile('mail',a.medicoCompetente.email)}`:daCompilare()}</div></div>
+    <div class="campo largo"><span class="etichetta-campo">Commercialista</span><div>${a.commercialista&&(a.commercialista.nome||a.commercialista.email)?html`${a.commercialista.nome||''}<br>${contattoCliccabile('tel',a.commercialista.telefono)} ${contattoCliccabile('mail',a.commercialista.email)}<br><span class="piccolo secondario">Gli mando l’apertura dei cantieri</span>`:daCompilare()}</div></div>
     <div class="campo largo"><span class="etichetta-campo">Consulente sicurezza</span><div>${a.consulenteSicurezza&&a.consulenteSicurezza.nome?html`${a.consulenteSicurezza.nome}<br><span class="secondario">${a.consulenteSicurezza.indirizzo||''}</span>`:daCompilare()}</div></div></div>
     <div class="sezione-titolo">Immagini</div><div class="riga"><img src="${immagineAzienda('logo')||IMMAGINI.logo}" alt="Logo" style="height:48px"><div class="riquadro-firma"><img src="${immagineAzienda('firmaTimbro')}" alt="Timbro e firma" style="max-height:48px"></div><a class="pulsante piccolo" href="#/documenti/modelli" data-azione="vai-modelli-carta">${icona('firma','piccola')}Carta intestata e firme</a></div></div>${schedaOrdini()}</div>`;
 }
@@ -8362,9 +8474,9 @@ AZIONI['azienda-modifica']=async(d,t,e,override)=>{
   const a=Object.assign({},stato.azienda,override||{});
   const campi=[{nome:'ragioneSociale',etichetta:'Ragione sociale',obbligatorio:true,largo:true},{nome:'piva',etichetta:'Partita IVA',obbligatorio:true,valida:validatorePIVA},{nome:'cf',etichetta:'Codice fiscale'},{nome:'formaGiuridica',etichetta:'Forma giuridica'},{nome:'dataCostituzione',etichetta:'Data costituzione',tipo:'data'},{nome:'capitaleSociale',etichetta:'Capitale sociale'},{nome:'indirizzo.via',etichetta:'Via',largo:true},{nome:'indirizzo.cap',etichetta:'CAP'},{nome:'indirizzo.comune',etichetta:'Comune'},{nome:'indirizzo.provincia',etichetta:'Provincia',maiuscolo:true},{nome:'indirizzo.frazione',etichetta:'Frazione'},{nome:'pec',etichetta:'PEC',tipo:'email'},{nome:'email',etichetta:'Email',tipo:'email'},{nome:'sito',etichetta:'Sito'},{nome:'telefono',etichetta:'Telefono'},{nome:'cellulare',etichetta:'Cellulare'},{nome:'fax',etichetta:'Fax'},{nome:'rea',etichetta:'REA'},{nome:'codiceSdi',etichetta:'Codice SDI'},{nome:'ateco',etichetta:'ATECO'},{nome:'inail',etichetta:'INAIL codice ditta'},{nome:'inps',etichetta:'Matricola INPS'},{nome:'cassaEdile',etichetta:'Cassa Edile'},{nome:'ccnl',etichetta:'Contratto collettivo applicato (CCNL)',segnaposto:'Edilizia Industria'},{nome:'patenteCrediti.codice',etichetta:'Patente a crediti: codice'},{nome:'patenteCrediti.dataRilascio',etichetta:'Patente a crediti: rilascio',tipo:'data'},{nome:'attivita',etichetta:'Attività',largo:true},{nome:'banca',etichetta:'Banca'},{nome:'iban',etichetta:'IBAN',maiuscolo:true},{nome:'condizioniPagamento',etichetta:'Condizioni di pagamento',segnaposto:'Bonifico Bancario'},{nome:'notePreventivo',etichetta:'Nota fissa nei preventivi',largo:true,segnaposto:'Lavori in economia: 35 €/ora'},
     {nome:'legaleRappresentanteId',etichetta:'Legale Rappresentante',tipo:'scegli',opzioni:personeProprie().map(p=>({v:p.id,t:nomePersona(p)}))},{nome:'rsppId',etichetta:'RSPP',tipo:'scegli',opzioni:personeProprie().map(p=>({v:p.id,t:nomePersona(p)}))},{nome:'rlsId',etichetta:'RLS',tipo:'scegli',opzioni:personeProprie().map(p=>({v:p.id,t:nomePersona(p)}))},{nome:'rlsEletto',etichetta:'RLS eletto il',tipo:'data'},...(eConsorzio()?[{nome:'rlsNota',etichetta:'Se l’RLS non c’è, cosa scrivere nel POS',largo:true}]:[]),
-    {nome:'medicoCompetente.nome',etichetta:'Medico competente'},{nome:'medicoCompetente.telefono',etichetta:'Medico: telefono'},{nome:'medicoCompetente.email',etichetta:'Medico: email',tipo:'email'},{nome:'enteFormatore',etichetta:'Ente formatore dei corsi',largo:true,aiuto:'Si scrive da solo nei nuovi attestati di formazione. Per un corso con un ente diverso (es. primo soccorso) impostalo nel suo tipo di documento'},{nome:'consulenteSicurezza.nome',etichetta:'Consulente sicurezza'},{nome:'consulenteSicurezza.indirizzo',etichetta:'Consulente: indirizzo',largo:true}];
+    {nome:'medicoCompetente.nome',etichetta:'Medico competente'},{nome:'medicoCompetente.telefono',etichetta:'Medico: telefono'},{nome:'medicoCompetente.email',etichetta:'Medico: email',tipo:'email'},{nome:'enteFormatore',etichetta:'Ente formatore dei corsi',largo:true,aiuto:'Si scrive da solo nei nuovi attestati di formazione. Per un corso con un ente diverso (es. primo soccorso) impostalo nel suo tipo di documento'},{nome:'commercialista.nome',etichetta:'Commercialista (nome o studio)'},{nome:'commercialista.email',etichetta:'Commercialista: email',tipo:'email',aiuto:'Gli arriva l’apertura dei cantieri con «Manda per mail»'},{nome:'commercialista.telefono',etichetta:'Commercialista: telefono'},{nome:'consulenteSicurezza.nome',etichetta:'Consulente sicurezza'},{nome:'consulenteSicurezza.indirizzo',etichetta:'Consulente: indirizzo',largo:true}];
   const v=await dialogoModulo('Dati aziendali',campi,a);if(!v)return;
-  esegui('Modificati dati aziendali',s=>{const x=s.azienda;Object.assign(x,v);x.indirizzo=Object.assign({},a.indirizzo,v.indirizzo);x.patenteCrediti=Object.assign({},a.patenteCrediti,v.patenteCrediti);x.medicoCompetente=Object.assign({},a.medicoCompetente,v.medicoCompetente);x.consulenteSicurezza=Object.assign({},a.consulenteSicurezza,v.consulenteSicurezza)});
+  esegui('Modificati dati aziendali',s=>{const x=s.azienda;Object.assign(x,v);x.indirizzo=Object.assign({},a.indirizzo,v.indirizzo);x.patenteCrediti=Object.assign({},a.patenteCrediti,v.patenteCrediti);x.medicoCompetente=Object.assign({},a.medicoCompetente,v.medicoCompetente);x.consulenteSicurezza=Object.assign({},a.consulenteSicurezza,v.consulenteSicurezza);x.commercialista=Object.assign({},a.commercialista,v.commercialista)});
   if(v.enteFormatore&&v.enteFormatore!==a.enteFormatore)await riempiEntiMancanti();
 };
 // ---- dati aziendali ricavati dalla visura camerale (PDF scaricato dal Registro Imprese) ----
@@ -9005,18 +9117,19 @@ function inlineMd(t){
   return s;
 }
 function blocchiDaMarkdown(testo,contesto){
-  const righe=testo.replace(/\r/g,'').split('\n');const out=[];let par=[];let lista=null;let tab=null;
-  const chiudiPar=()=>{if(par.length){out.push('<p>'+inlineMd(par.join(' '))+'</p>');par=[]}};
-  const chiudiLista=()=>{if(lista){out.push('<ul>'+lista.map(x=>'<li>'+inlineMd(x)+'</li>').join('')+'</ul>');lista=null}};
+  const righe=testo.replace(/\r/g,'').split('\n');const out=[];let par=[];let lista=null;let tab=null,alP='',alL='',al='';
+  const chiudiPar=()=>{if(par.length){out.push('<p'+stileAllinea(alP)+'>'+inlineMd(par.join(' '))+'</p>');par=[]}};
+  const chiudiLista=()=>{if(lista){out.push('<ul'+stileAllinea(alL)+'>'+lista.map(x=>'<li>'+inlineMd(x)+'</li>').join('')+'</ul>');lista=null}};
   const chiudiTab=()=>{if(tab){const [testa,...corpo]=tab;out.push('<table><thead><tr>'+testa.map(c=>'<th>'+inlineMd(c)+'</th>').join('')+'</tr></thead><tbody>'+corpo.map(r=>'<tr>'+r.map(c=>'<td>'+inlineMd(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>');tab=null}};
   for(let r of righe){
+    [al,r]=togliAllinea(r.trim());
     r=r.replace(/\{\{(.+?)\}\}/g,(m,k)=>{const v=contesto?contesto(k.trim()):null;if(v&&v.blocco){chiudiPar();chiudiLista();chiudiTab();out.push(v.blocco);return ''}return v&&v.testo!==undefined?v.testo:'[DA COMPILARE: '+k.trim()+']'});
     if(!r.trim()){chiudiPar();chiudiLista();chiudiTab();continue}
     let m;
-    if((m=/^(#{1,4})\s+(.*)$/.exec(r))){chiudiPar();chiudiLista();chiudiTab();const l=m[1].length;out.push({html:`<h${l} class="${l===1?'centro':''}">${inlineMd(m[2])}</h${l}>`,tieniConSuccessivo:true});continue}
-    if(/^\s*[-*]\s+/.test(r)){chiudiPar();chiudiTab();lista=lista||[];lista.push(r.replace(/^\s*[-*]\s+/,''));continue}
+    if((m=/^(#{1,4})\s+(.*)$/.exec(r))){chiudiPar();chiudiLista();chiudiTab();const l=m[1].length;out.push({html:`<h${l} class="${l===1?'centro':''}"${stileAllinea(al)}>${inlineMd(m[2])}</h${l}>`,tieniConSuccessivo:true});continue}
+    if(/^\s*[-*]\s+/.test(r)){chiudiPar();chiudiTab();if(!lista)alL=al;lista=lista||[];lista.push(r.replace(/^\s*[-*]\s+/,''));continue}
     if(/^\|/.test(r)){chiudiPar();chiudiLista();const celle=r.split('|').slice(1,-1).map(x=>x.trim());if(celle.every(c=>/^-+$/.test(c)))continue;tab=tab||[];tab.push(celle);continue}
-    chiudiLista();chiudiTab();par.push(r.trim());
+    chiudiLista();chiudiTab();if(!par.length)alP=al;par.push(r.trim());
   }
   chiudiPar();chiudiLista();chiudiTab();
   return out;
@@ -9292,10 +9405,10 @@ function docLibroPresenze(anno,mese){
       }
       const totale=p.soloTrasferte?'—':fOre(calc.oreGriglia);
       blocchi.push({nuovaPagina:!primo,html:`<div class="ore-anagrafica"><div class="riq"><span class="et">Nome e cognome</span><div class="vl">${h(nomePersona(p))}</div></div><div class="riq"><span class="et">Qualifica</span><div class="vl">${sz==='soci'?'Socio':'Dipendente'}</div></div></div>`});
-      const righeNote=Math.ceil(String(mp.note||'').length/48)+String(mp.note||'').split('\n').length-1+(Object.keys(calc.perCodice).length?1:0)+(calc.oreFestivitaPagate?1:0)+(calc.tredicesima?1:0);
+      const righeNote=Math.ceil(String(mp.note||'').length/48)+String(mp.note||'').split('\n').length-1+(Object.keys(calc.perCodice).length?1:0)+(calc.oreFestivitaPagate?1:0);
       blocchi.push(`<table class="ore-mensili${righeNote>3?' stretta':''}"><thead><tr><th class="giorno">Giorno</th><th>Committente</th><th class="trasf">Località Trasferta</th><th class="num ore">Ore Ordinarie</th></tr></thead><tbody>${righe.join('')}</tbody><tfoot><tr class="totale"><td colspan="3" class="num">Totale mese</td><td class="num">${h(totale)}</td></tr></tfoot></table>`);
       const assenze=Object.entries(calc.perCodice).map(([cc,nn])=>((CODICI_ASSENZA[cc]||{}).nome||cc)+' '+nn).join(' · ');
-      blocchi.push(`<div class="ore-piede"><div class="riq note${mp.note?' con-nota':''}${(mp.note||'').length>320?' lunga':''}"><span class="et">Note</span><div class="vl">${mp.note?`<div class="testo-nota">${h(mp.note).replace(/\n/g,'<br>')}</div>`:''}${assenze?`<div class="mini">${h(assenze)}</div>`:''}${calc.oreFestivitaPagate?`<div class="mini">${calc.giorniFestivitaPagati.length} festività pagate incluse nel totale (+${h(fEuro(calc.tariffa*calc.oreFestivitaPagate,0))})</div>`:''}${calc.tredicesima&&!mp.importoForzato?`<div class="mini">Tredicesima inclusa nel totale (+${h(fEuro(calc.tredicesima,0))})</div>`:''}</div></div><div class="riq importo"><span class="et">Importo totale</span><div class="vl">${h(calc.importo!=null?fEuro(calc.importo,0):'—')}</div></div></div>`);
+      blocchi.push(`<div class="ore-piede"><div class="riq note${mp.note?' con-nota':''}${(mp.note||'').length>320?' lunga':''}"><span class="et">Note</span><div class="vl">${mp.note?`<div class="testo-nota">${h(mp.note).replace(/\n/g,'<br>')}</div>`:''}${assenze?`<div class="mini">${h(assenze)}</div>`:''}${calc.oreFestivitaPagate?`<div class="mini">${calc.giorniFestivitaPagati.length} festività pagate incluse nel totale (+${h(fEuro(calc.tariffa*calc.oreFestivitaPagate,0))})</div>`:''}</div></div><div class="riq importo"><span class="et">Importo totale</span><div class="vl">${h(calc.importo!=null?fEuro(calc.importo,0):'—')}</div></div></div>`);
       primo=false;
     }
   }

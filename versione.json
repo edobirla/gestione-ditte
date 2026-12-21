@@ -1,8 +1,15 @@
 {
- "versione": "1.46",
- "impronta": "231f4ec481",
- "data": "2026-12-21T11:44:42+01:00",
+ "versione": "1.47",
+ "impronta": "8105b47f43",
+ "data": "2026-12-21T18:22:38+01:00",
  "storico": [
+  {
+   "versione": "1.47",
+   "data": "2026-12-21T18:22:38+01:00",
+   "novita": [
+    "SAL con le misure e la stampa nuova, allineamento nei modelli, apertura cantiere al commercialista"
+   ]
+  },
   {
    "versione": "1.46",
    "data": "2026-12-21T11:44:42+01:00",
@@ -115,13 +122,6 @@
    "data": "2026-12-16T18:26:17+01:00",
    "novita": [
     "Nel consorzio la sezione Consorziate: ditte, operai, documenti e scadenze di ognuna, copia e aggiornamento dall'archivio di una ditta già presente nell'app, scadenzario e invio documenti filtrati per ditta; chi ha fatto l'aggiornamento del corso rischio alto non risulta più da sistemare"
-   ]
-  },
-  {
-   "versione": "1.32",
-   "data": "2026-12-16T18:03:15+01:00",
-   "novita": [
-    "Più ditte nella stessa app, ognuna con il suo archivio separato, backup unico di tutte le ditte, colori dell'app presi dal logo della ditta aperta, logo chiaro sul tema scuro"
    ]
   }
  ]
