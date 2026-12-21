@@ -1,8 +1,15 @@
 {
- "versione": "1.45",
- "impronta": "c50ee1d9bb",
- "data": "2026-12-17T21:45:08+01:00",
+ "versione": "1.46",
+ "impronta": "231f4ec481",
+ "data": "2026-12-21T11:44:42+01:00",
  "storico": [
+  {
+   "versione": "1.46",
+   "data": "2026-12-21T11:44:42+01:00",
+   "novita": [
+    "Backup più veloce, SAL nei cantieri, ricerca nei clienti con evidenziazione, PDF da salvare o mandare per mail"
+   ]
+  },
   {
    "versione": "1.45",
    "data": "2026-12-17T21:45:08+01:00",
@@ -115,13 +122,6 @@
    "data": "2026-12-16T18:03:15+01:00",
    "novita": [
     "Più ditte nella stessa app, ognuna con il suo archivio separato, backup unico di tutte le ditte, colori dell'app presi dal logo della ditta aperta, logo chiaro sul tema scuro"
-   ]
-  },
-  {
-   "versione": "1.31",
-   "data": "2026-12-15T22:30:21+01:00",
-   "novita": [
-    "Fatture assegnate da sole al cantiere, scadenze avvisate 30 giorni prima, file del tachigrafo nei mezzi, bolli per il commercialista, barra in alto e presenze sistemate"
    ]
   }
  ]
