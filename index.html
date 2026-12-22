@@ -1462,7 +1462,14 @@ img.firma-mod{height:24mm;max-width:70mm;object-fit:contain;vertical-align:middl
 .sal-conti{display:flex;gap:8mm;align-items:flex-end;margin-bottom:4mm} .sal-avanz{flex:1;font-size:8.2pt;color:#55555f} .sal-barra{height:2.2mm;border-radius:1.1mm;background:#ececf2;margin:1mm 0 1.6mm;overflow:hidden} .sal-barra i{display:block;height:100%;background:var(--m,#26262e)}
 .sal-tot{width:86mm;margin:0} .sal-tot>.somma{border-top:.5pt solid #dcdce4;margin-top:.6mm} .sal-tot>.piccolo{font-size:7pt;color:#7b7b86;padding-top:.6mm}
 .doc.ordine p.sal-benestare{font-size:8pt;color:#55555f;border-left:.8pt solid var(--m2,#9a9aa6);padding-left:3mm;margin:0 0 5mm}
-.tabella-sal td{vertical-align:top} .tabella-sal td.zona input{min-width:120px} .tabella-sal td:nth-child(2) input{min-width:260px} .tabella-sal td.um select{min-width:78px} .tabella-sal td.num input{min-width:90px} .tabella-sal input,.tabella-sal select{width:100%;min-width:0} .tabella-sal td.zona{width:130px} .tabella-sal td.um{width:82px} .tabella-sal td.num{width:104px} .tabella-sal td.num input{text-align:right} .tabella-sal td.imp{white-space:nowrap;padding-top:10px} .tabella-sal td>span.piccolo{display:block;margin-top:3px} .tabella-sal tfoot td{padding-top:10px} .tabella-sal td.ditta select{min-width:150px} .tabella-sal label.sal-costo{display:flex;align-items:center;gap:4px;margin-top:3px;white-space:nowrap} .tabella-sal label.sal-costo input{width:80px;min-width:0;text-align:right}
+/* misure del SAL: tutte le caselle su una riga sola; sotto la descrizione quanto si è misurato sul preventivo */
+.tabella-sal input,.tabella-sal select{width:100%;min-width:0;height:40px} .tabella-sal td.num input{text-align:right}
+table.tabella.tabella-sal th,table.tabella.tabella-sal td{padding-left:6px;padding-right:6px} table.tabella-sal tbody td{vertical-align:top} table.tabella-sal tbody td.imp{white-space:nowrap;line-height:40px} table.tabella-sal tbody td:last-child .pulsante{margin-top:4px}
+.tabella-sal td.zona{width:140px;min-width:116px} .tabella-sal td:nth-child(2){min-width:262px} .tabella-sal tfoot td{min-width:0!important} .tabella-sal td.um select{width:84px;min-width:0} .tabella-sal td.ditta select{min-width:0} .tabella-sal td.num{width:104px;min-width:92px} .tabella-sal td.ditta{min-width:160px}
+.tabella-sal td.manca input{border-color:var(--warn)} .tabella-sal td.manca input::placeholder{color:var(--warn)}
+.sal-finora{display:flex;align-items:center;gap:10px;margin-top:7px;font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums} .sal-finora .progresso{flex:1;height:4px} .sal-finora span{white-space:nowrap} .sal-finora.oltre{color:var(--warn)} .sal-finora.oltre .progresso>div{background:var(--warn)}
+.cdp-descrizione{border:.8pt solid var(--m,#26262e);border-radius:1.5mm;padding:3mm 4mm;margin:0 0 4mm} .doc.ordine .cdp-descrizione b{display:block;color:#111;font-size:9.6pt;margin-top:1mm}
+.pagina .divisore-mese{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center} .divisore-mese b{font-size:54pt;line-height:1.2} .divisore-mese span{font-size:22pt;margin-top:6mm;color:#444}
 .ord-firme{display:flex;gap:10mm;font-size:8.2pt} .ord-firme>div{flex:1;border-top:.8pt solid var(--m);padding-top:2.5mm} .doc.ordine .ord-firme b{color:var(--m)} .ord-firme .linea{height:17mm;border-bottom:.5pt dashed #b9b9c4;margin-top:1.5mm} .ord-firme img{height:15mm;width:auto}
 /* contratti con le consorziate */
 /* il foglio su cui si scrive il contratto: sempre bianco, come la stampa */
@@ -2163,6 +2170,9 @@ function autoverifica(){
   const att=(x,k)=>cantierePerFattura(x,{attiva:true,controparte:'Alfa Servizi Srl',clienteId:k},s),pas=x=>cantierePerFattura(x,{attiva:false,controparte:'Fornitore Spa'},s),e=(r,id,si)=>!!r&&r.cantiereId===id&&r.sicuro===si;
   t('fatture: cantiere dal nome o dalla via',e(att('Posa presso stabilimento Vecchia Fonderia, Via Altra 11 - Firenze','k'),'a',true)&&e(att('presso il vostro cantiere di Via Galvani, 2 Firenze'),'a',true)&&e(att('Acconto lavori','k'),'a',false)&&e(pas('Sottofondo presso vs cantiere Super di Arezzo'),'b',true)&&e(pas('Trasporto per cantiere Levane'),'c',true));
   t('fatture: niente cantiere se non è chiaro',!att('Moquette presso il vostro cantiere Gamma, Prato','k')&&!att('Posa presso il vostro cantiere di Super Montevarchi')&&!pas('Punto vendita Viale Monti, 20 52100 Arezzo')&&!pas('Consegna a Ditta Srl Via Volta 1 Sedeville')&&!pas('Gasolio'));}
+  {const s={cantieri:[{id:'a',nome:'Scuola Alfa',cdp:[{consorziataId:'z',numero:1}]},{id:'b',nome:'Scuola Alfa Nord',cdp:[{consorziataId:'z',numero:1,nomeCantiere:'Scuola Alfa – Nord'}]}],consorziate:[{id:'z',ragioneSociale:'Zeta Srl',piva:'12345678901'}],conferme:[]},f={tipo:'passiva',controparte:'ZETA S.R.L.',piva:'12345678901'};
+   const da=(i,ff)=>(cantiereDaConferma(descrizioneCdp(s.cantieri[i],{numero:1,data:'2026-12-22'},{conferme:[],nomeCantiere:(s.cantieri[i].cdp[0]).nomeCantiere}),ff||f,s)||{}).cantiereId;
+   t('CDP: la descrizione scritta in fattura riporta al cantiere giusto',da(0)==='a'&&da(1)==='b'&&!da(0,{...f,controparte:'Altra',piva:'1'})&&!/[^\x20-\xff]/.test(descrizioneCdp(s.cantieri[1],{numero:1},{conferme:['CO 1/2026'],nomeCantiere:'L’Alfa – Nord'})))}
   {const c=leggiNomeDdd('C_20260105_0926_M_ROSSI              _I-000001.DDD'),m=leggiNomeDdd('M_20260105_0926_AB123CD      _ZXC1.ddd');t('tachigrafo: dati dal nome del file',c.carta&&c.chi==='M ROSSI'&&m.chi==='AB123CD'&&!m.carta&&m.data==='2026-01-05'&&m.ora==='09:26'&&!leggiNomeDdd('LOG.TXT'))}
   {const o=normalizzaStato({azienda:{ragioneSociale:'Ditta Srl',piva:'1'},persone:[{id:'a',cognome:'Rossi',attivo:true,retribuzione:{tariffaOraria:9}},{id:'b',cognome:'Neri',attivo:false}],file:[{id:'f',hash:'h'},{id:'g',hash:'k'}],documenti:[{id:'1',soggettoTipo:'azienda',soggettoId:'azienda',tipoId:'durc',dataEmissione:'2026-01-01',file:['f']},{id:'2',soggettoTipo:'azienda',soggettoId:'azienda',tipoId:'durc',dataEmissione:'2026-06-01',file:['f']},{id:'3',soggettoTipo:'persona',soggettoId:'a',tipoId:'visita_medica',file:['g']},{id:'4',soggettoTipo:'persona',soggettoId:'a',tipoId:'busta_paga',file:[]},{id:'5',soggettoTipo:'persona',soggettoId:'b',tipoId:'visita_medica',file:[]}]});
    const s=normalizzaStato({consorziate:[{id:'c'}],file:[{id:'mio',hash:'h'}],persone:[{id:'c_x',consorziataId:'c',attivo:true},{id:'p',consorziataId:'c',attivo:true},{id:'n',attivo:true}]});
@@ -3950,8 +3960,8 @@ function scegliFile(opz){
 // L'app lo controlla all'avvio, ogni mezz'ora e quando torna in primo piano: se è diversa avvisa,
 // e «Aggiorna ora» scarica la pagina nuova scavalcando le copie del browser. I dati non si toccano.
 // ---------------------------------------------------------------------
-const VERSIONE_APP='6fdf70a6e9';   // impronta del contenuto: dice se è cambiato qualcosa
-const NUMERO_VERSIONE='1.48'; // il numero per le persone: 1.0, 1.1…
+const VERSIONE_APP='53027d0b01';   // impronta del contenuto: dice se è cambiato qualcosa
+const NUMERO_VERSIONE='1.49'; // il numero per le persone: 1.0, 1.1…
 function appPubblicata(){return location.protocol==='https:'}
 async function controllaAggiornamento(manuale){
   if(!appPubblicata()){if(manuale)avviso('Il controllo funziona sull\'app pubblicata, non su questa copia locale');return null}
@@ -4797,7 +4807,7 @@ function schedaBustePersona(p){
   const anni=unici([...buste.map(b=>b.anno),new Date().getFullYear()]).sort((a,b)=>b-a);
   const oggiD=new Date();
   return html`<div class="strumenti-tabella"><span class="secondario piccolo">Clicca un mese per vedere la busta. Un mese rosso ha ore in presenze ma nessuna busta.</span><span class="spazio"></span>${buste.length?html`<button class="pulsante" data-azione="buste-condividi" data-id="${p.id}">${icona('condividi','piccola')}Condividi buste</button>`:''}<a class="pulsante" href="#/documenti/buste?persona=${p.id}">${icona('busta-paga','piccola')}Smistamento buste</a></div>
-  ${anni.map(anno=>html`<div class="guscio mb"><div class="scheda"><div class="intesta"><h2>${anno}</h2><span class="piccolo silenzioso">${plurale(buste.filter(b=>b.anno===anno).length,'busta','buste')}</span></div><div class="mesi-12 ${mesiBustaDi(p,buste,anno).length>12?'tredici':''}">${mesiBustaDi(p,buste,anno).map(m=>{const b=buste.find(x=>x.anno===anno&&x.mese===m);const futuro=anno>oggiD.getFullYear()||(anno===oggiD.getFullYear()&&m>oggiD.getMonth());const lavorato=bustaAttesa(p,anno,m);const c=b?confrontoBusta(b):null;return html`<div class="mese-cella ${m===13?'tredicesima ':''}${b?'presente':futuro?'futuro':lavorato?'mancante':'vuota'}" ${b?html`data-azione="busta-apri" data-id="${b.id}"`:''} title="${b?'Busta paga':futuro?'':lavorato?'Mese lavorato senza busta paga':'Nessuna busta'}"><b>${breveMeseBusta(m)}</b><span>${b?(b.netto!=null?fEuro(b.netto,0):'busta'):lavorato&&!futuro?'manca':''}</span>${c&&c.scarto&&!(b.verifica&&b.verifica.stato==='accettata')?html`<i class="segno-scarto" title="Il netto non torna con le presenze"></i>`:''}</div>`})}</div></div></div>`)}`;
+  ${anni.map(anno=>html`<div class="guscio mb"><div class="scheda"><div class="intesta"><h2>${anno}</h2><span class="piccolo silenzioso">${plurale(buste.filter(b=>b.anno===anno).length,'busta','buste')}</span>${buste.some(b=>b.anno===anno&&b.mese)?html`<span class="spazio"></span><button class="pulsante piccolo" data-azione="buste-anno" data-id="${p.id}" data-anno="${anno}">${icona('scarica','piccola')}Tutto il ${anno} in un PDF</button>`:''}</div><div class="mesi-12 ${mesiBustaDi(p,buste,anno).length>12?'tredici':''}">${mesiBustaDi(p,buste,anno).map(m=>{const b=buste.find(x=>x.anno===anno&&x.mese===m);const futuro=anno>oggiD.getFullYear()||(anno===oggiD.getFullYear()&&m>oggiD.getMonth());const lavorato=bustaAttesa(p,anno,m);const c=b?confrontoBusta(b):null;return html`<div class="mese-cella ${m===13?'tredicesima ':''}${b?'presente':futuro?'futuro':lavorato?'mancante':'vuota'}" ${b?html`data-azione="busta-apri" data-id="${b.id}"`:''} title="${b?'Busta paga':futuro?'':lavorato?'Mese lavorato senza busta paga':'Nessuna busta'}"><b>${breveMeseBusta(m)}</b><span>${b?(b.netto!=null?fEuro(b.netto,0):'busta'):lavorato&&!futuro?'manca':''}</span>${c&&c.scarto&&!(b.verifica&&b.verifica.stato==='accettata')?html`<i class="segno-scarto" title="Il netto non torna con le presenze"></i>`:''}</div>`})}</div></div></div>`)}`;
 }
 function schedaOrePersona(p){
   const oggiD=new Date();const righe=[];
@@ -5323,12 +5333,12 @@ function editorSal(c,x){
   const cella=(i,campo,v,att)=>html`<input type="text" value="${v==null?'':v}" data-sal-riga="${i}" data-sal-campo="${campo}" ${grezzo(att||'')}>`;
   const riga=(r,i)=>{const fin=r.descrizione&&rr.length?misuratoFinQui(c,x,r):0,v=voci.find(y=>chiaveVoceSal(y)===chiaveVoceSal(r));return html`<tr>
     <td class="zona">${cella(i,'zona',r.zona,'placeholder="es. bagno 1" aria-label="Zona" list="sal-zone"')}</td>
-    <td>${cella(i,'descrizione',r.descrizione,'placeholder="Lavorazione" aria-label="Descrizione" list="sal-voci"')}${v&&v.contratto?html`<span class="piccolo ${fin>v.contratto?'warn-t':'secondario'}">misurati finora ${fNum(fin,2)} di ${fNum(v.contratto,2)} ${fUm(r.um)} a preventivo</span>`:''}</td>
+    <td>${cella(i,'descrizione',r.descrizione,'placeholder="Lavorazione" aria-label="Descrizione" list="sal-voci"')}${v&&v.contratto?html`<div class="sal-finora ${fin>v.contratto?'oltre':''}" title="Misurati finora in tutti i SAL"><div class="progresso"><div style="width:${Math.min(100,fin/v.contratto*100).toFixed(1)}%"></div></div><span>${fNum(fin,Number.isInteger(fin)?0:2)} di ${fNum(v.contratto,Number.isInteger(v.contratto)?0:2)} ${fUm(r.um)} a preventivo</span></div>`:''}</td>
     <td class="um"><select data-sal-riga="${i}" data-sal-campo="um" aria-label="Unità di misura">${r.um?'':html`<option value="" selected>—</option>`}${opzioniUm(r.um).filter(o=>o.v!=='+').map(o=>html`<option value="${o.v}" ${o.v===r.um?'selected':''}>${o.t}</option>`)}</select></td>
     <td class="num">${cella(i,'quantita',r.quantita!=null?fNum(r.quantita,2):'','inputmode="decimal" placeholder="0" aria-label="Quantità"')}</td>
     <td class="num">${cella(i,'prezzo',r.prezzo!=null?fNum(r.prezzo,2):'','inputmode="decimal" placeholder="0,00" aria-label="Prezzo unitario"')}</td>
     <td class="num imp">${fEuro(importoRigaSal(r))}</td>
-    ${cons?(()=>{const q=chiFaRigaSal(c,x,r);return html`<td class="ditta"><select data-sal-riga="${i}" data-sal-campo="consorziataId" aria-label="Consorziata che ha fatto il lavoro"><option value="">${q.consorziataId?'':'— chi l’ha fatto?'}</option>${ditte.map(y=>html`<option value="${y.id}" ${y.id===q.consorziataId?'selected':''}>${y.ragioneSociale}</option>`)}</select>${q.consorziataId?html`<label class="piccolo ${q.prezzo==null?'warn-t':'secondario'} sal-costo">${q.prezzo==null?'suo prezzo?':'a lei'} ${cella(i,'costo',q.prezzo!=null?fNum(q.prezzo,2):'','inputmode="decimal" placeholder="0,00" aria-label="Prezzo della consorziata"')} €</label>`:''}</td>`})():''}
+    ${cons?(()=>{const q=chiFaRigaSal(c,x,r);return html`<td class="ditta"><select data-sal-riga="${i}" data-sal-campo="consorziataId" aria-label="Consorziata che ha fatto il lavoro"><option value="">${q.consorziataId?'':'— chi l’ha fatto?'}</option>${ditte.map(y=>html`<option value="${y.id}" ${y.id===q.consorziataId?'selected':''}>${y.ragioneSociale}</option>`)}</select></td><td class="num ${q.consorziataId&&q.prezzo==null?'manca':''}">${q.consorziataId?cella(i,'costo',q.prezzo!=null?fNum(q.prezzo,2):'','inputmode="decimal" placeholder="manca" aria-label="Prezzo della consorziata"'):''}</td>`})():''}
     <td><button class="pulsante discreto icona piccolo" data-azione="sal-riga-togli" data-id="${c.id}" data-sal="${x.id}" data-i="${i}" title="Togli la riga" aria-label="Togli la riga">${icona('chiudi','piccola')}</button></td></tr>`};
   const zone=unici(salOrdinati(c).flatMap(y=>(y.righe||[]).map(r=>r.zona)).filter(Boolean));
   return html`<div class="riga mb"><button class="pulsante discreto" data-azione="sal-chiudi" data-id="${c.id}">${icona('indietro','piccola')}Tutti i SAL</button><h2 style="margin:0">SAL n.\u00a0${x.numero} <span class="silenzioso">· ${fData(x.data)}${x.finoAl?' · lavori fino al '+fData(x.finoAl):''}</span></h2><span class="spazio"></span>
@@ -5343,8 +5353,8 @@ function editorSal(c,x){
     <div class="indicatore ok" style="cursor:default"><span class="etichetta">Da fatturare</span><span class="valore md">${fEuro(k.daFatturare)}</span><span class="nota">IVA esclusa</span></div></div>
   <div class="scheda"><h3>Misure <span class="azioni">${voci.length?html`<button class="pulsante piccolo" data-azione="sal-voci" data-id="${c.id}" data-sal="${x.id}">${icona('preventivi','piccola')}Voci concordate</button>`:''}<button class="pulsante piccolo" data-azione="sal-riga" data-id="${c.id}" data-sal="${x.id}">${icona('piu','piccola')}Riga</button></span></h3>
   ${!(x.righe||[]).length&&x.importo?html`<div class="avviso-inline mb-s">${icona('info')}<div class="corpo">Questo SAL ha solo l’importo scritto a mano (${fEuro(+x.importo)}): appena scrivi una misura, l’importo diventa la somma delle misure.</div></div>`:''}
-  <div class="tabella-scorri"><table class="tabella densa tabella-sal"><thead><tr><th>Zona</th><th>Descrizione</th><th>U.M.</th><th class="num">Quantità</th><th class="num">Prezzo</th><th class="num">Importo</th>${cons?html`<th>Consorziata</th>`:''}<th></th></tr></thead>
-  <tbody>${rr.map(riga)}</tbody><tfoot><tr><td colspan="5"><b>Totale lavori di questo SAL</b></td><td class="num"><b>${fEuro(k.questo)}</b></td>${cons?html`<td></td>`:''}<td></td></tr></tfoot></table></div>
+  <div class="tabella-scorri"><table class="tabella densa tabella-sal"><thead><tr><th>Zona</th><th>Descrizione</th><th>U.M.</th><th class="num">Quantità</th><th class="num">Prezzo</th><th class="num">Importo</th>${cons?html`<th>Consorziata</th><th class="num">Suo prezzo</th>`:''}<th></th></tr></thead>
+  <tbody>${rr.map(riga)}</tbody><tfoot><tr><td colspan="5"><b>Totale lavori di questo SAL</b></td><td class="num"><b>${fEuro(k.questo)}</b></td>${cons?html`<td></td><td></td>`:''}<td></td></tr></tfoot></table></div>
   ${rr.length?'':html`<p class="secondario mt-s">Nessuna misura. ${voci.length?'Con «Voci concordate» prendi le lavorazioni del preventivo col loro prezzo e scrivi solo le quantità.':'Con «Riga» scrivi lavorazione, unità, quantità e prezzo concordato.'}</p>`}
   <datalist id="sal-voci">${voci.map(v=>html`<option value="${v.descrizione}">${fUm(v.um)} · ${fEuro(v.prezzo)}</option>`)}</datalist><datalist id="sal-zone">${zone.map(z=>html`<option value="${z}"></option>`)}</datalist></div>
   ${x.note?html`<p class="piccolo secondario">Note: ${x.note}</p>`:''}`;
@@ -5431,15 +5441,21 @@ AZIONI['sal-cdp']=async d=>{const c=cantiere(d.id),x=(c.sal||[]).find(y=>y.id===
     <p class="piccolo secondario">Una conferma di pagamento per ogni consorziata, con i lavori che ha fatto in questo SAL e i suoi prezzi.</p>
     <ul class="elenco-piatto">${ditte.map((g,i)=>html`<li><span class="spazio"><b>${nomeConsorziata(g.consorziataId)}</b><br><span class="piccolo secondario">${plurale(g.righe.length,'voce','voci')} · ${fEuro(g.totale)} IVA esclusa</span>${g.mancano?html` <span class="piccolo warn-t">· ${plurale(g.mancano,'prezzo mancante','prezzi mancanti')}</span>`:''}</span><button class="pulsante piccolo" data-cdp="${i}">${icona('stampa','piccola')}Anteprima</button></li>`)}</ul>`,
     pulsanti:[{testo:'Chiudi',valore:true}],
-    alMontaggio:velo=>velo.querySelectorAll('[data-cdp]').forEach(b=>b.onclick=()=>{const g=ditte[+b.dataset.cdp],t=titolo(g);velo.querySelector('[data-chiudi]').click();salvaCdp(c,x,g);anteprimaStampa({titolo:t,doc:docCdp(c,x,g),riferimento:c.nome,mail:mailPdf({coll:'consorziate',id:g.consorziataId,scopo:'commerciale'},t)})})});
+    alMontaggio:velo=>velo.querySelectorAll('[data-cdp]').forEach(b=>b.onclick=()=>{const g=ditte[+b.dataset.cdp],t=titolo(g);velo.querySelector('[data-chiudi]').click();salvaCdp(c,x,g);anteprimaStampa({titolo:t,doc:docCdp(c,x,g),riferimento:c.nome,mail:mailCdp(c,x,g,t)})})});
 };
 // c.cdp: una copia fissa di ogni CDP fatto, una per SAL e consorziata (rifarlo sostituisce la vecchia); si rivede dalla consorziata, linguetta Cantieri
 function salvaCdp(c,x,g){
-  const r={consorziataId:g.consorziataId,salId:x.id,numero:x.numero,data:x.data,finoAl:x.finoAl||null,righe:clona(g.righe),conferme:[...g.conferme],totale:g.totale,quando:new Date().toISOString()};
+  const r={consorziataId:g.consorziataId,salId:x.id,numero:x.numero,data:x.data,finoAl:x.finoAl||null,righe:clona(g.righe),conferme:[...g.conferme],totale:g.totale,nomeCantiere:c.nome||'',quando:new Date().toISOString()};
   esegui('CDP del SAL n. '+x.numero+' a '+nomeConsorziata(g.consorziataId),s=>{const k=s.cantieri.find(y=>y.id===c.id),l=k.cdp=k.cdp||[],i=l.findIndex(y=>y.salId===x.id&&y.consorziataId===g.consorziataId);r.id=i>=0?l[i].id:nuovoId('cdp');if(i>=0)l[i]=r;else l.push(r)},{senzaRender:true,silenzioso:true});
 }
 AZIONI['cdp-apri']=d=>{const c=cantiere(d.id),k=c&&(c.cdp||[]).find(y=>y.id===d.cdp);if(!k)return;const t='CDP SAL n. '+k.numero+' · '+nomeConsorziata(k.consorziataId)+' · '+c.nome;
-  anteprimaStampa({titolo:t,doc:docCdp(c,k,k),riferimento:c.nome,mail:mailPdf({coll:'consorziate',id:k.consorziataId,scopo:'commerciale'},t)})};
+  anteprimaStampa({titolo:t,doc:docCdp(c,k,k),riferimento:c.nome,mail:mailCdp(c,k,k,t)})};
+// Quello che la consorziata scrive in fattura: l'app lo ritrova e assegna la fattura al cantiere (cantiereDaConferma).
+// Solo caratteri ammessi nelle fatture elettroniche: apostrofi e trattini semplici.
+function descrizioneCdp(c,x,g){
+  return ['Lavori eseguiti - '+rifCdp(c,{numero:x.numero,nomeCantiere:g.nomeCantiere})+(x.data?' del '+fData(x.data):''),...[...g.conferme].map(k=>"conferma d'ordine "+k),c.cig&&'CIG '+c.cig,c.cup&&'CUP '+c.cup].filter(Boolean).join(', ').replace(/[‘’]/g,"'").replace(/[“”«»]/g,'"').replace(/[–—]/g,'-');
+}
+const mailCdp=(c,x,g,t)=>mailPdf({coll:'consorziate',id:g.consorziataId,scopo:'commerciale',testo:'Buongiorno,\n\nin allegato «'+t+'».\n\nNella descrizione della fattura scrivete, così com’è:\n'+descrizioneCdp(c,x,g)+salutiMail()},t);
 function docCdp(c,x,g){
   const a=stato.azienda,f=perId('consorziate',g.consorziataId)||{ragioneSociale:nomeConsorziata(g.consorziataId)},rr=g.righe,conf=[...g.conferme];
   const dc=et=>'<span class="da-compilare">[DA COMPILARE: '+h(et)+']</span>';
@@ -5452,7 +5468,7 @@ function docCdp(c,x,g){
   const corpo=[...gruppi].map(([z,gg])=>`${z?`<tr class="sal-zona"><td colspan="5">${h(z)}</td></tr>`:''}${gg.map(r=>`<tr><td>${h(r.descrizione||'')}</td><td class="num">${h(fUm(r.um))}</td><td class="num">${r.quantita!=null?h(fNum(r.quantita,2)):dc('quantità')}</td><td class="num">${r.prezzo!=null?h(fEuro(r.prezzo)):dc('prezzo')}</td><td class="num"><b>${h(fEuro(importoRigaSal(r)))}</b></td></tr>`).join('')}${gruppi.size>1?`<tr class="sal-parziale"><td colspan="4">${z?'Totale '+h(z):'Altre voci'}</td><td class="num">${h(fEuro(somma(gg,importoRigaSal)))}</td></tr>`:''}`).join('');
   const tabella=`<table class="ord-voci sal-voci"><thead><tr><th>Descrizione dei lavori</th><th class="num">U.M.</th><th class="num">Quantità</th><th class="num">Prezzo unit.</th><th class="num">Importo</th></tr></thead><tbody>${corpo}</tbody></table>`;
   const tot=`<div class="sal-conti"><div class="sal-avanz"></div><div class="ord-tot sal-tot"><div class="t"><span>Importo da fatturare</span><b>${h(fEuro(g.totale))}</b></div><div class="piccolo"><span>IVA esclusa</span><span></span></div></div></div>`;
-  const fondo=`<p class="sal-benestare">La fattura di ${h(fEuro(g.totale))} più IVA va intestata a ${h(a.ragioneSociale)} e deve riportare il cantiere e il SAL n. ${h(x.numero)}.${pag?' Pagamento: '+h(pag)+'.':''}</p>`;
+  const fondo=`<div class="cdp-descrizione"><span class="et">Da scrivere nella descrizione della fattura, così com’è</span><b>${h(descrizioneCdp(c,x,g))}</b></div><p class="sal-benestare">La fattura di ${h(fEuro(g.totale))} più IVA va intestata a ${h(a.ragioneSociale)}.${pag?' Pagamento: '+h(pag)+'.':''}</p>`;
   return {titolo:'CDP SAL n. '+x.numero+' '+f.ragioneSociale+' '+c.nome,cartaIntestata:false,classe:'ordine sal',pie:pieOrdine(),blocchi:['<i class="ord-fascia"></i><i class="ord-fascia due"></i>'+testa,tabella,{html:tot+fondo,tieniConSuccessivo:true},firmeOrdine(f)]};
 }
 function schedaCantiereDiario(c){
@@ -6745,7 +6761,7 @@ function vistaBustePaga(r){
     </div></div>
     <div class="guscio ${coda.length?'c-6':'c-7'}"><div class="scheda"><div class="intesta"><h2>Per operaio</h2>${p&&buste.length?html`<button class="pulsante piccolo" data-azione="buste-condividi" data-id="${p.id}">${icona('condividi','piccola')}Condividi buste</button>`:''}</div>
       <div class="persone-chip mb">${persone.map(pp=>html`<a class="persona-chip ${pid===pp.id?'attiva':''}" href="#/documenti/buste?persona=${pp.id}">${avatar(pp,'mini')}${pp.nome||nomePersona(pp)}<small>${stato.bustePaga.filter(b=>b.personaId===pp.id).length}</small></a>`)}</div>
-      ${p?anni.map(anno=>html`<div class="sezione-titolo">${anno}</div><div class="mesi-12 sei">${mesiBustaDi(p,buste,anno).map(mm=>{const b=buste.find(x=>x.anno===anno&&x.mese===mm);const futuro=anno>oggiD.getFullYear()||(anno===oggiD.getFullYear()&&mm>oggiD.getMonth());const lavorato=bustaAttesa(p,anno,mm);const c=b?confrontoBusta(b):null;const scarto=c&&c.scarto&&(!b.verifica||b.verifica.stato==='revisione');return html`<div class="mese-cella ${mm===13?'tredicesima ':''}${b?'presente':futuro?'futuro':lavorato?'mancante':'vuota'}" ${b?html`data-azione="busta-apri" data-id="${b.id}"`:''} title="${b?'Busta presente':lavorato&&!futuro?'Mese lavorato senza busta':''}"><b>${mm===13?'tredicesima':NOMI_MESI_BREVI[mm-1]}</b><span>${b?(b.netto!=null?fEuro(b.netto,0):'busta'):lavorato&&!futuro?'manca':''}</span>${scarto?html`<i class="segno-scarto"></i>`:''}</div>`})}</div>`):html`<p class="secondario piccolo">Scegli una persona per vedere le buste per anno e mese, con i mesi mancanti in rosso.</p>`}
+      ${p?anni.map(anno=>html`<div class="sezione-titolo">${anno}${buste.some(b=>b.anno===anno&&b.mese)?html`<button class="pulsante piccolo" style="order:1" data-azione="buste-anno" data-id="${p.id}" data-anno="${anno}">${icona('scarica','piccola')}Tutto il ${anno} in un PDF</button>`:''}</div><div class="mesi-12 sei">${mesiBustaDi(p,buste,anno).map(mm=>{const b=buste.find(x=>x.anno===anno&&x.mese===mm);const futuro=anno>oggiD.getFullYear()||(anno===oggiD.getFullYear()&&mm>oggiD.getMonth());const lavorato=bustaAttesa(p,anno,mm);const c=b?confrontoBusta(b):null;const scarto=c&&c.scarto&&(!b.verifica||b.verifica.stato==='revisione');return html`<div class="mese-cella ${mm===13?'tredicesima ':''}${b?'presente':futuro?'futuro':lavorato?'mancante':'vuota'}" ${b?html`data-azione="busta-apri" data-id="${b.id}"`:''} title="${b?'Busta presente':lavorato&&!futuro?'Mese lavorato senza busta':''}"><b>${mm===13?'tredicesima':NOMI_MESI_BREVI[mm-1]}</b><span>${b?(b.netto!=null?fEuro(b.netto,0):'busta'):lavorato&&!futuro?'manca':''}</span>${scarto?html`<i class="segno-scarto"></i>`:''}</div>`})}</div>`):html`<p class="secondario piccolo">Scegli una persona per vedere le buste per anno e mese, con i mesi mancanti in rosso.</p>`}
       ${pdfMese.size?html`<div class="sezione-titolo">PDF interi del commercialista</div><div class="riga">${Array.from(pdfMese.entries()).sort((a,b)=>{const [x,y]=[a[0],b[0]].map(k=>k.split('-').map(Number));return (y[0]*100+y[1])-(x[0]*100+x[1])}).slice(0,12).flatMap(([k,ids])=>{const [an,me]=k.split('-').map(Number);return Array.from(ids).map(id=>html`<button class="pulsante piccolo" data-azione="file-apri" data-id="${id}">${icona('pdf','piccola')}${breveMeseBusta(me)} ${an}</button>`)})}</div>`:''}
     </div></div></div>`;
 }
@@ -6946,6 +6962,28 @@ AZIONI['buste-condividi']=async d=>{
   const files=[];for(const b of scelte){const m=fileMeta(b.fileId);const blob=await leggiFile(m.hash);if(blob)files.push(new File([blob],nomeBusta(b),{type:m.mime||'application/pdf'}))}
   if(!files.length) return avviso('Contenuto delle buste non disponibile',{tipo:'errore'});
   await condividiFile(files,{titolo:'Buste paga '+nomePersona(p)});
+};
+// Tutte le buste di un anno in un file solo: prima di ogni mese un foglio con il suo nome e quante pagine ha
+AZIONI['buste-anno']=async d=>{
+  const p=persona(d.id),anno=+d.anno,buste=stato.bustePaga.filter(b=>b.personaId===p.id&&b.anno===anno&&b.mese).sort((a,b)=>a.mese-b.mese||String(a.creato||'').localeCompare(String(b.creato||'')));
+  if(!buste.length)return avviso('Nessuna busta paga di '+nomePersona(p)+' nel '+anno);
+  const prog=dialogoAvanzamento('Buste paga '+anno+' · '+nomePersona(p));let pdf;
+  try{
+    const mesi=new Map();
+    for(let i=0;i<buste.length;i++){
+      const b=buste[i],m=fileMeta(b.fileId),blob=m&&await leggiFile(m.hash);await prog.aggiorna(i,buste.length,capitalizza(nomeMese(b.mese)));
+      if(!blob)throw new Error('manca il file della busta di '+nomeMese(b.mese));
+      // una busta vecchia può stare ancora nel PDF di tutti: si prendono solo le sue pagine
+      const sue=b.pagine&&b.pagine.length?b.pagine:b.paginaFine?Array.from({length:b.paginaFine-(b.paginaInizio||1)+1},(_,k)=>(b.paginaInizio||1)+k):b.paginaInizio>1?[b.paginaInizio]:null;
+      if(!mesi.has(b.mese))mesi.set(b.mese,[]);
+      mesi.get(b.mese).push(await pagineDaUnire(new File([blob],m.nome||'',{type:m.mime||blob.type||'application/pdf'}),sue));
+    }
+    const elenco=[...mesi],fogli=await pagineDaUnire(await pdfDaPagine(elenco.map(([mese,parti])=>String(html`<div class="pagina"><div class="divisore-mese"><b>${nomeMese(mese).toUpperCase()}</b><span>${plurale(somma(parti,x=>x.pagine.length),'pagina','pagine')}</span></div></div>`))));
+    pdf=unisciPagine(elenco.flatMap(([,parti],i)=>[{pdf:fogli.pdf,pagine:[fogli.pagine[i]]},...parti]));
+  }catch(e){return segnalaErrore(e,'PDF dell’anno non creato')}finally{prog.chiudi()}
+  const ora=new Date(),mancano=mesiBustaDi(p,buste,anno).filter(m=>!buste.some(b=>b.mese===m)&&bustaAttesa(p,anno,m)&&!(anno>ora.getFullYear()||(anno===ora.getFullYear()&&m>ora.getMonth())));
+  const titolo='Buste paga '+anno+' '+nomePersona(p);
+  await pdfPronto(pdf,pulisciNomeFile(titolo)+'.pdf',{condividi:true,mail:mailPdf({coll:'persone',id:p.id},titolo),nota:mancano.length?'Senza busta, quindi non ci sono: '+mancano.map(nomeMese).join(', ')+'.':''});
 };
 AZIONI['busta-apri']=async d=>{
   const b=perId('bustePaga',d.id); if(!b) return;
@@ -8394,12 +8432,15 @@ function stessaDitta(x,nome,piva){
 }
 // Il numero scritto nella fattura dice il cantiere: la conferma d'ordine o il contratto per le consorziate, il contratto
 // o il preventivo nelle nostre, il CIG o il CUP del lavoro per tutti. f.clienteId: il cliente, se la fattura è nostra.
+// La consorziata copia in fattura la descrizione scritta nel suo CDP (descrizioneCdp): cantiere e SAL bastano da soli.
+const rifCdp=(c,k)=>{const n=String(k.nomeCantiere||c.nome||'').trim();return (/^cantiere\b/i.test(n)?n:'Cantiere '+n)+', SAL n. '+k.numero};
 function cantiereDaConferma(testo,f,s){
   const t=' '+normalizzaTesto(testo)+' ',cid=f.tipo!=='attiva'&&consorziataDiFattura(f.controparte,f.piva,s);
   const scritto=(k,parole)=>{const n=normalizzaTesto(k.codice),c=normalizzaTesto(k.numero+'/'+k.anno);return (/[a-z]/.test(n)&&t.includes(' '+n+' '))||(!!k.numero&&new RegExp(' ('+parole+') (\\S+ ){0,3}'+c+' ').test(t))};
   const suo=k=>cid?k.consorziataId===cid:f.tipo==='attiva'&&!!f.clienteId&&k.clienteId===f.clienteId,vale=k=>k.cantiereId&&!['annullata','annullato','rifiutato'].includes(k.stato)&&suo(k);
   const uno=ids=>{ids=unici(ids);return ids.length===1?{cantiereId:ids[0],sicuro:true}:null},di=(elenco,parole)=>(elenco||[]).filter(k=>vale(k)&&scritto(k,parole)).map(k=>k.cantiereId);
-  return uno([...di(s.conferme,'conferma|ordine'),...di(s.contratti,'contratto'),...di(s.preventivi,'preventivo|offerta')])
+  const conCdp=cid?s.cantieri.filter(c=>(c.cdp||[]).some(k=>k.consorziataId===cid&&t.includes(' '+normalizzaTesto(rifCdp(c,k))+' '))).map(c=>c.id):[];
+  return uno(conCdp)||uno([...di(s.conferme,'conferma|ordine'),...di(s.contratti,'contratto'),...di(s.preventivi,'preventivo|offerta')])
     ||uno(s.cantieri.filter(c=>[c.cig,c.cup].some(x=>x&&t.includes(' '+normalizzaTesto(x)+' '))).map(c=>c.id));
 }
 function assegnaCantiere(m,f,s){
@@ -9137,6 +9178,14 @@ async function compilaMancanti(gruppi,note){
   if(!v)return false;
   esegui('Completati i dati mancanti',s=>gruppi.forEach((g,i)=>g.campi.forEach(c=>scriviPercorso(g.di(s),c.nome,leggiPercorso(v['g'+i],c.nome)))));return true;
 }
+// opz: {mail:(pdf,nome)=>…, nota, condividi}
+async function pdfPronto(pdf,nome,opz){
+  const scegli='showSaveFilePicker' in window;
+  const via=await dialogo({titolo:'Il PDF è pronto',corpo:html`<p><b>${nome}</b> · ${fPeso(pdf.size)}</p>${opz.nota?html`<p class="piccolo secondario">${opz.nota}</p>`:''}`,pulsanti:[{testo:'Annulla',valore:null},...(opz.condividi?[{testo:'Condividi',valore:'condividi'}]:[]),{testo:'Manda per mail',valore:'mail'},
+    {testo:scegli?'Salva…':'Salva nei Download',classe:'primario',primario:true,fn:async()=>{try{await salvaSuDisco(pdf,nome,'pdf')}catch(err){if(!err||err.name!=='AbortError')segnalaErrore(err,'PDF non salvato');return false}avviso('PDF salvato');return 'salvato'}}]});
+  if(via==='mail')return opz.mail(pdf,nome);
+  if(via==='condividi')return condividiFile([new File([pdf],nome,{type:'application/pdf'})],{titolo:nome});
+}
 function anteprimaStampa(opz){
   // opz: {titolo, doc} oppure {titolo, pagineHtml, orientamento}
   let pagine=opz.pagineHtml||impagina(opz.doc);
@@ -9157,10 +9206,7 @@ function anteprimaStampa(opz){
   // Niente foglio «Condividi»: il PDF si salva dove si vuole, o va per mail alla ditta per cui è fatto (opz.mail)
   overlay.querySelector('[data-scarica-pdf]').onclick=async e=>{
     const b=e.currentTarget;b.disabled=true;let pdf;try{pdf=await pdfDaPagine(pagine)}catch(err){return segnalaErrore(err,'PDF non creato')}finally{b.disabled=false}
-    const nome=pulisciNomeFile(opz.titolo||'Documento')+'.pdf',scegli='showSaveFilePicker' in window;
-    const via=await dialogo({titolo:'Il PDF è pronto',corpo:html`<p><b>${nome}</b> · ${fPeso(pdf.size)}</p>`,pulsanti:[{testo:'Annulla',valore:null},{testo:'Manda per mail',valore:'mail'},
-      {testo:scegli?'Salva…':'Salva nei Download',classe:'primario',primario:true,fn:async()=>{try{await salvaSuDisco(pdf,nome,'pdf')}catch(err){if(!err||err.name!=='AbortError')segnalaErrore(err,'PDF non salvato');return false}avviso('PDF salvato');return 'salvato'}}]});
-    if(via==='mail')(opz.mail||mailPdf(null,opz.titolo))(pdf,nome);
+    await pdfPronto(pdf,pulisciNomeFile(opz.titolo||'Documento')+'.pdf',{mail:opz.mail||mailPdf(null,opz.titolo)});
   };
   overlay.querySelector('[data-stampa]').onclick=()=>{ if(eIos()) avviso('Su iPad e iPhone: Condividi → Stampa, oppure Condividi → Salva su File come PDF',{durata:6000}); setTimeout(()=>window.print(),50); };
   const bs=overlay.querySelector('[data-segnaposti]');if(bs)bs.onclick=async()=>{
@@ -12563,6 +12609,68 @@ async function estraiPaginePdf(blob,indici){
   }
   scrivi(xref);
   scrivi('trailer\n<< /Size '+totale+' /Root '+nCatalogo+' 0 R >>\nstartxref\n'+inizioXref+'\n%%EOF\n');
+  return new Blob(pezzi,{type:'application/pdf'});
+}
+// Più PDF in uno, copiando le pagine come sono (testo e nitidezza restano quelli dell'originale). Ogni file tiene
+// i suoi oggetti, rinumerati a seguire. pagineDaUnire legge un file: scelte = numeri di pagina (da 1), vuoto = tutte.
+// I file cifrati, le foto e i PDF che non si lasciano leggere diventano pagine-immagine (unisciInPdf).
+async function pagineDaUnire(file,scelte){
+  let pdf=null,pagine=[];
+  if(ePdf(file.type,file.name)){try{pdf=await analizzaPdf(file);pagine=/\/Encrypt\s*(?:<<|\d+\s+\d+\s+R)/.test(latin1(pdf.bytes,0,pdf.bytes.length))?[]:pagineInOrdine(pdf)}catch(e){}}
+  if(!pagine.length){pdf=await analizzaPdf(await unisciInPdf([file]));pagine=pagineInOrdine(pdf)}
+  if(scelte&&scelte.length)pagine=scelte.map(n=>pagine[n-1]).filter(Boolean);
+  if(!pagine.length)throw new Error('nessuna pagina leggibile in '+(file.name||'un file'));
+  return {pdf,pagine};
+}
+// le pagine nell'ordine del documento, con quello che ereditano dai nodi sopra (misure, risorse, rotazione)
+function pagineInOrdine(pdf){
+  const EREDITA=['Resources','MediaBox','CropBox','Rotate'],out=[],visti=new Set();
+  const valore=(d,k)=>{const m=new RegExp('/'+k+'\\s*(?=[\\[<\\d-])').exec(d);if(!m)return null;const r=d.slice(m.index+m[0].length);
+    return r.startsWith('<<')?dizionarioVero(r):(/^\[[^\]]*\]|^\d+\s+\d+\s+R\b|^-?\d+/.exec(r)||[null])[0]};
+  const scendi=(n,sopra)=>{
+    if(visti.has(n)||!pdf.oggetti.has(n))return;visti.add(n);
+    const d=pdf.corpo(n),mio=Object.assign({},sopra);for(const k of EREDITA){const v=valore(d,k);if(v!=null)mio[k]=v}
+    const kids=/\/Kids\s*(?:\[([^\]]*)\]|(\d+)\s+\d+\s+R)/.exec(d);
+    if(kids){for(const m of (kids[1]!==undefined?kids[1]:pdf.corpo(+kids[2])).matchAll(/(\d+)\s+\d+\s+R/g))scendi(+m[1],mio);return}
+    out.push({num:n,eredita:EREDITA.filter(k=>mio[k]!=null&&valore(d,k)==null).map(k=>'/'+k+' '+mio[k]).join(' ')});
+  };
+  let radice=null;for(const [n,o] of pdf.oggetti)if(/\/Type\s*\/Catalog\b/.test(o.dict)){const m=/\/Pages\s+(\d+)\s+\d+\s+R/.exec(pdf.corpo(n));if(m)radice=+m[1]}
+  if(radice!=null)scendi(radice,{});
+  return out.length?out:pdf.pagine.map(p=>({num:p.num,eredita:''}));
+}
+function unisciPagine(parti){
+  const pezzi=[],posizioni=new Map(),kids=[];let lunghezza=0,base=2;
+  const scrivi=x=>{const b=typeof x==='string'?byte(x):x;pezzi.push(b);lunghezza+=b.length};
+  scrivi('%PDF-1.7\n%\xE2\xE3\xCF\xD3\n');
+  for(const {pdf,pagine} of parti){
+    const scelte=new Map(pagine.map(p=>[p.num,p])),dentro=new Map(),coda=[...scelte.keys()];
+    while(coda.length){
+      const n=coda.pop(),o=pdf.oggetti.get(n);if(dentro.has(n)||!o)continue;
+      // si toccano solo i riferimenti del dizionario: quello che segue «stream» sono dati e si copia com'è
+      const corpo=pdf.corpo(n),s=o.inline!==undefined?null:/>>\s*stream\r?\n/.exec(corpo),taglio=s?s.index+2:corpo.length;
+      let testa=corpo.slice(0,taglio);
+      if(scelte.has(n))testa=testa.replace(/\/Parent\s+\d+\s+\d+\s+R/,'').replace('<<',()=>'<< /Parent @ '+scelte.get(n).eredita+' ');
+      // le altre pagine del file (di altre persone, in un PDF intero) restano fuori anche se un collegamento le richiama
+      else if(/\/Type\s*\/Pages?\b/.test(testa))continue;
+      dentro.set(n,{testa,coda:s?pdf.bytes.subarray(o.inizio+taglio,o.fine):null});
+      for(const m of testa.matchAll(/(\d+)\s+\d+\s+R\b/g))coda.push(+m[1]);
+    }
+    let massimo=0;for(const n of pdf.oggetti.keys())massimo=Math.max(massimo,n);
+    const b=base;
+    for(const [n,x] of dentro){
+      posizioni.set(b+n,lunghezza);
+      scrivi((b+n)+' 0 obj\n'+x.testa.replace(/(\d+)\s+\d+\s+R\b/g,(m,k)=>+k<=massimo?(b+ +k)+' 0 R':'null').replace('/Parent @','/Parent 2 0 R'));
+      if(x.coda)scrivi(x.coda);
+      scrivi('\nendobj\n');
+    }
+    for(const p of pagine)kids.push((b+p.num)+' 0 R');
+    base+=massimo;
+  }
+  posizioni.set(1,lunghezza);scrivi('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  posizioni.set(2,lunghezza);scrivi('2 0 obj\n<< /Type /Pages /Count '+kids.length+' /Kids ['+kids.join(' ')+'] >>\nendobj\n');
+  const inizioXref=lunghezza,totale=base+1;let xref='xref\n0 '+totale+'\n0000000000 65535 f \n';
+  for(let n=1;n<totale;n++){const p=posizioni.get(n);xref+=p!==undefined?String(p).padStart(10,'0')+' 00000 n \n':'0000000000 65535 f \n'}
+  scrivi(xref+'trailer\n<< /Size '+totale+' /Root 1 0 R >>\nstartxref\n'+inizioXref+'\n%%EOF\n');
   return new Blob(pezzi,{type:'application/pdf'});
 }
 function sistemaParent(corpo,nPages){

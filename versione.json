@@ -1,8 +1,15 @@
 {
- "versione": "1.48",
- "impronta": "6fdf70a6e9",
- "data": "2026-12-21T20:09:45+01:00",
+ "versione": "1.49",
+ "impronta": "53027d0b01",
+ "data": "2026-12-22T15:56:36+01:00",
  "storico": [
+  {
+   "versione": "1.49",
+   "data": "2026-12-22T15:56:36+01:00",
+   "novita": [
+    "Buste paga di un anno in un solo PDF, descrizione da scrivere in fattura nelle conferme di pagamento, misure del SAL allineate"
+   ]
+  },
   {
    "versione": "1.48",
    "data": "2026-12-21T20:09:45+01:00",
@@ -115,13 +122,6 @@
    "data": "2026-12-16T22:14:32+01:00",
    "novita": [
     "Nel consorzio i listini di rappresentanti e consorziate, anche da stampare; nel preventivo chi fa ogni voce, quanto costa e quanto resta, visibile solo a te; conferme d'ordine alle consorziate con stampa, copia firmata e promemoria; numerazione e testi modificabili nelle Impostazioni. Nei preventivi di tutte le ditte si sceglie l'IVA al 22, 10 o 4 per cento"
-   ]
-  },
-  {
-   "versione": "1.34",
-   "data": "2026-12-16T19:09:06+01:00",
-   "novita": [
-    "Nel consorzio i cantieri con le consorziate: per ogni ditta le sue lavorazioni, gli operai, il preposto e le date; il cantiere si può creare anche nell'archivio della consorziata; documenti delle consorziate nel pacchetto per la committenza; logo di ogni consorziata. Corretto un errore: modificando un cantiere si perdeva il collegamento al PDF del PSC"
    ]
   }
  ]
