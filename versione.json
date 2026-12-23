@@ -1,8 +1,15 @@
 {
- "versione": "1.50",
- "impronta": "38a84d98f9",
- "data": "2026-12-23T16:39:48+01:00",
+ "versione": "1.51",
+ "impronta": "9b390df179",
+ "data": "2026-12-23T16:48:35+01:00",
  "storico": [
+  {
+   "versione": "1.51",
+   "data": "2026-12-23T16:48:35+01:00",
+   "novita": [
+    "Schede dei mezzi e delle attrezzature con la stessa animazione di quelle dei cantieri"
+   ]
+  },
   {
    "versione": "1.50",
    "data": "2026-12-23T16:39:48+01:00",
@@ -115,13 +122,6 @@
    "data": "2026-12-16T22:45:42+01:00",
    "novita": [
     "Nel consorzio il POS, con i colori della ditta: come lavoratori solo i propri, le consorziate in copertina e nelle tabelle con lavorazioni e date. Nella procedura si vede quale consorziata fa ogni lavorazione; se manca l'attestato del preposto l'app avvisa. Sul telefono le etichette lunghe del POS vanno a capo"
-   ]
-  },
-  {
-   "versione": "1.36",
-   "data": "2026-12-16T22:26:16+01:00",
-   "novita": [
-    "Nel consorzio i contratti con le consorziate: si preparano dalla conferma d'ordine con i dati già dentro, importo anche in lettere, modelli di testo modificabili, copia firmata e promemoria; una volta mandato il testo non cambia più. Unendo un backup arrivano anche i tipi di documento aggiunti a mano"
    ]
   }
  ]
