@@ -1,8 +1,17 @@
 {
- "versione": "1.54",
- "impronta": "f3168fa69c",
- "data": "2026-12-23T18:31:21+01:00",
+ "versione": "1.55",
+ "impronta": "d8d544f420",
+ "data": "2026-12-23T19:07:21+01:00",
  "storico": [
+  {
+   "versione": "1.55",
+   "data": "2026-12-23T19:07:21+01:00",
+   "novita": [
+    "Posizione del cantiere: nel messaggio solo nome e link, più corto",
+    "Istruzioni per SimplyFatt: aggiunto come accendere il collegamento",
+    "Oggi: con più di quattro cantieri aperti le schede scorrono di lato"
+   ]
+  },
   {
    "versione": "1.54",
    "data": "2026-12-23T18:31:21+01:00",
@@ -122,13 +131,6 @@
    "data": "2026-12-17T10:24:09+01:00",
    "novita": [
     "Nel consorzio conferme d'ordine e contratti stanno insieme: una linguetta «Ordini e contratti» nel cantiere e nella scheda della consorziata, e un solo elenco generale nel menu, con i filtri. Quando le linguette non ci stanno tutte, quella aperta resta in vista"
-   ]
-  },
-  {
-   "versione": "1.40",
-   "data": "2026-12-17T10:15:02+01:00",
-   "novita": [
-    "Sulla SOA si sceglie la classifica: dalla III in su la patente a crediti non viene più richiesta, con la I e la II sì. Corretto il salvataggio a mano dei documenti delle consorziate, che veniva rifiutato"
    ]
   }
  ]

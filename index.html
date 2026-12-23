@@ -1078,6 +1078,9 @@ input.proposto,select.proposto{box-shadow:0 0 0 1.5px var(--accent) inset;backgr
 .numeri-oggi{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px} .numeri-oggi>a{color:inherit;text-decoration:none!important} .numeri-oggi .grande-numero{font-size:36px;white-space:nowrap}
 .gruppo-oggi+.gruppo-oggi{margin-top:20px} .gruppo-oggi .capitolo-testa{padding:4px 0}
 @media (max-width:760px){.schede-cantieri{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px} .carta-cantiere .figura{height:110px} .carta-cantiere .corpo{padding:10px 12px 12px} .carta-cantiere .traccia-nota{flex-direction:column;gap:0} .piede-carta{flex-wrap:wrap;gap:4px 8px} .piede-carta .margine{font-size:15px;margin-left:auto} .numeri-oggi{grid-template-columns:1fr 1fr;gap:10px} .numeri-oggi .grande-numero{font-size:26px}}
+/* in Oggi, con più di quattro cantieri: una fila che scorre, con un pezzo del successivo in vista */
+.schede-cantieri.scorri{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:max(230px,calc((100% - 56px)/4.25));overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scroll-padding:4px;overscroll-behavior-x:contain;scrollbar-width:none;padding:4px;margin-left:-4px;margin-right:-4px} .schede-cantieri.scorri>*{scroll-snap-align:start;min-width:0}
+@media (max-width:760px){.schede-cantieri.scorri{grid-auto-columns:min(200px,62%)} .frecce-cantieri{display:none}}
 .testata-cantiere .inquadra{position:absolute;top:22px;left:24px;display:none;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:999px;background:rgba(20,20,24,.45);backdrop-filter:blur(10px);font-size:12px}
 .testata-cantiere .inquadra.aperta{display:flex}
 .testata-cantiere .inquadra input{width:110px;accent-color:#fff;min-height:0;padding:0;box-shadow:none;background:none}
@@ -2233,7 +2236,7 @@ function autoverifica(){
   {const p=x=>{const y=leggiPosizione(x);return y&&(y.link||y.lat+' '+y.lng)};
    t('posizione: coordinate e link di Google Maps, nient’altro',['41.89021, 12.492231','41,89021, 12,492231','41°53\'24.8"N 12°29\'32.0"E','https://www.google.com/maps/place/X/@41.5,12.5,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d41.89021!4d12.492231!16s','https://www.google.it/maps/search/41.89021,+12.492231?x=1','https://maps.google.com/?q=41.89021,12.492231','Casa https://maps.app.goo.gl/AbC1'].map(p).join('|')==='41.89021 12.492231|41.89021 12.492231|41.890222 12.492222|41.89021 12.492231|41.89021 12.492231|41.89021 12.492231|https://maps.app.goo.gl/AbC1'&&['Via Roma 1','95.1, 12.1','javascript:alert(1)','https://google.com.prova.it/maps/@1.5,2.5','https://esempio.it/maps/@41.5,12.5'].every(x=>!p(x)));
    const c={nome:'Prova',indirizzo:{via:'Loc. Prova',comune:'Roma'}};
-   t('posizione: nel messaggio nome e punto preciso, altrimenti l’indirizzo',messaggioPosizione({...c,posizione:{lat:41.5,lng:12.5}}).split('\n').join('|')==='Cantiere Prova|Loc. Prova, Roma|https://www.google.com/maps/search/?api=1&query=41.5%2C12.5'&&/Loc\.%20Prova%2C%20Roma$/.test(messaggioPosizione(c))&&['333 1234567','+40 712345678','0039 3331234567','0575 123456','333 1234567 / 0575 1'].map(numeroWhatsapp).join()==='393331234567,40712345678,393331234567,,393331234567')}
+   t('posizione: nel messaggio nome e link, al punto preciso o all’indirizzo',messaggioPosizione({...c,posizione:{lat:41.5,lng:12.4922314}}).split('\n').join('|')==='Cantiere Prova|https://maps.google.com/?q=41.5,12.49223'&&/\?q=Loc\.\+Prova,\+Roma$/.test(messaggioPosizione(c))&&['333 1234567','+40 712345678','0039 3331234567','0575 123456','333 1234567 / 0575 1'].map(numeroWhatsapp).join()==='393331234567,40712345678,393331234567,,393331234567')}
   t('unità di misura: una sigla sola, simbolo a video',['m2','M³','ml','a corpo','sacco'].map(x=>fUm(umPulita(x))).join()==='m²,m³,m,a corpo,sacco');
   t('contratti: importo in lettere',[32750,6480,1000,101000,28.5,1180].map(importoInLettere).join()==='trentaduemilasettecentocinquanta/00,seimilaquattrocentottanta/00,mille/00,centounomila/00,ventotto/50,millecentottanta/00');
   {const k={consorziataId:'x',modo:'corpo',lavori:'posa',data:'2026-01-02',testo:'## A\n[a misura] no\n[a corpo] - {{lavori}}\n[con conferma] no\n{{fine lavori}}'},prima=testoContratto(k);cambiaStatoContratto(Object.assign(k,{stato:'bozza'}),'inviato');k.testo='altro';
@@ -4041,8 +4044,8 @@ function scegliFile(opz){
 // L'app lo controlla all'avvio, ogni mezz'ora e quando torna in primo piano: se è diversa avvisa,
 // e «Aggiorna ora» scarica la pagina nuova scavalcando le copie del browser. I dati non si toccano.
 // ---------------------------------------------------------------------
-const VERSIONE_APP='f3168fa69c';   // impronta del contenuto: dice se è cambiato qualcosa
-const NUMERO_VERSIONE='1.54'; // il numero per le persone: 1.0, 1.1…
+const VERSIONE_APP='d8d544f420';   // impronta del contenuto: dice se è cambiato qualcosa
+const NUMERO_VERSIONE='1.55'; // il numero per le persone: 1.0, 1.1…
 function appPubblicata(){return location.protocol==='https:'}
 async function controllaAggiornamento(manuale){
   if(!appPubblicata()){if(manuale)avviso('Il controllo funziona sull\'app pubblicata, non su questa copia locale');return null}
@@ -4288,8 +4291,8 @@ VISTE.dashboard=function(){
       <a class="voce-t" href="#/budget?nuovo=1"><span class="ic-t">${icona('budget','piccola')}</span><span><b>Movimento</b><span>Fattura o spesa</span></span></a>
       <button class="voce-t" data-azione="carica-documento-globale"><span class="ic-t">${icona('documenti','piccola')}</span><span><b>Documento</b><span>Lo riconosco e lo archivio io</span></span></button>
     </div></div></div></div>
-  ${riquadro(()=>html`<div class="riga mb-s"><h2 class="titolo-gruppo">I cantieri</h2><span class="spazio"></span><a class="vai-oggi" href="#/cantieri">${attivi.length>4?'Tutti e '+attivi.length:'Tutti'} ${icona('destra','piccola')}</a></div>
-  ${attivi.length?html`<div class="schede-cantieri quattro mb">${attivi.slice(0,4).map(c=>cartaCantiere(datiCarta(c)))}</div>`:html`<div class="mb">${vuoto({icona:'cantieri',titolo:'Nessun cantiere aperto',testo:'Quando ne apri uno lo vedi qui con avanzamento, squadra e documenti pronti.',azione:{testo:'Nuovo cantiere',azione:'cantiere-nuovo'}})}</div>`}`)}
+  ${riquadro(()=>html`<div class="riga mb-s"><h2 class="titolo-gruppo">I cantieri</h2><span class="spazio"></span>${attivi.length>4?html`<span class="frecce-cantieri"><button class="pulsante piccolo icona discreto" data-azione="cantieri-scorri" data-verso="-1" aria-label="Cantieri precedenti">${icona('sinistra','piccola')}</button><button class="pulsante piccolo icona discreto" data-azione="cantieri-scorri" data-verso="1" aria-label="Cantieri successivi">${icona('destra','piccola')}</button></span>`:''}<a class="vai-oggi" href="#/cantieri">${attivi.length>4?'Tutti e '+attivi.length:'Tutti'} ${icona('destra','piccola')}</a></div>
+  ${attivi.length?html`<div class="schede-cantieri quattro mb ${attivi.length>4?'scorri':''}">${attivi.map(c=>cartaCantiere(datiCarta(c)))}</div>`:html`<div class="mb">${vuoto({icona:'cantieri',titolo:'Nessun cantiere aperto',testo:'Quando ne apri uno lo vedi qui con avanzamento, squadra e documenti pronti.',azione:{testo:'Nuovo cantiere',azione:'cantiere-nuovo'}})}</div>`}`)}
   ${riquadro(()=>numeriOggi({attivi,squadra,idonei,rm,d}))}
   <div class="bento"><div class="guscio c-7">${riquadro(()=>riquadroDaFare(righe.filter(a=>!a.href.startsWith('consorziate/'))))}</div><div class="guscio c-5">${riquadro(eConsorzio()?riquadroConsorziate:riquadroIdoneita)}</div>${eConsorzio()&&squadra.length?html`<div class="guscio c-12">${riquadro(riquadroIdoneita)}</div>`:''}</div>`;
 };
@@ -4317,6 +4320,7 @@ function raggruppaAzioni(az){
   }
   return out;
 }
+AZIONI['cantieri-scorri']=d=>{const s=el('.schede-cantieri.scorri');if(s)s.scrollBy({left:d.verso*s.clientWidth*.9,behavior:'smooth'})};
 function riquadroDaFare(righe){
   const tutte=ui.filtri.oggiTutte;
   const riga=a=>{
@@ -5576,10 +5580,11 @@ function leggiPosizione(testo){
   m=[...x.matchAll(new RegExp('!3d'+N+'!4d'+N,'g'))].pop()||new RegExp('(?:[?&](?:q|query|ll|destination)=|/(?:search|place)/)'+N+',[\\s+]*'+N).exec(x)||new RegExp('@'+N+','+N).exec(x);
   return m?punto(+m[1],+m[2]):{link:u.href};
 }
-const cercaMappa=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
+// la forma più corta che Google Maps accetta: il link si legge nel messaggio
+const cercaMappa=q=>'https://maps.google.com/?q='+encodeURIComponent(q.normalize('NFD').replace(/[\u0300-\u036f()]/g,'').replace(/’/g,"'")).replace(/%20/g,'+').replace(/%2C/g,',').replace(/%2F/g,'/');
 // il punto preciso se c'è, altrimenti l'indirizzo scritto
-function linkPosizione(c){const p=c.posizione,i=c.indirizzo||{};return p&&p.lat!=null?cercaMappa(p.lat+','+p.lng):p&&p.link||(i.via||i.comune?cercaMappa(indirizzoTesto(i)):'')}
-const messaggioPosizione=c=>[(/^cantiere\b/i.test(c.nome||'')?'':'Cantiere ')+(c.nome||''),indirizzoTesto(c.indirizzo),linkPosizione(c)].filter(Boolean).join('\n');
+function linkPosizione(c){const p=c.posizione,i=c.indirizzo||{};return p&&p.lat!=null?cercaMappa([p.lat,p.lng].map(x=>+(+x).toFixed(5)).join()):p&&p.link||(i.via||i.comune?cercaMappa(indirizzoTesto(i)):'')}
+const messaggioPosizione=c=>[(/^cantiere\b/i.test(c.nome||'')?'':'Cantiere ')+(c.nome||''),linkPosizione(c)].filter(Boolean).join('\n');
 // per WhatsApp: solo cifre, col prefisso; un cellulare senza prefisso è italiano
 function numeroWhatsapp(t){const primo=String(t||'').split('/')[0].trim(),d=primo.replace(/\D/g,'');return primo.startsWith('+')?d:d.startsWith('00')?d.slice(2):/^3\d{8,9}$/.test(d)?'39'+d:d.length>10?d:''}
 function posizioneTestata(c){
@@ -10676,7 +10681,7 @@ function apriInSimplyfatt(json){
 // le istruzioni della prima volta, con il pulsante che le riapre e il gancio da mettere in alMontaggio
 function installaSimplyfatt(){
   let pronto=false;try{pronto=localStorage.getItem('pavimass-simplyfatt-2')==='1'}catch(e){}
-  return html`<div data-installa ${pronto?'hidden':''} class="avviso-inline mt-s"><div class="corpo"><b>La prima volta su questo Mac</b><br>1. Scarica il comando, aprilo dai Download e premi «Aggiungi comando rapido».<br>2. Nell’app Comandi rapidi, Impostazioni → Avanzate, accendi «Consenti esecuzione di script».<br>3. Tieni SimplyFatt aperto e premi «Apri in SimplyFatt».<br><button type="button" class="pulsante piccolo mt-s" data-comando>${icona('scarica','piccola')}Scarica il comando</button></div></div>`;
+  return html`<div data-installa ${pronto?'hidden':''} class="avviso-inline mt-s"><div class="corpo"><b>La prima volta su questo Mac</b><br>1. Scarica il comando, aprilo dai Download e premi «Aggiungi comando rapido».<br>2. Nell’app Comandi rapidi, Impostazioni → Avanzate, accendi «Consenti esecuzione di script».<br>3. In SimplyFatt, Archivio → Assistenti AI…, accendi «Abilita l’integrazione con gli assistenti AI» e aspetta il messaggio verde.<br>4. Tieni SimplyFatt aperto e premi «Apri in SimplyFatt».<br><button type="button" class="pulsante piccolo mt-s" data-comando>${icona('scarica','piccola')}Scarica il comando</button></div></div>`;
 }
 const NON_SI_APRE={testo:'Non si apre?',classe:'discreto',sinistra:true,fn:v=>{v.querySelector('[data-installa]').hidden=false;return false}};
 function ganciaComando(velo){const b=velo.querySelector('[data-comando]');if(b)b.onclick=()=>scaricaBlob(new Blob([Uint8Array.from(atob(COMANDO_SIMPLYFATT),c=>c.charCodeAt(0))],{type:'application/octet-stream'}),NOME_COMANDO_SF+'.shortcut')}
