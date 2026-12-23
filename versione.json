@@ -1,8 +1,21 @@
 {
- "versione": "1.52",
- "impronta": "467f15f168",
- "data": "2026-12-23T16:49:23+01:00",
+ "versione": "1.53",
+ "impronta": "4378f5dc0e",
+ "data": "2026-12-23T18:20:51+01:00",
  "storico": [
+  {
+   "versione": "1.53",
+   "data": "2026-12-23T18:20:51+01:00",
+   "novita": [
+    "Tabelle più leggibili sul telefono, sconti con i decimali e altre correzioni",
+    "Menu più corto: Banca e versamenti insieme, Fine anno dentro Commercialista; più F24 nello stesso mese",
+    "Fatture da assegnare ai cantieri raccolte in una scheda del Budget",
+    "Buste paga: tutte quelle del mese in un unico PDF",
+    "Dal SAL la fattura si apre già compilata in SimplyFatt, nella ditta giusta",
+    "Nuova sezione Cause, con documenti, date e avvocato",
+    "Due finestre aperte non si cancellano più le modifiche; unire un backup porta dentro tutto; importi da Excel corretti"
+   ]
+  },
   {
    "versione": "1.52",
    "data": "2026-12-23T16:49:23+01:00",
@@ -115,13 +128,6 @@
    "data": "2026-12-17T10:11:19+01:00",
    "novita": [
     "Con un'attestazione SOA valida (dalla classifica III) la patente a crediti non viene più richiesta: la SOA ha il suo tipo di documento. Quando scorri il menu di sinistra la pagina resta ferma"
-   ]
-  },
-  {
-   "versione": "1.38",
-   "data": "2026-12-16T23:28:00+01:00",
-   "novita": [
-    "Nel consorzio i rappresentanti: accordo già compilato, clienti segnalati e riservati, compensi calcolati dal ricarico e da pagare dopo l'incasso, con i promemoria. Nuova pagina Ordinato e fatturato: per ogni consorziata e cantiere confronta gli ordini con le fatture ricevute; la fattura che cita la conferma d'ordine va da sola nel suo cantiere"
    ]
   }
  ]
