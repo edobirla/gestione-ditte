@@ -1,8 +1,15 @@
 {
- "versione": "1.51",
- "impronta": "9b390df179",
- "data": "2026-12-23T16:48:35+01:00",
+ "versione": "1.52",
+ "impronta": "467f15f168",
+ "data": "2026-12-23T16:49:23+01:00",
  "storico": [
+  {
+   "versione": "1.52",
+   "data": "2026-12-23T16:49:23+01:00",
+   "novita": [
+    "Anche le schede dei clienti con la stessa animazione"
+   ]
+  },
   {
    "versione": "1.51",
    "data": "2026-12-23T16:48:35+01:00",
@@ -115,13 +122,6 @@
    "data": "2026-12-16T23:28:00+01:00",
    "novita": [
     "Nel consorzio i rappresentanti: accordo già compilato, clienti segnalati e riservati, compensi calcolati dal ricarico e da pagare dopo l'incasso, con i promemoria. Nuova pagina Ordinato e fatturato: per ogni consorziata e cantiere confronta gli ordini con le fatture ricevute; la fattura che cita la conferma d'ordine va da sola nel suo cantiere"
-   ]
-  },
-  {
-   "versione": "1.37",
-   "data": "2026-12-16T22:45:42+01:00",
-   "novita": [
-    "Nel consorzio il POS, con i colori della ditta: come lavoratori solo i propri, le consorziate in copertina e nelle tabelle con lavorazioni e date. Nella procedura si vede quale consorziata fa ogni lavorazione; se manca l'attestato del preposto l'app avvisa. Sul telefono le etichette lunghe del POS vanno a capo"
    ]
   }
  ]
