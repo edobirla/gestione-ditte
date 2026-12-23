@@ -1,8 +1,15 @@
 {
- "versione": "1.49",
- "impronta": "53027d0b01",
- "data": "2026-12-22T15:56:36+01:00",
+ "versione": "1.50",
+ "impronta": "38a84d98f9",
+ "data": "2026-12-23T16:39:48+01:00",
  "storico": [
+  {
+   "versione": "1.50",
+   "data": "2026-12-23T16:39:48+01:00",
+   "novita": [
+    "Pagine più chiare: cantiere con foto e conti in grande, schede dei cantieri con foto e loghi, Oggi rinnovato, righe che si aprono in preventivi, conferme d'ordine, operai e documenti, SAL a tutta pagina, presenze del mese, posizione precisa del cantiere, numero e modello del contratto"
+   ]
+  },
   {
    "versione": "1.49",
    "data": "2026-12-22T15:56:36+01:00",
@@ -115,13 +122,6 @@
    "data": "2026-12-16T22:26:16+01:00",
    "novita": [
     "Nel consorzio i contratti con le consorziate: si preparano dalla conferma d'ordine con i dati già dentro, importo anche in lettere, modelli di testo modificabili, copia firmata e promemoria; una volta mandato il testo non cambia più. Unendo un backup arrivano anche i tipi di documento aggiunti a mano"
-   ]
-  },
-  {
-   "versione": "1.35",
-   "data": "2026-12-16T22:14:32+01:00",
-   "novita": [
-    "Nel consorzio i listini di rappresentanti e consorziate, anche da stampare; nel preventivo chi fa ogni voce, quanto costa e quanto resta, visibile solo a te; conferme d'ordine alle consorziate con stampa, copia firmata e promemoria; numerazione e testi modificabili nelle Impostazioni. Nei preventivi di tutte le ditte si sceglie l'IVA al 22, 10 o 4 per cento"
    ]
   }
  ]
