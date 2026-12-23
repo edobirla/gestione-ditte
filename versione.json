@@ -1,8 +1,16 @@
 {
- "versione": "1.53",
- "impronta": "4378f5dc0e",
- "data": "2026-12-23T18:20:51+01:00",
+ "versione": "1.54",
+ "impronta": "f3168fa69c",
+ "data": "2026-12-23T18:31:21+01:00",
  "storico": [
+  {
+   "versione": "1.54",
+   "data": "2026-12-23T18:31:21+01:00",
+   "novita": [
+    "Fattura dal SAL: il cliente è l'impresa affidataria, o il committente se manca",
+    "Stipendi del mese aperti in SimplyFatt già compilati, dalle buste paga"
+   ]
+  },
   {
    "versione": "1.53",
    "data": "2026-12-23T18:20:51+01:00",
@@ -121,13 +129,6 @@
    "data": "2026-12-17T10:15:02+01:00",
    "novita": [
     "Sulla SOA si sceglie la classifica: dalla III in su la patente a crediti non viene più richiesta, con la I e la II sì. Corretto il salvataggio a mano dei documenti delle consorziate, che veniva rifiutato"
-   ]
-  },
-  {
-   "versione": "1.39",
-   "data": "2026-12-17T10:11:19+01:00",
-   "novita": [
-    "Con un'attestazione SOA valida (dalla classifica III) la patente a crediti non viene più richiesta: la SOA ha il suo tipo di documento. Quando scorri il menu di sinistra la pagina resta ferma"
    ]
   }
  ]
